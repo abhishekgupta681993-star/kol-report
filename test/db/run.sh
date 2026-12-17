@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# npm run test:db: checks the skeleton on a throwaway local PostgreSQL inside the session (guide G4).
+# npm run test:db (CHECKS_FULL=1 prints every checked value in full): checks the skeleton on a throwaway local PostgreSQL inside the session (guide G4).
 # It copies the role and schema layout of db/setup-test.sql (stand-ins for LinkTrace and the paid views), runs the
 # migrations as the test login, loads the test campaign twice and checks the counts, the test mark, row level
 # security and the refusals. Invented data only. Never point it at the VPS or Supabase.

@@ -23,7 +23,7 @@ let fail = 0;
 function check(what: string, got: unknown, want: unknown) {
   const g = typeof got === "string" ? got : JSON.stringify(got);
   const w = typeof want === "string" ? want : JSON.stringify(want);
-  if (g === w) console.log(`  ok   ${what}: ${g.length > 160 ? g.slice(0, 157) + "..." : g}`);
+  if (g === w) console.log(`  ok   ${what}: ${g.length > 160 && !process.env.CHECKS_FULL ? g.slice(0, 157) + "..." : g}`);
   else { console.log(`  FAIL ${what}:\n       got  ${g}\n       want ${w}`); fail = 1; }
 }
 class Rollback extends Error { constructor(public v: unknown) { super("rollback"); } }
