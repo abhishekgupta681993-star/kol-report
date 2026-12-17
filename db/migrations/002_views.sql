@@ -127,9 +127,13 @@ group by v.mp_code, coalesce(v.size_group, 'Unknown');
 -- planned views plus its paid lines' planned 1-second views, Social plan), so the platforms' targets add up to the
 -- campaign's (K35 in docs/METRICS.md, proposed in step 2j-2).
 create or replace view v_by_platform with (security_invoker = true) as
+-- K35: the share-out counts every paid line of the campaign, also on a platform with no piece in the sums, so the
+-- platforms' targets never add up to more than the campaign's (step 2j-4 review).
 select g.*,
   round(c.impressions_target * (g.planned_views_basis::numeric
-    / nullif(sum(g.planned_views_basis) over (partition by g.mp_code), 0)))::bigint as platform_target
+    / nullif(sum(coalesce(g.planned_views, 0)) over (partition by g.mp_code) + cl.campaign_line_views, 0)))::bigint
+    as platform_target,
+  cl.campaign_line_views
 from (
   select
     v.mp_code, v.platform, max(v.as_of) as as_of, bool_or(v.is_test_data) as is_test_data,
@@ -149,7 +153,9 @@ from (
   where v.in_sums
   group by v.mp_code, v.platform
 ) g
-join campaigns c on c.mp_code = g.mp_code;
+join campaigns c on c.mp_code = g.mp_code
+cross join lateral (select coalesce(sum(l.planned_views_1s), 0) as campaign_line_views from paid_lines l
+  where l.mp_code = g.mp_code) cl;
 
 create or replace view v_campaign_sums with (security_invoker = true) as
 select

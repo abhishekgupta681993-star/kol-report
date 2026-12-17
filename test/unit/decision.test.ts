@@ -27,4 +27,10 @@ test("a brand team member is sent to the email code", () => assert.deepEqual(d({
 test("with no company domains set, only ADMIN_EMAILS can sign in", () => {
   assert.equal(d({ allowedDomains: [] }).allow, false);
   assert.equal(d({ allowedDomains: [], email: "boss@uplink.id" }).allow, true);
+  assert.equal(d({ allowedDomains: [], email: "boss@uplink.id", hd: null }).allow, false); // personal account: refused
+});
+
+test("an admin address with no company Workspace domain is refused (step 2j-4 review)", () => {
+  assert.deepEqual(d({ email: "boss@uplink.id", hd: null }), { allow: false, reason: "not_company" });
+  assert.deepEqual(d({ email: "boss@uplink.id" , hd: "uplink.id" }), { allow: true, role: "admin", email: "boss@uplink.id" });
 });

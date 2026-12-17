@@ -326,7 +326,7 @@ function Tiles({ d, fig, mark, toLabel }: { d: Dashboard; fig: Figures; mark: Re
 
 function Split({ fig, toLabel }: { fig: Figures; toLabel: string | null }) {
   const p = fig.parts, r = fig.rates, T = p.views ?? 0;
-  const so = T && p.org !== null ? p.org / T : 0, sp = T && p.paid !== null ? p.paid / T : 0, sn = T && p.not_split ? p.not_split / T : 0;
+  const so = T && p.org !== null ? p.org / T : null, sp = T && p.paid !== null ? p.paid / T : null, sn = T && p.not_split ? p.not_split / T : 0;
   if (!T) return <div className="note"><b>No figures yet</b>The split appears once a piece has a reading{toLabel ? " in this range" : ""}.</div>;
   const showTiktok = fig.mode !== "piece" || p.v6s !== null || fig.plan6s !== null;
   const d6 = fig.plan6s && p.v6s !== null ? p.v6s / fig.plan6s : null;

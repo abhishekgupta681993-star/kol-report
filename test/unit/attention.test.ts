@@ -2,7 +2,7 @@
 // otherwise it carries a callout. Invented rows only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { issueItem, runStrip, sourceStatus, todayWib, type Runs } from "../../lib/attention";
+import { issueItem, latestTime, runStrip, sourceStatus, todayWib, type Runs } from "../../lib/attention";
 
 const now = new Date("2027-01-15T00:30:00Z"); // 07:30 WIB on 15 January 2027
 const empty: Runs = { jobs: new Map(), fetches: [], reads: [], loads: [] };
@@ -70,4 +70,11 @@ test("an issue reads in plain words with who acts and what to do", () => {
   assert.equal(it.todo, "Open the link; check it is public");
   assert.equal(it.sub, "tt_bravo · TikTok video · C020 · urgent: three days · since 12 Jan");
   assert.equal(it.urgent, true);
+});
+
+test("the latest run is found by time, also from Date objects (step 2j-4 review)", () => {
+  // Thursday 17 December 2026 is later than Wednesday 16 December, though "Wed" sorts after "Thu" as text
+  const thu = new Date("2026-12-17T09:00:00Z"), wed = new Date("2026-12-16T09:00:00Z");
+  assert.equal(latestTime([thu, wed, null]), thu.toISOString());
+  assert.equal(latestTime([]), undefined);
 });

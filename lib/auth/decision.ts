@@ -23,12 +23,20 @@ export function decideSignIn(f: SignInFacts): Decision {
   const email = (f.email ?? "").trim().toLowerCase();
   if (!email || !f.emailVerified) return { allow: false, reason: "unverified" };
   if (f.existing && !f.existing.active) return { allow: false, reason: "switched_off" };
-  if (f.adminEmails.includes(email)) return { allow: true, role: "admin", email };
   if (f.existing?.role === "brand") return { allow: false, reason: "brand_uses_code" };
   const domain = email.split("@")[1] ?? "";
   const hd = (f.hd ?? "").toLowerCase();
+  // Set-up, before ALLOWED_DOMAINS is filled in: only ADMIN_EMAILS may sign in, and still only with a Workspace account
+  // of the address's own domain, so a personal Google account that uses a company address is refused (2j-4 review).
+  if (!f.allowedDomains.length) {
+    return f.adminEmails.includes(email) && hd !== "" && hd === domain
+      ? { allow: true, role: "admin", email } : { allow: false, reason: "not_company" };
+  }
   // Both the address and the Workspace domain Google reports must be a company domain: a personal Gmail account
   // that uses a company address as its name has no hd and is refused.
   if (!f.allowedDomains.includes(domain) || !f.allowedDomains.includes(hd)) return { allow: false, reason: "not_company" };
+  // Admins pass the same company-domain check first (step 2j-4 review). ADMIN_EMAILS is the standing list: an address
+  // on it is admin at every sign-in, whatever the Staff access screen says; take it off the list to change that.
+  if (f.adminEmails.includes(email)) return { allow: true, role: "admin", email };
   return { allow: true, role: f.existing?.role === "admin" ? "admin" : "staff", email };
 }

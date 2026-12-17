@@ -29,6 +29,8 @@ type Row = Record<string, unknown>;
 const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar day: 2026-02-30 passes the pattern but would make the database refuse the whole page. */
+const realDay = (x: string) => DAY.test(x) && !Number.isNaN(Date.parse(x + "T00:00:00Z")) && new Date(x + "T00:00:00Z").toISOString().slice(0, 10) === x;
 
 export function readSelection(sp: Record<string, string | string[] | undefined>): Selection {
   const one = (k: string) => {
@@ -38,8 +40,8 @@ export function readSelection(sp: Record<string, string | string[] | undefined>)
   const lens = one("lens") as Lens;
   const sel = {
     status: one("status") === "all" ? "all" : "live",
-    from: DAY.test(one("from")) ? one("from") : "",
-    to: DAY.test(one("to")) ? one("to") : "",
+    from: realDay(one("from")) ? one("from") : "",
+    to: realDay(one("to")) ? one("to") : "",
     lens: LENSES.includes(lens) ? lens : "overall",
   } as Selection;
   if (sel.from && sel.to && sel.from > sel.to) [sel.from, sel.to] = [sel.to, sel.from];
@@ -287,7 +289,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
   for (const r of platRows) {
     const t = platTotals.get(s(r.mp_code)) ?? { pieces: 0, lines: 0 };
     t.pieces += num(r.planned_views) ?? 0;
-    t.lines += num(r.paid_line_planned_views) ?? 0;
+    t.lines = num(r.campaign_line_views) ?? t.lines + (num(r.paid_line_planned_views) ?? 0); // every paid line of the campaign
     platTotals.set(s(r.mp_code), t);
   }
   const creatorPlan = new Map(creatorRows.map((r) => [`${s(r.mp_code)}|${s(r.creator_key)}`, num(r.creator_planned_views)]));
@@ -523,7 +525,10 @@ async function buildCurve(
     for (const r of cr) {
       const i = dates.indexOf(s(r.date));
       if (i < 0 || r.impressions === null) continue;
-      add(total, i, Number(r.impressions)); add(org, i, num(r.views_organic) ?? 0); add(paid, i, num(r.views_paid) ?? 0); add(ns, i, num(r.views_not_split) ?? 0);
+      add(total, i, Number(r.impressions)); add(ns, i, num(r.views_not_split) ?? 0);
+      // an organic or paid figure not yet known stays empty, so the Organic and Paid lenses do not draw it as 0
+      if (num(r.views_organic) !== null) add(org, i, Number(r.views_organic));
+      if (num(r.views_paid) !== null) add(paid, i, Number(r.views_paid));
     }
   } else {
     const codes = rows.map((p) => s(p.content_code));
@@ -548,7 +553,7 @@ async function buildCurve(
         else add(ns, i, dv);
       });
     }
-    dates.forEach((_, i) => { if (total[i] !== null) { org[i] = org[i] ?? 0; paid[i] = paid[i] ?? 0; ns[i] = ns[i] ?? 0; } });
+    dates.forEach((_, i) => { if (total[i] !== null) ns[i] = ns[i] ?? 0; }); // organic and paid stay empty on a day with no split
   }
 
   // the plan line

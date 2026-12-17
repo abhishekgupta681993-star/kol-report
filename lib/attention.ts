@@ -75,6 +75,10 @@ export function todayWib(now = new Date()): string {
   return new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
 }
 const dayOf = (t: unknown) => (t ? todayWib(new Date(t as string)) : "");
+/** The latest of several timestamps, compared as times: the database returns Date objects, whose text sorts by weekday. */
+export const latestTime = (vals: unknown[]): string | undefined =>
+  vals.filter(Boolean).map((v) => new Date(v as string)).filter((d) => !Number.isNaN(d.getTime()))
+    .sort((a, b) => a.getTime() - b.getTime()).at(-1)?.toISOString();
 const timeOf = (t: unknown) => (t ? new Date(new Date(t as string).getTime() + 7 * 3600e3).toISOString().slice(11, 16) : "");
 
 /** The run strip: one stop per morning step, green when it ran today, a callout when it did not. */
@@ -98,7 +102,7 @@ export function runStrip(runs: Runs, liveMps: string[], asOf: string | null, pai
   const answered = runs.fetches.reduce((a, f) => a + Number(f.answered ?? 0), 0);
   const fToday = runs.fetches.some((f) => dayOf(f.finished_at ?? f.started_at) === today);
   out.push({
-    name: "Apify", when: fToday ? timeOf(runs.fetches.map((f) => s(f.finished_at)).sort().at(-1)) : "",
+    name: "Apify", when: fToday ? timeOf(latestTime(runs.fetches.map((f) => f.finished_at))) : "",
     ok: fToday && ranToday(fj) && answered === sent && sent > 0,
     text: !runs.fetches.length ? "no read recorded yet" : !fToday ? `last read ${dayShort(dayOf(runs.fetches[0].started_at))}` : `${answered} of ${sent} links answered${fj && ranToday(fj) && s(fj.result) !== "ok" ? `; job ${s(fj.result)}` : ""}`,
     tip: "00:15 WIB: every posted piece's link goes to Apify; the reading counts for the day before",
@@ -110,7 +114,7 @@ export function runStrip(runs: Runs, liveMps: string[], asOf: string | null, pai
     tip: "Total views (organic and paid together) are ready once Apify has answered",
   });
 
-  const lastLoad = runs.loads.map((l) => s(l.last_load_finished_at)).filter(Boolean).sort().at(-1);
+  const lastLoad = latestTime(runs.loads.map((l) => l.last_load_finished_at));
   out.push({
     name: "Ian's ad load", when: lastLoad && dayOf(lastLoad) === today ? timeOf(lastLoad) : "",
     ok: !!lastLoad && dayOf(lastLoad) === today,

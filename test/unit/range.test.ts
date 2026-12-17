@@ -46,3 +46,9 @@ test("range labels read as dates in full words", () => {
   assert.equal(rangeLabel("2026-12-30", "2027-01-02"), "30 Dec 2026 to 2 Jan 2027");
   assert.equal(rangeLabel("2027-01-14", "2027-01-14"), "14 Jan 2027");
 });
+
+test("a date that is not a real calendar day is ignored, not sent to the database (step 2j-4 review)", () => {
+  assert.equal(readSelection({ from: "2026-02-30", to: "2026-13-01" }).from, "");
+  assert.equal(readSelection({ from: "2026-02-30", to: "2026-13-01" }).to, "");
+  assert.equal(readSelection({ from: "2027-01-13" }).from, "2027-01-13");
+});

@@ -55,7 +55,7 @@ export default function DateRange({ from, to, latest }: { from: string; to: stri
   const [a, setA] = useState(from);
   const [b, setB] = useState(to);
   const [hover, setHover] = useState("");
-  const end = latest ?? iso(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const end = latest ?? new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // today in Jakarta (WIB)
   const [view, setView] = useState(() => { const [y, m] = parts(to || from || end); return { y, m }; });
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
