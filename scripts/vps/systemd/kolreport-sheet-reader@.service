@@ -1,0 +1,16 @@
+# Runs the sheet reader at 00:05 WIB of one copy once; started by kolreport-sheet-reader@<copy>.timer.
+[Unit]
+Description=KOL Reporting sheet reader at 00:05 WIB (%i copy)
+After=network-online.target kolreport@%i.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kolreport
+Group=kolreport
+ExecStart=/srv/kolreport/%i/scripts/vps/run-job.sh %i sheet-reader
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

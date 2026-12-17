@@ -1,0 +1,12 @@
+# The paid copier every 30 minutes, 06:30 to 23:30 WIB: times are Jakarta time (decision D10), whatever the server's own time zone.
+# Turn on: systemctl enable --now kolreport-paid-copier@test.timer (live: @live). List: systemctl list-timers 'kolreport*'
+[Unit]
+Description=KOL Reporting paid copier every 30 minutes, 06:30 to 23:30 WIB (%i copy)
+
+[Timer]
+OnCalendar=*-*-* 06:30:00 Asia/Jakarta
+OnCalendar=*-*-* 07..23:00,30:00 Asia/Jakarta
+Persistent=false
+
+[Install]
+WantedBy=timers.target

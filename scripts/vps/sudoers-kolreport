@@ -1,0 +1,3 @@
+# /etc/sudoers.d/kolreport (owner root, mode 440; check with: sudo visudo -cf /etc/sudoers.d/kolreport)
+# The site's own user may restart its two services and nothing else, so a deploy run as kolreport needs no root.
+kolreport ALL=(root) NOPASSWD: /usr/bin/systemctl restart kolreport@live, /usr/bin/systemctl restart kolreport@test

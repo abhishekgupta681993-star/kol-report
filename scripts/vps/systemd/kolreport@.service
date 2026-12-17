@@ -1,0 +1,24 @@
+# One copy of KOL Reporting: kolreport@live and kolreport@test.
+# Copy every file of this folder to /etc/systemd/system/, then: systemctl daemon-reload && systemctl enable kolreport@test
+# It listens on 127.0.0.1 only, on the PORT in /etc/kolreport/<copy>.env; Nginx in front gives HTTPS.
+[Unit]
+Description=KOL Reporting (%i copy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kolreport
+Group=kolreport
+WorkingDirectory=/srv/kolreport/%i
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=/etc/kolreport/%i.env node_modules/next/dist/bin/next start -H 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

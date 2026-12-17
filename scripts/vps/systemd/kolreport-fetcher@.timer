@@ -1,0 +1,11 @@
+# The Apify fetcher at 00:15 WIB: times are Jakarta time (decision D10), whatever the server's own time zone.
+# Turn on: systemctl enable --now kolreport-fetcher@test.timer (live: @live). List: systemctl list-timers 'kolreport*'
+[Unit]
+Description=KOL Reporting Apify fetcher at 00:15 WIB (%i copy)
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 Asia/Jakarta
+Persistent=false
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+# Runs the Apify fetcher at 00:15 WIB of one copy once; started by kolreport-fetcher@<copy>.timer.
+[Unit]
+Description=KOL Reporting Apify fetcher at 00:15 WIB (%i copy)
+After=network-online.target kolreport@%i.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kolreport
+Group=kolreport
+ExecStart=/srv/kolreport/%i/scripts/vps/run-job.sh %i fetcher
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
