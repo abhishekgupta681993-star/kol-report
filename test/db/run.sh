@@ -12,7 +12,9 @@ rm -rf "$DATA"; mkdir -p "$DATA"
 RUNAS=""; if [ "$(id -u)" = "0" ]; then RUNAS="runuser -u postgres --"; chown -R postgres "$DATA"; fi
 $RUNAS "$PGBIN/initdb" -D "$DATA/db" -A trust -U postgres >/dev/null
 $RUNAS "$PGBIN/pg_ctl" -D "$DATA/db" -o "-p $PORT -k $DATA" -l "$DATA/log" start >/dev/null
-[ "${PGTEST_KEEP:-}" = 1 ] || trap '$RUNAS "$PGBIN/pg_ctl" -D "$DATA/db" stop -m fast >/dev/null' EXIT
+# Stops the database and deletes its files at the end (never left in the working tree to be committed), unless
+# PGTEST_KEEP=1 keeps it running for a browser check.
+[ "${PGTEST_KEEP:-}" = 1 ] || trap '$RUNAS "$PGBIN/pg_ctl" -D "$DATA/db" stop -m fast >/dev/null; rm -rf "$DATA"' EXIT
 PSQL="psql -h $DATA -p $PORT -U postgres -v ON_ERROR_STOP=1 -q"
 $PSQL -c "create database kol" >/dev/null
 $PSQL -d kol <<'SQL'

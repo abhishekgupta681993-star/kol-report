@@ -1,14 +1,17 @@
-// The skeleton's home page (step 1f-1): who is signed in, which copy this is, and the campaigns in this schema
-// with the "Demo data" mark on test campaigns (spec 13.3). The real screens come in steps 2j and 4c.
-import { auth, signOut } from "@/auth";
+// The home page until the screens of steps 2j-2 and 2j-3: who is signed in, which copy this is, and the campaigns
+// in this schema with the "Demo data" mark on test campaigns (spec 13.3).
+import Link from "next/link";
+import { signOut } from "@/auth";
+import { requireStaff } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 type Campaign = { mp_code: string; title: string | null; state: string | null; is_test_data: boolean };
 
-export default async function Home() {
-  const session = await auth();
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const me = await requireStaff();
+  const { error } = await searchParams;
   let campaigns: Campaign[] = [];
   let dbError = false;
   try {
@@ -21,9 +24,11 @@ export default async function Home() {
       <div className="card">
         <h1>KOL Reporting</h1>
         <p>
-          Signed in as {session?.user?.email}. Copy: {process.env.APP_ENV ?? "development"}. The screens come in
-          steps 2j and 4c.
+          Signed in as {me.email} ({me.role}). Copy: {process.env.APP_ENV ?? "development"}. The screens come in steps
+          2j-2 and 2j-3.
         </p>
+        {error === "admins_only" ? <p className="err">That page is for admins.</p> : null}
+        {me.role === "admin" ? <p><Link href="/admin/users">Staff access</Link></p> : null}
         {dbError ? (
           <p className="err">The database does not answer. Check the settings file (guide F2).</p>
         ) : campaigns.length === 0 ? (

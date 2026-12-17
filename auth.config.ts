@@ -19,10 +19,11 @@ if (testModeOn()) {
     Credentials({
       id: "test",
       name: "Test sign-in (local tests only)",
-      credentials: { email: { label: "Email" } },
+      credentials: { email: { label: "Email" }, hd: { label: "Workspace domain" } },
+      // The same decision as Google runs in the signIn callback; hd stands in for Google's Workspace domain.
       authorize: async (c) => {
         const email = String(c?.email ?? "").trim().toLowerCase();
-        return email ? ({ id: email, email, name: email } as never) : null;
+        return email ? ({ id: email, email, name: email, hd: c?.hd ? String(c.hd) : null } as never) : null;
       },
     }),
   );
