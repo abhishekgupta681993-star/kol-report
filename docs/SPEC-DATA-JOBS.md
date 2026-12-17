@@ -622,6 +622,7 @@ one to Wrong, and the fix goes through the build manager.
 | # | Check | Compared with | Step | Tolerance |
 |---|---|---|---|---|
 | A1 | The paid copy of one complete day: 5 ads per platform, the biggest spend, in our clients' accounts. Spend, impressions, 2-second views, 6-second focused views, ThruPlays; after 2d-2 also plays started, likes, comments, shares | The same ads and day read from TikTok's and Meta's own APIs (the build manager's read-only connectors) | 2k-1 (today's columns), 2k-2 (new columns) | Equal, except days inside the 14-day rewrite window, within 1% |
+| A1 note | An ad account the platform connector does not yet serve (Meta is rolling its connector out account by account) is marked "not verifiable by connector", never a mismatch, and checked from an Ads Manager export instead | | | |
 | A2 | Apify's figures for 5 TikTok and 5 Instagram posts | The app's views; TikTok's own API where the account is connected; the Spark ad's plays started for a boosted post | 2i-2 | Within 2% when read the same hour; any larger gap explained |
 | A3 | What the weekend runs made of one running campaign (step 3-7): plan counts and targets, 5 readings, its paid rows, organic worked by hand for 3 pieces | The workbook's Report tab, the Apify answers, the staging copy | 4a-4 | Plan figures equal; readings equal; paid equal to staging; organic equal to the hand figure |
 | A4 | The first live campaign's figures, now including paid spend and plays started of its ads | The sheet, the Apify readings and the platforms' own APIs | 6b-1 | As A1 to A3 |

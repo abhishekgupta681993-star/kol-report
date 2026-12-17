@@ -1,0 +1,61 @@
+# KOL Reporting: test record
+
+Every accuracy check against real numbers (specification part 14) and every test copy check (steps 4a-1 to 4a-4)
+is recorded here: what was compared, the result, the cause of any difference and who acts. Ids and codes only: no
+account, ad, campaign, brand or creator names, and no screenshots.
+
+## 2k-1, 17 December 2026: the paid copy against the platforms (check A1, today's columns)
+
+**What.** The Supabase staging copy, read through `kol_report.v_paid_source` (read only), for Monday 15 December 2026,
+the newest complete day (staging loaded by hand on 16 December, 14:05 to 14:07 WIB). The 5 ads per platform with the
+biggest spend that day, against the same ads and day from TikTok's and Meta's own APIs (read-only connectors), pulled
+on 17 December about 15:24 WIB. Every account checked is on Asia/Jakarta and IDR. Tolerance: equal, or within 1% (the
+day is inside the 14-day rewrite window). Each mismatch was pulled again by a second, independent agent with four
+other call shapes (by day, with no time dimension, a four-day range, and the hourly rows added up).
+
+**TikTok** (fields: spend, impressions, clicks, `engaged_view`, `video_views_p100`)
+
+| Ad id | Account id | Spend | Impressions | Clicks | 6-second focused | Completed | Result |
+|---|---|---|---|---|---|---|---|
+| 1884553480667378 | 7573939449126633473 | equal | API 3.69% higher | 3.15% higher | 3.59% higher | 5.20% higher | **Mismatch** |
+| 1883345406633106 | 7573940079144665104 | equal | +68 (0.002%) | equal | equal | equal | Match |
+| 1883168230654018 | 7595869420082282497 | equal | +0.02% | +0.04% | +0.03% | +0.11% | Match |
+| 1883345406243842 | 7573940079144665104 | equal | +0.002% | +0.03% | equal | equal | Match |
+| 1884552066257985 | 7573939449126633473 | equal | 3.39% higher | 4.37% higher | 3.76% higher | 6.01% higher | **Mismatch** |
+
+**Meta** (fields: amount spent, impressions, clicks (all), ThruPlays, video plays at 100%)
+
+| Ad id | Account id | Spend | Impressions | Clicks | ThruPlays | Completed | Result |
+|---|---|---|---|---|---|---|---|
+| 120254328206870236 | 126981290507907 | +0.009% | +0.001% | +0.02% | equal | equal | Match |
+| 120250161872490302 | 703118552428507 | +0.001% | +0.001% | +0.03% | +0.001% | +0.001% | Match |
+| 120253528888820759 | 973072965426810 | | | | | | **Not checked**: the account is not enabled for the Meta connector (being rolled out by Meta) |
+| 120253280201210024 | 525026306924350 | +0.002% | +0.002% | equal | +0.002% | equal | Match |
+| 120250161598510302 | 703118552428507 | +0.001% | +0.001% | equal | +0.004% | +0.005% | Match |
+
+**Findings**
+
+1. Spend is right: equal on all 9 ads checked (TikTok to the Rupiah; Meta within 0.01%, a normal restatement).
+2. The columns hold the fields the specification assumes: TikTok `focused_6s` is `engaged_view`, the 6-second focused
+   view (the plain 6-second views are 9% to 11% higher and do not fit; assumption V6 confirmed), `video_100` is
+   `video_views_p100`, clicks are clicks; Meta clicks are clicks (all), `thruplays` is ThruPlays, `video_100` is
+   video plays at 100%.
+3. **One TikTok account (7573939449126633473) is 3% to 6% low in staging** on every delivery figure of both its ads,
+   while its spend is exact. Same answer from every call shape; the gaps match no missing hour; completed views are
+   the furthest off. Most likely the load read this account's figures before TikTok finished counting them, or TikTok
+   restated them after 14:05 WIB on 16 December. Not yet settled.
+4. Meta's API gives the Instagram and Facebook split of an ad's impressions (one ad: 62% Instagram, 38% Facebook), so
+   the placement field of step 2d-5 can be had, and it matters: without it an Instagram piece's paid views would be
+   overstated.
+
+**What happens next**
+
+| Item | Who | When |
+|---|---|---|
+| Pull the two ads of account 7573939449126633473 again for 15 December and compare with staging after the first scheduled load (2d-4), which rewrites 14 days back | Abhishek's Claude, in 2k-2 | Fri 18 December 2026, 18:00 |
+| Say when the 16 December load read this account and whether it was a partial load (spec O10) | Ian | Fri 18 December 2026 |
+| Check account 973072965426810 from an Ads Manager export for 15 December, or again once Meta enables it for the connector; until then mark it "not verifiable by connector" | Abhishek's Claude | In 2k-2 |
+
+**Figures this check covers** (`docs/METRICS.md`): K21 paid spend, K09 paid 6-second focused views, K10 ThruPlays,
+K11 ad impressions. Their source is checked; the site's own figures are checked again once the copier and merge run
+on real data (A3, A4).
