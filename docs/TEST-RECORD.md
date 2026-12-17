@@ -140,5 +140,7 @@ three reviewers is counted once. Fixed by the build manager on branch step-1e-5-
 
 Left for Abhishek (finding C4): the screens and the register call paid and total views "1-second", although both are
 plays started (TikTok has no 1-second view). K03 now says plays started; whether the screens keep the workbook's word
-"1-second" is his decision. Checks after the fixes: test:db 58 passed (one new), npm test 31, lint and typecheck clean.
+"1-second" was his decision: on 17 December 2026 he chose views, with "plays started" in each explanation (branch
+step-1e-5-labels; check.mjs on the content page and How it works at 1440, 768 and 390 pixels: no accessibility issue,
+no console error, no sideways scroll). Checks after the fixes: test:db 58 passed (one new), npm test 31, lint and typecheck clean.
 The screens (test:screens) were not run again: no screen code changed and no known figure moved.

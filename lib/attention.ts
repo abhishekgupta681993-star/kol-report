@@ -133,7 +133,7 @@ export function runStrip(runs: Runs, liveMps: string[], asOf: string | null, pai
   out.push({
     name: "Organic split ready", when: "", ok: !!paidTo && !!asOf && paidTo >= asOf,
     text: paidTo ? `to ${dayShort(paidTo)}` : "not yet",
-    tip: "Organic = total views less paid 1-second views, shown only for days the paid figures cover",
+    tip: "Organic = total views less paid views (plays started), shown only for days the paid figures cover",
   });
   return out;
 }
@@ -174,7 +174,7 @@ export function sourceStatus(
   }
   for (const p of ["TikTok", "Meta"]) {
     const l = runs.loads.find((x) => s(x.platform).toLowerCase() === p.toLowerCase());
-    const missing = l ? [!l.has_views_1s && "1-second views", p === "Meta" && !l.has_placement && "placement"].filter(Boolean) : [];
+    const missing = l ? [!l.has_views_1s && "paid views (plays started)", p === "Meta" && !l.has_placement && "placement"].filter(Boolean) : [];
     const fresh = !!l && dayOf(l.last_load_finished_at) === today;
     out.push({
       name: `Ian's ad load: ${p}`, part: "Paid figures", ok: !!l && fresh && missing.length === 0,
