@@ -6,7 +6,8 @@
 // (scripts/run-job.ts, JOBS["sheet-reader"].then).
 import type postgres from "postgres";
 import templateHeaders from "../../test/fixtures/template-headers.json";
-import { codeKey, jakartaDate, planFromSheet, sheetFileId, type Headers, type Issue } from "./sheet-plan";
+import { raiseIssues as raise, type Issue } from "./issues";
+import { codeKey, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
 import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtRow, type SheetSource } from "./sheet-sources";
 import type { JobOutcome, Trigger } from "./index";
 
@@ -24,6 +25,7 @@ export type SheetReaderOptions = {
 };
 
 const RAISED_BY = "sheet_reader";
+const raiseIssues = (tx: Tx, mp: string, issues: Issue[], day: string) => raise(tx, mp, RAISED_BY, issues, day);
 
 const CAMPAIGN_COLS = [
   "mp_code", "kc_code", "dp_code", "st_code", "client", "brand", "brand_short", "title", "start_date", "end_date",
@@ -72,23 +74,6 @@ async function upsert(tx: Tx, table: string, key: string[], cols: string[], rows
     else changed++;
   }
   return { added, changed };
-}
-
-async function raiseIssues(tx: Tx, mp: string, issues: Issue[], today: string) {
-  const seen = new Set<string>();
-  for (const i of issues) {
-    const k = `${i.kind}|${i.subject}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    await tx`
-      insert into issues (kind, mp_code, subject, detail, raised_by, first_seen, last_seen)
-      values (${i.kind}, ${mp}, ${i.subject}, ${i.detail}, ${RAISED_BY}, ${today}, ${today})
-      on conflict (kind, coalesce(mp_code, ''), subject) where resolved_at is null
-      do update set last_seen = excluded.last_seen, detail = excluded.detail, updated_at = now()
-      where not issues.is_test_data
-        and (issues.last_seen, issues.detail) is distinct from (excluded.last_seen, excluded.detail)`;
-  }
-  return [...seen];
 }
 
 /** Closes this job's open issues for a campaign that did not come up again (4.5). Test rows are never touched. */

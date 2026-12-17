@@ -89,3 +89,35 @@ is the same. The build manager may want to update the table when `make_fixtures.
 
 If a ruling differs from what was built, the change is made on the data jobs branch (step 2h-3 continues on it) and
 `npm run test:db` is run again.
+
+## Step 2h-3, the Apify fetcher (Thalia's Claude, 17 December 2026)
+
+Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **waiting for Abhishek**. Each point was built
+as written in "Built"; none is meant to change a figure in `test/KNOWN-TOTALS.md` (the tests say whether it does).
+
+### A. Need a ruling (security, or what people see)
+
+| # | Point | Spec says | Built | Other options |
+|---|---|---|---|---|
+| F1 | The webhook address and sign-in | 5.2.1: a call without the right secret is refused | `/api/jobs/apify-webhook` is opened in `proxy.ts` (no sign-in, as Apify cannot sign in); the route refuses any call whose `Authorization` header is not `Bearer <CRON_SECRET>` (compared in constant time), and reads the run from Apify itself, never from the call's body | Keep the sign-in and rely on the 30-minute check only (no webhook); or a separate secret for the webhook |
+| F2 | Where CRON_SECRET travels | 5.1: the webhook carries CRON_SECRET in a header; the Apify key never in an address | Apify takes ad hoc webhooks only as a base64 parameter of the start address, so the secret (inside the webhook's header template) is in that parameter, sent to Apify over HTTPS. The Apify key stays in the `Authorization` header. Nothing is logged | A webhook made once in the Apify console (the secret never in an address, but set by hand per copy) |
+| F3 | When the fetcher's issues close | Part 8: a job closes its own issues when they no longer come up | Once no run of the reading date is still going, every open fetcher issue not raised that morning is closed (so C004's `read_failed` closes on morning 2, C019's `link_points_elsewhere` on morning 3) | Close after each run (the Instagram run's issues would close when the TikTok run ends, then open again) |
+| F4 | "Three reading days in a row with no figures" (A1) | Urgent then | A `read_failed` issue stays open only while the piece has no figures, so it is urgent once seen on three mornings in a row (`last_seen` 2 days after `first_seen`). A day with no answer and a day with an error both count | Count only days with an error answer (C004's day with no answer would not count) |
+| F5 | A run that cannot be started | Silent (G11: recorded, the job goes on) | The job's result is `partial` with the reason; no `fetch_runs` row (Apify gave no run id); those links get no reading that day and are sent the next morning | A `fetch_runs` row with status failed and a made-up id, so check C3 counts the links as due |
+
+### B. Smaller readings (a yes is enough)
+
+| # | Point | Built | Why | Other option |
+|---|---|---|---|---|
+| F6 | Which links a run was sent | Read back from the run's own stored input on Apify (its INPUT record); no new column | `fetch_runs` has no column for the links, and the pieces can change while a run goes | A `links` column on `fetch_runs` (spec and migration change) |
+| F7 | The fetcher started twice the same morning (G10) | A platform that already has a run for that reading date gets no second run | Otherwise a second start while the first run is going sends every link again; 5.2 says nothing else is retried that day | Send again the links that still have no figures |
+| F8 | The first attempt aborted by the 30-minute check | Answers already in are stored; no `read_failed` for its links (they go into attempt 2); `fetch_runs.failed` counts its links with no figures (4 for `run-ig-2a`, with answered 0) | Its links are not yet failed: attempt 2 reads them | `failed` empty for an aborted first attempt |
+| F9 | The second attempt timed out at 01:15 | Answers already in are stored; `read_failed` for its links that have no figures | A link that was read is not a failed read | `read_failed` for every link of the run, as the words "its links are raised" could mean |
+| F10 | The 30-minute check and a run's age | At each check (00:45 and 01:15), every run of the reading date still going is handled, whatever its age | There is no check after 01:15, so a run left for the next check would stay "running" | Only runs started at least 30 minutes before |
+| F11 | A2 fails (another post) | A3 and A4 are not checked: another post's author and day mean nothing. When A3 and A4 both fail, the flag is `handle differs` and both issues are raised | `flag` holds one value | Check all three; another order |
+| F12 | Two answers echo the same link | The first is kept, or the first with figures when an earlier one was an error | One reading per piece per day | Keep the last |
+| F13 | A piece with no format (Pieces F empty) | Not sent | 5.1 lists the formats that are sent | Treat empty as Video |
+| F14 | A post time with no zone mark | `posted_at` left empty and A4 not checked; TikTok `createTime` (Unix seconds) used when `createTimeISO` is missing | A time with no zone would be read in the server's zone (G3) | Read it as UTC |
+| F15 | The dates on the fetcher's issues | The morning of the reading (reading date + 1), not the clock when a late webhook arrives | A run handled after midnight of the next day would otherwise count as another morning | The Jakarta date of processing |
+| F16 | When nothing is sent | The merge starts straight after the 00:15 start (no run to wait for) | "Once both platforms' runs have ended" holds at once | Do not start the merge |
+| F17 | Webhook while the 30-minute check holds the lock (G9) | `job_runs` says skipped, and the route answers 503 so Apify calls again later; a call for a run that is not ours is answered 200 and changes nothing | A skipped webhook would otherwise leave the run to the next check | Answer 200 and rely on the check |

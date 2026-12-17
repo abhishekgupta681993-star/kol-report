@@ -3,6 +3,7 @@
 // stored rows (R9, a creator who is no longer Approved, the first dropped_on) is done when writing
 // (lib/jobs/sheet-reader.ts), from the facts passed in here. Never reads a creator's name (KOL grid C, Pieces C),
 // final rate (U), contacts, vetting (Z) or any Discovery column (G7).
+import type { Issue } from "./issues";
 import type { Cell, LtRow, SheetData } from "./sheet-sources";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -133,7 +134,7 @@ export function sheetFileId(url: string | null): string | null {
 // ---------------------------------------------------------------------------------------------------------------
 // What a reading gives
 // ---------------------------------------------------------------------------------------------------------------
-export type Issue = { kind: string; subject: string; detail: string | null };
+export type { Issue };
 
 export type CampaignRow = {
   mp_code: string; kc_code: string; dp_code: string | null; st_code: string | null; client: string | null;
