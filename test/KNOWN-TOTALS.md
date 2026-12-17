@@ -1,6 +1,6 @@
 # KOL Reporting: known totals of the invented test campaign
 
-Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.3.
+Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.7 (the nightly checks of section 6 from 0.5; creator fees spread in sections 2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7).
 
 Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by editing this file or the fixtures (guide G5).
 
@@ -10,9 +10,9 @@ Settings: `test/fixtures/settings.json` (split on). LinkTrace: `linktrace-codes.
 
 | Morning | Sheet reader | Fetcher (reading date) | Paid copier | Then |
 |---|---|---|---|---|
-| 1 | 13 January 2027 05:30: `sheets/FIXTURE-SHEET-A-morning-1.json`, `sheets/FIXTURE-SHEET-C.json` | 06:00 (12 January): `apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | merge after each job |
-| 2 | 14 January 2027 05:30: `sheets/FIXTURE-SHEET-A-morning-2.json`, sheet C again | 06:00 (13 January); Instagram run 1 still RUNNING at 06:30, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, ignored) | merge after each job |
-| 3 | 15 January 2027 05:30: `sheets/FIXTURE-SHEET-A-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | 06:00 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |
+| 1 | 13 January 2027 00:05: `sheets/FIXTURE-SHEET-A-morning-1.json`, `sheets/FIXTURE-SHEET-C.json` | 00:15 (12 January): `apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | merge after each job |
+| 2 | 14 January 2027 00:05: `sheets/FIXTURE-SHEET-A-morning-2.json`, sheet C again | 00:15 (13 January); Instagram run 1 still RUNNING at 00:45, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, ignored) | merge after each job |
+| 3 | 15 January 2027 00:05: `sheets/FIXTURE-SHEET-A-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | 00:15 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |
 
 The sheet cases in `sheet-cases.json` are run separately, each on its own copy of morning 1.
 
@@ -125,7 +125,7 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 
 ## 3. campaign_daily for MP-2701-901
 
-5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and ad_impressions count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to 18 January); on 11 January they are 11 pieces, creator spend Rp 12,449,388.12, paid spend Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. From 12 January:
+5 to 11 January: no reading yet, so impressions, every view and engagement figure, the engagement rates, cpv_organic, cpv_paid, cpv_blended, organic_share, goal_elapsed, pace and status are empty (spec M8, M9). pieces_planned, time_elapsed and paid_complete are filled every day; pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays, ad_impressions, cost_per_6s and cost_per_thruplay count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to 18 January); on 11 January they are 11 pieces, creator spend Rp 12,449,388.12, paid spend Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. From 12 January:
 
 | Column | 12 January | 13 January | 14 January |
 |---|---|---|---|
@@ -162,7 +162,7 @@ Rates and costs are shown to 4 and 2 decimals; a build compares them to at least
 
 ## 4. The same campaign with the split off (split_on false)
 
-Every piece that is boosted or has a matched ad is `paid not yet in`; nothing else changes.
+Every piece that is boosted or has a matched ad is `paid not yet in`, so `boosted_no_ad` (KC-2701-902-C007) and `organic_below_zero` (KC-2701-902-C005) are not raised. The figures below change; impressions, spend, 6-second views, ThruPlays, ad impressions, the blended cost per view, cost per 6-second view, cost per ThruPlay, pace and paid_complete are as in section 3.
 
 | Column | 12 January | 13 January | 14 January |
 |---|---|---|---|
@@ -170,8 +170,14 @@ Every piece that is boosted or has a matched ad is `paid not yet in`; nothing el
 | views_paid | 0 | 0 | 0 |
 | views_not_split | 900,000 | 1,074,000 | 1,175,000 |
 | eng_organic | 6,170 | 12,335 | 10,960 |
+| eng_paid | 0 | 0 | 0 |
+| eng_blended | 6,170 | 12,335 | 10,960 |
 | er_organic | 0.0617 | 0.0566 | 0.0574 |
+| er_paid | empty | empty | empty |
+| er_blended | 0.0617 | 0.0566 | 0.0574 |
 | cpv_organic | 13.64 | 19.87 | 24.66 |
+| cpv_paid | empty | empty | empty |
+| organic_share | 1.0000 | 1.0000 | 1.0000 |
 
 ## 5. Run twice
 

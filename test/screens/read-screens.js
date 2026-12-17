@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- a plain Node script run by npm run test:screens */
 // 2j-4: reads every level x range x lens of the dashboard (invented test campaign, Demo data) into screens.json.
 // Run against a local dev server with AUTH_TEST_MODE=1 and invented addresses only:
 //   BASE_URL=http://localhost:3110 node test/screens/read-screens.js && python3 test/screens/check-screens.py screens.json

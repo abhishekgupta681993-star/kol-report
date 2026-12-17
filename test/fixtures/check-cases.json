@@ -1,6 +1,6 @@
 {
  "about": "Demo data. One case per nightly accuracy check (spec part 14.2), each applied on its own to the fixtures of the three mornings. 'where' says whether the change goes into an input file before the jobs run, into a stored table between two jobs, or into the time the checks run. 'expected_data_check_failed' is every open data_check_failed issue the case must leave for MP-2701-901 (other issue kinds are as test/KNOWN-TOTALS.md section 1, except where 'note' says).",
- "spec_version": "0.5",
+ "spec_version": "0.7",
  "base_expected_data_check_failed": [
   {
    "subject": "C3",
@@ -184,7 +184,9 @@
      "content_code": "KC-2701-902-C021",
      "reading_date": "2027-01-13",
      "source": "apify",
-     "views": 25000
+     "views": 25000,
+     "apify_run_id": "case-C7",
+     "raw": {}
     },
     "when": "after the fetcher, before the merge"
    },

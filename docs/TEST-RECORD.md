@@ -122,3 +122,23 @@ clicks, ThruPlays, video plays at 100%)
 
 **Figures this check covers** (`docs/METRICS.md`): K05 paid views (1-second), K14 paid engagements, and again K09, K10,
 K11, K21.
+
+## 1e-5, 17 December 2026: cross-check of the specification, fixtures, seed, known totals and register
+
+UltraCode workflow on Abhishek's message ("ultracode: cross-check the spec, fixtures, known totals and register"):
+four reviewers read the documents in pairs (spec and fixtures with the seed; spec and known totals; spec and register;
+known totals, register and fixtures), each recomputing figures from the fixtures; an independent checker for each
+reviewer tried to refute every finding. 28 findings, 26 confirmed and 2 unsure; 20 once the same finding from two or
+three reviewers is counted once. Fixed by the build manager on branch step-1e-5-crosscheck:
+
+| Area | Fix |
+|---|---|
+| Specification 0.7 | M4 paid states (a matched ad counts from the first covered day; `check` needs a total); M5 and M10 paid engagements only when paid in; in the sums and pieces_planned per day (dropped_on); R6 no link_only_in_sheet for a code not in LinkTrace; R8 `no link` for every piece without one; placement null stored as ''; part 8 routing of C4, C5 and C7 |
+| Register 0.12 | K03, K05, K06, K09, K10, K11, K14, K15, K21, K30, K31, K35, K36, R3 and part 2.7 aligned with the spec and the seed |
+| Generator, then fixtures, seed, known totals | Paid states (11 seed rows before the first reading change state only), the C7 case's insert carries its required columns, run times 00:05, 00:15 and 00:45, section 4 lists every figure the split changes, section 3's note on 5 to 11 January, version labels. No known figure and no issue changed |
+| Code | Migration 005: Needs attention sends C4 and C5 data checks to Ian (subjects like `C4 TikTok`) and treats C7 as information; test:db checks it. The unit test of the screens' maths uses the figures of spec 0.6. The screen reader script passes lint |
+
+Left for Abhishek (finding C4): the screens and the register call paid and total views "1-second", although both are
+plays started (TikTok has no 1-second view). K03 now says plays started; whether the screens keep the workbook's word
+"1-second" is his decision. Checks after the fixes: test:db 58 passed (one new), npm test 31, lint and typecheck clean.
+The screens (test:screens) were not run again: no screen code changed and no known figure moved.
