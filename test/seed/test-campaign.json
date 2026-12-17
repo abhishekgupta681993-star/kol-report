@@ -1,6 +1,6 @@
 {
  "about": "Demo data. The invented test campaign MP-2701-901 as the four jobs leave it after the third morning of test/KNOWN-TOTALS.md, written by test/tools/make_fixtures.py from the same reference model. Loaded only into the test copy by `npm run load-test-campaign` (spec part 13). Not included: paid_loads, fetch_runs, sheet_reads and job_runs, which belong to the whole copy, and the two other fixture campaigns. Every issue's first_seen and last_seen is the third morning (15 January 2027): the seed does not replay when each issue was first raised.",
- "spec_version": "0.3",
+ "spec_version": "0.5",
  "campaign": "MP-2701-901",
  "tables": {
   "campaigns": [
@@ -4579,6 +4579,18 @@
     "urgent": false,
     "resolved_at": null,
     "is_test_data": true
+   },
+   {
+    "kind": "data_check_failed",
+    "mp_code": "MP-2701-901",
+    "subject": "C3",
+    "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+    "raised_by": "merge",
+    "first_seen": "2027-01-15",
+    "last_seen": "2027-01-15",
+    "urgent": false,
+    "resolved_at": null,
+    "is_test_data": true
    }
   ]
  },
@@ -4592,6 +4604,6 @@
   "unmatched_ads": 3,
   "piece_daily": 75,
   "campaign_daily": 10,
-  "issues": 23
+  "issues": 24
  }
 }

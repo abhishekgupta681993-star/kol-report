@@ -685,6 +685,242 @@ def campaign_row(day, split_on=True):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# 7b. The nightly accuracy checks C1 to C7 (spec 0.5, part 14.2) on the reference model (step 1e-4)
+# ---------------------------------------------------------------------------------------------------------------
+import copy as _copy
+
+
+def n_from(cc):
+    return int(cc[-3:])
+
+
+def longd(day):
+    return f"{day.day} {day.strftime('%B')} {day.year}"
+
+
+def nightly_checks(S):
+    """The checks as one function over the stored rows, so a test can run them on altered rows.
+    Returns one dict per failing check: subject, detail, urgent (spec 0.5, part 14.2)."""
+    out = []
+    # C1: the parts add up, on every campaign day with impressions
+    for c in S["campaign_days"]:
+        if c["impressions"] is None:
+            continue
+        parts = (c["views_organic"] or 0) + (c["views_paid"] or 0) + (c["views_not_split"] or 0)
+        if parts != c["impressions"]:
+            out.append(dict(check="C1", subject=f"C1 {longd(c['date'])}", urgent=False,
+                            detail=f"impressions {c['impressions']:,}; organic + paid + not split {parts:,}"))
+    # C2: counts never go backwards; each fetched reading with figures against the piece's previous one
+    byp = {}
+    for r in S["readings"]:
+        if r["views"] is None or r["flag"] == "other post":
+            continue
+        byp.setdefault(r["code"], []).append(r)
+    for cc in sorted(byp):
+        rs = sorted(byp[cc], key=lambda r: r["date"])
+        worst = None
+        for a, b in zip(rs, rs[1:]):
+            if b["views"] < a["views"] * 0.95:
+                worst = (a, b)
+        if worst:
+            a, b = worst
+            fall = (a["views"] - b["views"]) / a["views"]
+            out.append(dict(check="C2", subject=f"C2 {cc}", urgent=False,
+                            detail=f"{longd(b['date'])}: {b['views']:,} views, {fall:.1%} below {a['views']:,} on "
+                                   f"{longd(a['date'])}"))
+    # C3: readings came in, on the newest reading date only
+    rd = max(S["sent"])
+    due = S["sent"][rd]
+    got = sum(1 for r in S["readings"] if r["date"] == rd and r["views"] is not None and r["flag"] != "other post")
+    share = got / due if due else 1
+    if share < 0.9:
+        out.append(dict(check="C3", subject="C3", urgent=share < 0.7,
+                        detail=f"{longd(rd)}: {got} of {due} readings, {share:.1%}"))
+    # C4: the paid copy is whole, per platform, spend up to complete_to, one row per key on both sides
+    for plat in ("TikTok", "Meta"):
+        ct = S["complete_to"][plat]
+        ours = {(r["platform"], r["account_id"], r["ad_id"]) for r in S["paid_copy"]}
+        a = sum(r["spend"] for r in S["paid_copy"] if r["platform"] == plat and r["date"] <= ct)
+        b = sum(r["spend"] for r in S["paid_source"] if r["platform"] == plat and r["date"] <= ct
+                and (r["platform"], r["account_id"], r["ad_id"]) in ours)
+        if a != b:
+            out.append(dict(check="C4", subject=f"C4 {plat}", urgent=False,
+                            detail=f"spend to {longd(ct)}: paid_ad_daily Rp {a:,}, v_paid_source Rp {b:,}, "
+                                   f"Rp {abs(b - a):,} apart"))
+    # C5: the paid figures are fresh while the campaign has a boosted piece and is live
+    for plat in ("TikTok", "Meta"):
+        if not S["boosted_live"].get(plat):
+            continue
+        ct = S["complete_to"][plat]
+        late = (S["today"] - ct).days
+        if late > 2:
+            out.append(dict(check="C5", subject=f"C5 {plat}", urgent=False,
+                            detail=f"complete_to {longd(ct)}, {late} days before {longd(S['today'])}"))
+    # C6: paid figures are possible, per piece, over its matched rows (Facebook placement rows left out)
+    pp = {}
+    for r in S["paid_copy"]:
+        if r["match_state"] != "matched":
+            continue
+        t = pp.setdefault(r["code"], dict(plays=0, impr=0, f6=0))
+        t["plays"] += r["views_1s"] or 0
+        t["impr"] += r["impressions"] or 0
+        t["f6"] += r["views_6s"] or 0
+    for cc in sorted(pp):
+        t = pp[cc]
+        if t["plays"] > t["impr"]:
+            out.append(dict(check="C6", subject=f"C6 {cc}", urgent=False,
+                            detail=f"paid plays started {t['plays']:,} exceed ad impressions {t['impr']:,}"))
+        elif t["f6"] > t["plays"]:
+            out.append(dict(check="C6", subject=f"C6 {cc}", urgent=False,
+                            detail=f"paid 6-second focused views {t['f6']:,} exceed paid plays started "
+                                   f"{t['plays']:,}"))
+    # C7: screenshot against fetched on the same day (information only); difference relative to the fetched figure
+    for cc in sorted(S["screenshots"]):
+        for day, views, label in S["screenshots"][cc]:
+            fr = [r for r in S["readings"] if r["code"] == cc and r["date"] == day and r["views"] is not None
+                  and r["flag"] != "other post"]
+            if not fr or views is None:
+                continue
+            fv = fr[0]["views"]
+            diff = abs(views - fv) / fv
+            if diff > 0.2:
+                out.append(dict(check="C7", subject=f"C7 {cc}", urgent=False,
+                                detail=f"{longd(day)} ({label}): screenshot {views:,}, fetched {fv:,}, "
+                                       f"{diff:.1%} apart"))
+    return out
+
+
+def _copied_rows():
+    """paid_ad_daily as the copier leaves it: one row per key (latest load), our ads only (not tt-ad-7001)."""
+    rows = {}
+    for r in paid:
+        if r["ad_id"] == "tt-ad-7001":
+            continue
+        k = (r["date"], r["platform"], r["account_id"], r["ad_id"], r["placement"] or "")
+        if k not in rows or r["loaded_at"] > rows[k]["loaded_at"]:
+            rows[k] = r
+    matched = {(r["date"], r["platform"], r["account_id"], r["ad_id"], r["placement"] or ""): r["content_code"]
+               for r in PAID}
+    out = []
+    for k, r in rows.items():
+        cc = matched.get(k)
+        out.append(dict(date=d(int(r["date"][-2:])), platform=r["platform"], account_id=r["account_id"],
+                        ad_id=r["ad_id"], spend=r["spend"], impressions=r["impressions"], views_1s=r["views_1s"],
+                        views_6s=r["focused_6s"], code=cc, match_state="matched" if cc else "other"))
+    return out
+
+
+def base_check_state():
+    rdg = []
+    for n, byd in TT.items():
+        for rd, v in byd.items():
+            if v == "no item":
+                continue
+            rdg.append(dict(code=code(n), date=d(rd), views=v[0] if isinstance(v, tuple) else None, flag=None))
+    for n, byd in IG.items():
+        for rd, v in byd.items():
+            rdg.append(dict(code=code(n), date=d(rd), views=v[0],
+                            flag="other post" if (n == 19 and rd == 13) else None))
+    sent = {}
+    for src in (TT, IG):
+        for n, byd in src.items():
+            for rd in byd:
+                sent[d(rd)] = sent.get(d(rd), 0) + 1
+    copied = _copied_rows()
+    days = []
+    day = START
+    while day <= LAST_RD:
+        c = campaign_row(day)
+        days.append(dict(date=day, impressions=c["imp"], views_organic=c["vorg"], views_paid=c["vpaid"],
+                         views_not_split=c["not_split"]))
+        day += timedelta(days=1)
+    shots = {code(p["n"]): [(p["X"] + timedelta(days=7), p["AF"], "day 7")] for p in P if p["AF"] is not None}
+    boosted = {"TikTok": any(PLATFORM[n] == "tiktok" and (PBYN[n]["AB"] == "Yes" or has_ad(n)) for n in MATCHED),
+               "Meta": any(PLATFORM[n] == "instagram" and (PBYN[n]["AB"] == "Yes" or has_ad(n)) for n in MATCHED)}
+    return dict(today=d(15), campaign_days=days, readings=rdg, sent=sent, paid_copy=copied,
+                paid_source=_copy.deepcopy(copied),
+                complete_to={"TikTok": COMPLETE_TO["tiktok"], "Meta": COMPLETE_TO["instagram"]},
+                screenshots=shots, boosted_live=boosted)
+
+
+CHECK_STATE = base_check_state()
+CHECKS_BASE = nightly_checks(CHECK_STATE)
+
+# The three mornings, for the two checks that depend on the night: C3 (that night's readings) and C5 (today and
+# complete_to after that morning's paid copy: TikTok and Meta to 12, 13, then TikTok 14 and Meta still 13)
+MORNING_CT = {1: (d(12), d(12)), 2: (d(13), d(13)), 3: (d(14), d(13))}
+CHECKS_BY_MORNING = []
+for m in (1, 2, 3):
+    rd = MORNINGS[m] - timedelta(days=1)
+    S = _copy.deepcopy(CHECK_STATE)
+    S["readings"] = [r for r in S["readings"] if r["date"] <= rd]
+    S["sent"] = {k: v for k, v in S["sent"].items() if k <= rd}
+    S["today"] = MORNINGS[m]
+    S["complete_to"] = {"TikTok": MORNING_CT[m][0], "Meta": MORNING_CT[m][1]}
+    S["campaign_days"] = []
+    S["paid_copy"] = S["paid_source"] = []
+    S["screenshots"] = {}
+    CHECKS_BY_MORNING.append((m, rd, nightly_checks(S)))
+
+
+def _case(cid, check, words, where, change, mutate):
+    S = _copy.deepcopy(CHECK_STATE)
+    mutate(S)
+    res = nightly_checks(S)
+    return dict(id=cid, check=check, what_changes=words, where=where, change=change,
+                now=S["today"].isoformat(),
+                expected_data_check_failed=[dict(subject=r["subject"], detail=r["detail"], urgent=r["urgent"])
+                                            for r in res])
+
+
+def _set(rows, match, **kw):
+    hit = [r for r in rows if all(r[k] == v for k, v in match.items())]
+    assert len(hit) == 1, (match, len(hit))
+    hit[0].update(kw)
+
+
+CHECK_CASES = [
+    _case("check-C1", "C1", "The stored campaign_daily row of 14 January 2027 says views_paid 312,000 instead of "
+          "302,000 (a merge fault), read by the checks after the rebuild.", "table",
+          {"table": "campaign_daily", "where": {"mp_code": MP, "date": "2027-01-14"}, "set": {"views_paid": 312000},
+           "when": "after the merge rebuilds the campaign, before the checks run"},
+          lambda S: _set(S["campaign_days"], {"date": d(14)}, views_paid=312000)),
+    _case("check-C2", "C2", "The third morning's TikTok answer gives " + code(3) + " playCount 70,000 instead of "
+          "88,000 (75,000 the day before).", "fixture",
+          {"file": "apify/morning-3-tiktok.json", "where": {"webVideoUrl": norm(PBYN[3]["Y"])},
+           "set": {"playCount": 70000}, "when": "before the jobs run"},
+          lambda S: _set(S["readings"], {"code": code(3), "date": d(14)}, views=70000)),
+    _case("check-C3", "C3", "The third morning's Instagram run succeeds but returns no items (3 links sent).",
+          "fixture", {"file": "apify/morning-3-instagram.json", "replace_with": [], "when": "before the jobs run",
+                      "note": "the fetcher also raises read_failed for the three Instagram pieces by its own rules; "
+                              "this case asserts only data_check_failed"},
+          lambda S: S.update(readings=[r for r in S["readings"]
+                                       if not (r["date"] == d(14) and PLATFORM[n_from(r["code"])] == "instagram")])),
+    _case("check-C4", "C4", "The paid_ad_daily row of tt-ad-1001 for 12 January 2027 is deleted after the paid "
+          "copy (a copy that lost a row).", "table",
+          {"table": "paid_ad_daily", "delete": {"ad_id": "tt-ad-1001", "date": "2027-01-12"},
+           "when": "after the paid copier, before the merge"},
+          lambda S: S.update(paid_copy=[r for r in S["paid_copy"]
+                                        if not (r["ad_id"] == "tt-ad-1001" and r["date"] == d(12))])),
+    _case("check-C5", "C5", "The checks run on 17 January 2027 with nothing newer loaded (Ian's load stopped).",
+          "now", {"now": "2027-01-17T00:45:00+07:00", "when": "the merge after the fetcher on that night"},
+          lambda S: S.update(today=d(17))),
+    _case("check-C6", "C6", "The paid source gives tt-ad-1001 on 14 January 2027 focused_6s 300,000 instead of "
+          "5,000.", "fixture",
+          {"file": "paid-source.json", "where": {"ad_id": "tt-ad-1001", "date": "2027-01-14"},
+           "set": {"focused_6s": 300000}, "when": "before the jobs run"},
+          lambda S: [_set(rows, {"ad_id": "tt-ad-1001", "date": d(14)}, views_6s=300000)
+                     for rows in (S["paid_copy"], S["paid_source"])]),
+    _case("check-C7", "C7", "A fetched reading of " + code(21) + " for 13 January 2027 (its day 7) is added with "
+          "25,000 views; the creator's day 7 screenshot says 33,000.", "table",
+          {"table": "post_readings", "insert": {"content_code": code(21), "reading_date": "2027-01-13",
+                                                "source": "apify", "views": 25000},
+           "when": "after the fetcher, before the merge"},
+          lambda S: S["readings"].append(dict(code=code(21), date=d(13), views=25000, flag=None))),
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # 8. KNOWN-TOTALS.md
 # ---------------------------------------------------------------------------------------------------------------
 def f(v, dp=0):
@@ -821,13 +1057,15 @@ issues = [
     ("duplicate_paid_rows", "tt-ad-1001, 10 January 2027"), ("boosted_no_ad", code(7)),
     ("organic_below_zero", code(5) + " (12 January 2027)"),
 ]
+issues += [("data_check_failed", f"{r['subject']} ({r['detail']})") for r in CHECKS_BASE]  # spec 0.5, M14
 w("| # | Kind | Subject |")
 w("|---|---|---|")
 for i, (k, s) in enumerate(issues, 1):
     w(f"| {i} | {k} | {s} |")
 w("")
 w("Closed by the third morning: read_failed C004 (morning 1, read on morning 2), read_failed C002 (morning 2, read "
-  "on morning 3), link_points_elsewhere C019 (morning 2; not fetched on morning 3). Not raised by these fixtures: "
+  "on morning 3), link_points_elsewhere C019 (morning 2; not fetched on morning 3). data_check_failed C3 was raised "
+  "on morning 1 and is still open (section 6). Not raised by these fixtures: "
   "sheet_not_read for S2 to S6 and Google 403 (the sheet cases), paid_copy_failed and merge_failed (only when a "
   "fault is injected).")
 w("")
@@ -907,6 +1145,82 @@ w("## 5. Run twice")
 w("")
 w("Running any job a second time straight after the first, with the same inputs and the same \"now\", changes no "
   "row of any table except `job_runs` (spec G10).")
+w("")
+w("## 6. The nightly accuracy checks (spec part 14.2)")
+w("")
+w("The merge runs checks C1 to C7 after rebuilding the campaign (spec M14). On the invented campaign, after the "
+  "third morning (today 15 January 2027):")
+w("")
+def c6_text():
+    parts = []
+    for cc in sorted({r["code"] for r in CHECK_STATE["paid_copy"] if r["code"]}):
+        rs = [x for x in CHECK_STATE["paid_copy"] if x["code"] == cc]
+        pl, im, f6 = (sum((x[k] or 0) for x in rs) for k in ("views_1s", "impressions", "views_6s"))
+        six = f"6-second {f6:,}" if rs[0]["platform"] == "TikTok" else "no 6-second figure (Meta)"
+        parts.append(f"{cc[-4:]}: paid plays {pl:,} of {im:,} ad impressions, {six}")
+    return "; ".join(parts)
+
+
+fired = {r["check"]: r for r in CHECKS_BASE}
+why = {
+    "C1": "impressions equal organic + paid + not split on every day from 12 January (5 to 11 January have no "
+          "impressions and are skipped)",
+    "C2": "no fetched reading falls more than 5% from the piece's previous one (" + code(2) + " is compared with "
+          "12 January across its failed 13 January read; " + code(19) + "'s other post reading is left out)",
+    "C3": "",
+    "C4": "paid_ad_daily and v_paid_source agree: TikTok Rp " + f"{sum(r['spend'] for r in CHECK_STATE['paid_copy'] if r['platform'] == 'TikTok'):,}"
+          + " to 14 January, Meta Rp " + f"{sum(r['spend'] for r in CHECK_STATE['paid_copy'] if r['platform'] == 'Meta'):,}"
+          + " to 13 January (one row per key: tt-ad-1001's duplicated 10 January key counts once, Rp 2,100,000)",
+    "C5": "TikTok complete_to is 1 day old and Meta's 2 days old; a check fires only above 2",
+    "C6": c6_text(),
+    "C7": code(21) + " has a day 7 screenshot (13 January) but no link, so no fetched reading to compare; no "
+          "other piece has a screenshot",
+}
+w("| Check | Fires? | Subject | Detail or why not |")
+w("|---|---|---|---|")
+for c in ("C1", "C2", "C3", "C4", "C5", "C6", "C7"):
+    if c in fired:
+        r = fired[c]
+        w(f"| {c} | yes{' (urgent)' if r['urgent'] else ''} | {r['subject']} | {r['detail']} |")
+    else:
+        w(f"| {c} | no | | {why[c]} |")
+w("")
+w("By morning, for the two checks that depend on the night (C1, C2, C4, C6 and C7 fire on no morning):")
+w("")
+w("| Morning | Reading date | C3 | C5 |")
+w("|---|---|---|---|")
+for m, rd, res in CHECKS_BY_MORNING:
+    c3 = next((r for r in res if r["check"] == "C3"), None)
+    c5 = [r for r in res if r["check"] == "C5"]
+    state = ("raised" if m == 1 else "kept open, detail updated") if c3 else "closed"
+    c3t = f"fires, {state}: {c3['detail']}" + (" (urgent)" if c3["urgent"] else "") if c3 else "passes"
+    w(f"| {m} ({longd(MORNINGS[m])}) | {longd(rd)} | {c3t} | {'; '.join(r['detail'] for r in c5) or 'passes'} |")
+w("")
+w("C3 counts the links sent that night (`fetch_runs.links_sent`, last attempt per platform) against that reading "
+  "date's `post_readings` with views and no `other post` flag. On 13 January " + code(19) + "'s reading is an other "
+  "post, so 7 of 10 (70.0%, not urgent: urgent is below 70%). The open issue is number "
+  f"{len(issues)} in section 1.")
+w("")
+w("One case per check, each a change to the inputs or to a stored table with the issues it must raise, is in "
+  "`test/fixtures/check-cases.json`:")
+w("")
+w("| Case | Change | data_check_failed raised |")
+w("|---|---|---|")
+for cs in CHECK_CASES:
+    own = [e for e in cs["expected_data_check_failed"] if e["subject"].startswith(cs["check"])]
+    w(f"| {cs['id']} | {cs['what_changes']} | " + "; ".join(
+        f"{e['subject']}: {e['detail']}" + (" (urgent)" if e["urgent"] else "") for e in own) +
+      (" (plus C3 as above)" if cs["check"] != "C3" else "") + " |")
+write("check-cases.json", {
+    "about": ("Demo data. One case per nightly accuracy check (spec part 14.2), each applied on its own to the "
+              "fixtures of the three mornings. 'where' says whether the change goes into an input file before the jobs "
+              "run, into a stored table between two jobs, or into the time the checks run. "
+              "'expected_data_check_failed' is every open data_check_failed issue the case must leave for " + MP +
+              " (other issue kinds are as test/KNOWN-TOTALS.md section 1, except where 'note' says)."),
+    "spec_version": "0.5",
+    "base_expected_data_check_failed": [dict(subject=r["subject"], detail=r["detail"], urgent=r["urgent"])
+                                        for r in CHECKS_BASE],
+    "cases": CHECK_CASES})
 with open(os.path.join(ROOT, "test", "KNOWN-TOTALS.md"), "w") as fh:
     fh.write("\n".join(L) + "\n")
 
@@ -945,7 +1259,7 @@ seed = {
               "sheet_reads and job_runs, which belong to the whole copy, and the two other fixture campaigns. Every "
               "issue's first_seen and last_seen is the third morning (15 January 2027): the seed does not replay when "
               "each issue was first raised."),
-    "spec_version": "0.3",
+    "spec_version": "0.5",
     "campaign": MP,
     "tables": {},
 }
@@ -1131,14 +1445,16 @@ RAISED = {"code_does_not_match_row": "sheet_reader", "not_in_linktrace": "sheet_
           "link_only_in_sheet": "sheet_reader", "link_differs": "sheet_reader", "bad_link": "sheet_reader",
           "posted_no_link": "sheet_reader", "boost_paid_line_unknown": "sheet_reader", "read_failed": "fetcher",
           "handle_differs": "fetcher", "posting_day_differs": "fetcher", "boost_mismatch": "paid_copier",
-          "duplicate_paid_rows": "paid_copier", "boosted_no_ad": "merge", "organic_below_zero": "merge"}
+          "duplicate_paid_rows": "paid_copier", "boosted_no_ad": "merge", "organic_below_zero": "merge",
+          "data_check_failed": "merge"}
 iss = []
 for kind, subj in issues:
     if subj.startswith("MP-2701-9") and not subj.startswith(MP):
         continue
     m_ = _re.match(r"^(.*?)(?: \((.*)\))?$", subj)
     iss.append(dict(kind=kind, mp_code=MP, subject=m_.group(1), detail=m_.group(2), raised_by=RAISED[kind],
-                    first_seen=d(15).isoformat(), last_seen=d(15).isoformat(), urgent=(kind == "read_failed"),
+                    first_seen=d(15).isoformat(), last_seen=d(15).isoformat(), urgent=(kind == "read_failed") or (kind == "data_check_failed" and any(
+                        r["urgent"] for r in CHECKS_BASE if r["subject"] == m_.group(1))),
                     resolved_at=None, is_test_data=True))
 T["issues"] = iss
 

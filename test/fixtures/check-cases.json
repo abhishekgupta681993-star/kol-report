@@ -1,0 +1,206 @@
+{
+ "about": "Demo data. One case per nightly accuracy check (spec part 14.2), each applied on its own to the fixtures of the three mornings. 'where' says whether the change goes into an input file before the jobs run, into a stored table between two jobs, or into the time the checks run. 'expected_data_check_failed' is every open data_check_failed issue the case must leave for MP-2701-901 (other issue kinds are as test/KNOWN-TOTALS.md section 1, except where 'note' says).",
+ "spec_version": "0.5",
+ "base_expected_data_check_failed": [
+  {
+   "subject": "C3",
+   "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+   "urgent": false
+  }
+ ],
+ "cases": [
+  {
+   "id": "check-C1",
+   "check": "C1",
+   "what_changes": "The stored campaign_daily row of 14 January 2027 says views_paid 312,000 instead of 302,000 (a merge fault), read by the checks after the rebuild.",
+   "where": "table",
+   "change": {
+    "table": "campaign_daily",
+    "where": {
+     "mp_code": "MP-2701-901",
+     "date": "2027-01-14"
+    },
+    "set": {
+     "views_paid": 312000
+    },
+    "when": "after the merge rebuilds the campaign, before the checks run"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C1 14 January 2027",
+     "detail": "impressions 1,516,000; organic + paid + not split 1,526,000",
+     "urgent": false
+    },
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    }
+   ]
+  },
+  {
+   "id": "check-C2",
+   "check": "C2",
+   "what_changes": "The third morning's TikTok answer gives KC-2701-902-C003 playCount 70,000 instead of 88,000 (75,000 the day before).",
+   "where": "fixture",
+   "change": {
+    "file": "apify/morning-3-tiktok.json",
+    "where": {
+     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003"
+    },
+    "set": {
+     "playCount": 70000
+    },
+    "when": "before the jobs run"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C2 KC-2701-902-C003",
+     "detail": "14 January 2027: 70,000 views, 6.7% below 75,000 on 13 January 2027",
+     "urgent": false
+    },
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    }
+   ]
+  },
+  {
+   "id": "check-C3",
+   "check": "C3",
+   "what_changes": "The third morning's Instagram run succeeds but returns no items (3 links sent).",
+   "where": "fixture",
+   "change": {
+    "file": "apify/morning-3-instagram.json",
+    "replace_with": [],
+    "when": "before the jobs run",
+    "note": "the fetcher also raises read_failed for the three Instagram pieces by its own rules; this case asserts only data_check_failed"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 4 of 8 readings, 50.0%",
+     "urgent": true
+    }
+   ]
+  },
+  {
+   "id": "check-C4",
+   "check": "C4",
+   "what_changes": "The paid_ad_daily row of tt-ad-1001 for 12 January 2027 is deleted after the paid copy (a copy that lost a row).",
+   "where": "table",
+   "change": {
+    "table": "paid_ad_daily",
+    "delete": {
+     "ad_id": "tt-ad-1001",
+     "date": "2027-01-12"
+    },
+    "when": "after the paid copier, before the merge"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    },
+    {
+     "subject": "C4 TikTok",
+     "detail": "spend to 14 January 2027: paid_ad_daily Rp 14,400,000, v_paid_source Rp 16,900,000, Rp 2,500,000 apart",
+     "urgent": false
+    }
+   ]
+  },
+  {
+   "id": "check-C5",
+   "check": "C5",
+   "what_changes": "The checks run on 17 January 2027 with nothing newer loaded (Ian's load stopped).",
+   "where": "now",
+   "change": {
+    "now": "2027-01-17T00:45:00+07:00",
+    "when": "the merge after the fetcher on that night"
+   },
+   "now": "2027-01-17",
+   "expected_data_check_failed": [
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    },
+    {
+     "subject": "C5 TikTok",
+     "detail": "complete_to 14 January 2027, 3 days before 17 January 2027",
+     "urgent": false
+    },
+    {
+     "subject": "C5 Meta",
+     "detail": "complete_to 13 January 2027, 4 days before 17 January 2027",
+     "urgent": false
+    }
+   ]
+  },
+  {
+   "id": "check-C6",
+   "check": "C6",
+   "what_changes": "The paid source gives tt-ad-1001 on 14 January 2027 focused_6s 300,000 instead of 5,000.",
+   "where": "fixture",
+   "change": {
+    "file": "paid-source.json",
+    "where": {
+     "ad_id": "tt-ad-1001",
+     "date": "2027-01-14"
+    },
+    "set": {
+     "focused_6s": 300000
+    },
+    "when": "before the jobs run"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    },
+    {
+     "subject": "C6 KC-2701-902-C001",
+     "detail": "paid 6-second focused views 363,000 exceed paid plays started 272,000",
+     "urgent": false
+    }
+   ]
+  },
+  {
+   "id": "check-C7",
+   "check": "C7",
+   "what_changes": "A fetched reading of KC-2701-902-C021 for 13 January 2027 (its day 7) is added with 25,000 views; the creator's day 7 screenshot says 33,000.",
+   "where": "table",
+   "change": {
+    "table": "post_readings",
+    "insert": {
+     "content_code": "KC-2701-902-C021",
+     "reading_date": "2027-01-13",
+     "source": "apify",
+     "views": 25000
+    },
+    "when": "after the fetcher, before the merge"
+   },
+   "now": "2027-01-15",
+   "expected_data_check_failed": [
+    {
+     "subject": "C3",
+     "detail": "14 January 2027: 7 of 8 readings, 87.5%",
+     "urgent": false
+    },
+    {
+     "subject": "C7 KC-2701-902-C021",
+     "detail": "13 January 2027 (day 7): screenshot 33,000, fetched 25,000, 32.0% apart",
+     "urgent": false
+    }
+   ]
+  }
+ ]
+}

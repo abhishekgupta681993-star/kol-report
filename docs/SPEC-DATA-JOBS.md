@@ -1,8 +1,9 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.4, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
+Version 0.5, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
-(decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026).
+(decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
+nightly checks are worked and gives their expected results on the invented campaign (step 1e-4).
 Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
@@ -639,8 +640,24 @@ one to Wrong, and the fix goes through the build manager.
 | C6 | Paid figures are possible | A piece's paid plays started exceed its ad impressions, or its paid 6-second focused views exceed its paid plays started |
 | C7 | Screenshot against fetched (information only, feeds assumption V1) | Where a day 7 or day 14 screenshot and a fetched reading exist for the same day, they differ by more than 20% |
 
-The expected results of C1 to C7 on the invented campaign are added to `test/KNOWN-TOTALS.md` by the build manager
-before step 4b-5 starts.
+How the checks are worked (version 0.5, step 1e-4). They are one function over the stored rows (plus `fetch_runs`
+and `v_paid_source`), so a test can run them on altered rows. Each failing check is one open `data_check_failed`
+issue for the campaign, with the subject and detail below; a check that passes on a later night closes its issue, as
+for every other kind (part 8). Only C3 can be urgent.
+
+| # | Exactly | Subject; detail |
+|---|---|---|
+| C1 | Every campaign day with impressions (days with none are skipped); empty parts count as 0 | `C1 <date>`; the impressions and the sum of the parts |
+| C2 | Each piece's fetched readings with views, `other post` readings left out, each against the piece's previous such reading (across a failed read); one issue per piece, the newest fall | `C2 <content code>`; the date, the views, the fall and the earlier reading |
+| C3 | The newest reading date only. Due: the links sent that night (`fetch_runs.links_sent`, the last attempt per platform). In: that date's `post_readings` with views and no `other post` flag. Fires below 90%, urgent below 70% (70% itself is not urgent) | `C3`, one per campaign, its detail updated each night; the date, in of due, the share |
+| C4 | Per platform, the campaign's ads; spend with date up to that platform's `complete_to`; both sides one row per key (the latest load), so a duplicated key counts once on both | `C4 <TikTok or Meta>`; both sums and the gap |
+| C5 | Per platform where the campaign is live and has a boosted piece on it; today is the Jakarta date of the run; fires when `complete_to` is more than 2 days before today | `C5 <TikTok or Meta>`; `complete_to`, days late, today |
+| C6 | Per piece, the sums of its matched `paid_ad_daily` rows (Facebook placement rows left out); plays against impressions first, then 6-second against plays | `C6 <content code>`; the two figures |
+| C7 | Per piece with a day 7 (posting day + 7) or day 14 (+ 14) screenshot and a fetched reading with views for that date; the gap is relative to the fetched figure | `C7 <content code>`; the date, both figures, the gap |
+
+The expected results on the invented campaign are in `test/KNOWN-TOTALS.md` section 6 (C3 fires on all three
+mornings: 80%, 70% and 87.5%; the rest pass), and one case per check is in `test/fixtures/check-cases.json` (step
+1e-4). Step 4b-5 must give both.
 
 ### 14.3 Every week after go-live (step 8-1)
 
@@ -648,6 +665,12 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.5 (17 December 2026)
+
+| Part | Change | Why |
+|---|---|---|
+| 14.2 | How each nightly check is worked (scope, which rows, subject and detail, when urgent); expected results in the known totals and `test/fixtures/check-cases.json` | Step 1e-4: the checks must be testable on the invented campaign before 4b-5 builds them |
 
 ## Changes in version 0.4 (17 December 2026)
 
