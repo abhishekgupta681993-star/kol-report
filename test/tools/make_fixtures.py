@@ -1,0 +1,906 @@
+"""Builds test/fixtures/ and test/KNOWN-TOTALS.md for KOL Reporting (step 1e-2).
+
+Run from the repository root:  python3 test/tools/make_fixtures.py
+Everything here is invented (Demo data): the client, brand, creators, codes, links and figures.
+The reference model at the bottom follows docs/SPEC-DATA-JOBS.md version 0.2. A build matches the known totals;
+a figure that does not match is never fixed by changing this file without the build manager.
+"""
+import json, os, copy
+from datetime import date, datetime, timedelta, timezone
+
+import openpyxl
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FIX = os.path.join(ROOT, "test", "fixtures")
+TEMPLATE = os.path.join(ROOT, "context", "workbook-template",
+                        "Template - Social system campaign workbook - v0.7 - blank.xlsx")
+WIB = timezone(timedelta(hours=7))
+
+
+def serial(d):
+    return (d - date(1899, 12, 30)).days
+
+
+def d(day):  # a day in January 2027
+    return date(2027, 1, day)
+
+
+def wib(day, hh, mm=0, month=1):
+    return datetime(2027, month, day, hh, mm, tzinfo=WIB)
+
+
+def iso(dt):
+    return dt.isoformat()
+
+
+def utc_z(dt):
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def col_index(letters):
+    n = 0
+    for ch in letters:
+        n = n * 26 + (ord(ch) - 64)
+    return n - 1
+
+
+def write(path, obj):
+    full = os.path.join(FIX, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w") as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 1. The template's labels (check S2 and S3)
+# ---------------------------------------------------------------------------------------------------------------
+wb = openpyxl.load_workbook(TEMPLATE)
+
+
+def row_values(ws, row, first, last):
+    return [ws.cell(row=row, column=c).value if ws.cell(row=row, column=c).value is not None else ""
+            for c in range(col_index(first) + 1, col_index(last) + 2)]
+
+
+campaign_col_a = [wb["Campaign"].cell(row=r, column=1).value or "" for r in range(1, 81)]
+linktrace_col_a = [wb["LinkTrace"].cell(row=r, column=1).value or "" for r in range(1, 11)]
+social_hdr = row_values(wb["Social plan"], 23, "A", "X")
+grid_hdr = row_values(wb["KOL grid"], 22, "A", "BW")
+pieces_hdr = row_values(wb["Pieces"], 4, "A", "AQ")
+flow_a1 = wb["Flow"]["A1"].value
+
+headers = {
+    "source": "Template - Social system campaign workbook - v0.7 - blank.xlsx",
+    "required_tabs": ["Flow", "Campaign", "Social plan", "Discovery", "KOL grid", "Pieces", "Quality check",
+                      "Digital ops", "Report", "Brands", "Lists"],
+    "allowed_extra_tabs": ["LinkTrace", "Buzzers"],
+    "campaign_column_a": {f"A{r}": campaign_col_a[r - 1] for r in (6, 14, 22, 23, 24, 25, 40, 42, 48, 54)},
+    "social_plan_row_23": {chr(65 + i): v for i, v in enumerate(social_hdr) if v},
+    "kol_grid_row_22": {},
+    "pieces_row_4": {},
+}
+for i, v in enumerate(grid_hdr):
+    if v:
+        n = i + 1
+        letters = ""
+        while n:
+            n, r = divmod(n - 1, 26)
+            letters = chr(65 + r) + letters
+        headers["kol_grid_row_22"][letters] = v
+for i, v in enumerate(pieces_hdr):
+    if v:
+        n = i + 1
+        letters = ""
+        while n:
+            n, r = divmod(n - 1, 26)
+            letters = chr(65 + r) + letters
+        headers["pieces_row_4"][letters] = v
+write("template-headers.json", headers)
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2. The invented campaign
+# ---------------------------------------------------------------------------------------------------------------
+MP, KC, DP, ST = "MP-2701-901", "KC-2701-902", "DP-2701-903", "ST-2701-900"
+SHEET_A, SHEET_C = "FIXTURE-SHEET-A", "FIXTURE-SHEET-C"
+MORNINGS = {1: d(13), 2: d(14), 3: d(15)}          # the morning's Jakarta date; readings count for the day before
+START, END = d(5), d(18)
+
+creators = [  # row, handle, platform, followers, tier, P, Q, V, BS, Y, AN
+    (23, "tt_alpha", "TikTok", 1200000, "Mega", 900000, 45000, 30000000, 30000000, "Approved", "Mega"),
+    (24, "tt_bravo", "TikTok", 80000, "Micro", 300000, 18000, 9000000, 9000000, "Approved", "Micro"),
+    (25, "ig_charlie", "Instagram", 400000, "Macro", 500000, 25000, 15000000, 15000000, "Approved", "Macro"),
+    (26, "ig_delta", "Instagram", 20000, "Nano", 100000, 6000, 3000000, 3000000, "Approved", "Nano"),
+    (27, "tt_echo", "TikTok", 50000, "Micro", 150000, 9000, 4000000, 4000000, "Waiting client", "Micro"),
+]
+CR = {c[1]: c for c in creators}
+
+
+def key(handle):
+    return f"{handle} | {CR[handle][2]}"
+
+
+def tt_link(handle, n):
+    return f"https://www.tiktok.com/@{handle}/video/74500000000000000{n:02d}"
+
+
+def ig_link(n, tail="xyz"):
+    return f"https://www.instagram.com/reel/DmoC{n:03d}{tail}"
+
+
+def code(n):
+    return f"{KC}-C{n:03d}"
+
+
+SHARED = ig_link(13, "dup")
+P = []  # one dict per Pieces row
+
+
+def piece(row, n, handle, fmt="Video", G=30, H=2, I=None, X=None, Y="", lt_link=None, in_lt=True, lt_creator=None,
+          AB="", AC="", AD="", AF=None, AG=None, AJ=0, AK=None, AP="", E=None, empty_on=(), I_m3=None, AJ_m3=None):
+    P.append(dict(row=row, n=n, handle=handle, fmt=fmt, G=G, H=H, I=I, X=X, Y=Y, lt_link=lt_link, in_lt=in_lt,
+                  lt_creator=lt_creator, AB=AB, AC=AC, AD=AD, AF=AF, AG=AG, AJ=AJ, AK=AK or {}, AP=AP,
+                  E=E if E else code(n), empty_on=set(empty_on), I_m3=I_m3, AJ_m3=AJ_m3))
+
+
+piece(5, 1, "tt_alpha", G=30, H=2, I=300000, X=d(8), Y=tt_link("tt_alpha", 1), lt_link=tt_link("tt_alpha", 1),
+      AB="Yes", AC="BC-0001", AD=f"{DP}-S01", AJ=8000000)
+piece(6, 2, "tt_alpha", G=30, H=3, I=300000, X=d(9), Y=tt_link("tt_alpha", 2), lt_link=tt_link("tt_alpha", 2),
+      AJ=8000000)
+piece(7, 3, "tt_bravo", G=20, H=2, I=100000, X=d(10), Y=tt_link("tt_bravo", 3) + "/?is_from_webapp=1", lt_link=None,
+      AJ=3000000)
+piece(8, 4, "tt_bravo", G=20, H=2, I=100000, X=d(10), Y=tt_link("tt_bravo", 99), lt_link=tt_link("tt_bravo", 4),
+      AJ=3000000)
+piece(9, 5, "ig_charlie", G=30, H=1, I=250000, X=d(8), Y=ig_link(5) + "/", lt_link=ig_link(5),
+      AB="Yes", AC="BC-0005", AD=f"{DP}-S02", AJ=5000000)
+piece(10, 6, "ig_charlie", G=15, H=1, I=250000, X=d(9), Y=ig_link(6) + "/", lt_link=ig_link(6), AJ=5000000)
+piece(11, 7, "ig_delta", G=15, H=2, I=100000, X=d(11), Y=ig_link(7) + "/", lt_link=ig_link(7),
+      AB="Yes", AC="BC-0007", AD=f"{DP}-S02", AJ=1500000)
+piece(12, 8, "ig_delta", fmt="Story", G="", H="", I="", X=d(12), Y="", lt_link=None,
+      AP="https://example.com/proof/c008", AJ=1500000)
+piece(13, 9, "tt_alpha", G=30, H=2, I=300000, X=d(12), Y="", lt_link=None, AJ=8000000)
+piece(14, 10, "tt_bravo", G=20, H=2, I=100000, X=d(9), Y=tt_link("tt_bravo", 10), lt_link=tt_link("tt_bravo", 10),
+      AJ=3000000, AK={3: "Yes"}, I_m3="", AJ_m3=0)
+piece(15, 11, "tt_echo", G=15, H=2, I=150000, X=None, Y="", lt_link=None, AJ=4000000)
+piece(16, 12, "ig_charlie", G=30, H=2, I=250000, X=d(11), Y=tt_link("ig_charlie", 12), lt_link=tt_link("ig_charlie", 12),
+      AJ=2000000)
+piece(17, 13, "ig_delta", G=15, H=2, I=50000, X=d(12), Y=SHARED, lt_link=SHARED, AJ=1000000)
+piece(18, 14, "ig_delta", G=15, H=2, I=50000, X=d(12), Y=SHARED, lt_link=SHARED, AJ=1000000)
+piece(19, 15, "tt_alpha", G=30, H=2, I=300000, X=None, Y="", lt_link=None, AB="Yes", AD=f"{DP}-S09", AJ=6000000)
+piece(20, 16, "tt_bravo", G=20, H=2, I=100000, X=d(11), Y=tt_link("tt_bravo", 16), lt_link=tt_link("tt_bravo", 16),
+      lt_creator="tt_echo | tiktok", AJ=3000000)
+piece(21, 17, "tt_alpha", G=30, H=2, I=300000, X=d(11), Y=tt_link("tt_alpha", 17), in_lt=False, AJ=4000000)
+piece(22, 18, "tt_alpha", G=30, H=2, I=300000, X=None, Y="", in_lt=False, AJ=0, E=code(17))  # wrong code: R1
+piece(23, 19, "ig_charlie", G=30, H=2, I=250000, X=d(10), Y=ig_link(19) + "/", lt_link=ig_link(19), AJ=3000000,
+      empty_on=(3,))
+piece(24, 20, "tt_bravo", G=20, H=2, I=100000, X=d(10), Y=tt_link("tt_bravo", 20), lt_link=tt_link("tt_bravo", 20),
+      AJ=3000000)
+piece(25, 21, "ig_charlie", G=30, H=2, I=250000, X=d(6), Y="", lt_link=None, AF=33000, AG=1500, AJ=3000000)
+PBYN = {p["n"]: p for p in P}
+
+S01_NAME = f"[01/27] {DP}-S01_ID_DemoBisc_CrunchWeek_TT_CPV"
+S02_NAME = f"[01/27] {DP}-S02_ID_DemoBisc_CrunchWeek_IG_CPM"
+paid_lines = [  # row, C, E, F, G, J, K, L, M, N, O, V, W, X
+    (32, "TikTok", "Views", d(8), d(18), 1600000, 0.25, 400000, 20000000, 50, f"{DP}-S01", "CPV", S01_NAME,
+     f"{DP}-S01_F18-34|Snacks|Java|Feed"),
+    (33, "Instagram", "Views", d(8), d(18), 1000000, "", "", 20000000, 20, f"{DP}-S02", "CPM", S02_NAME,
+     f"{DP}-S02_F18-34|Snacks|Java|Reels"),
+    (34, "TikTok", "Views", d(10), d(18), 200000, 0.25, 50000, 2500000, 50, f"{DP}-S07", "CPV",
+     f"[01/27] {DP}-S07_ID_DemoBisc_CrunchWeek_TT_CPV", f"{DP}-S07_F18-34|Snacks|Java|Feed"),   # wrong code: R11
+    (35, "Instagram", "Reach and frequency", d(12), d(18), 300000, "", "", 3000000, 10, f"{DP}-S04", "RF",
+     f"[01/27] {DP}-S04_ID_DemoBisc_CrunchWeek_IG_RF", f"{DP}-S04_F18-34|Snacks|Java|Reels"),  # not in LinkTrace
+]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 3. The sheets, as spreadsheets.values.batchGet returns them (UNFORMATTED_VALUE, SERIAL_NUMBER)
+# ---------------------------------------------------------------------------------------------------------------
+def trim(rows):
+    out = []
+    for r in rows:
+        r = list(r)
+        while r and (r[-1] == "" or r[-1] is None):
+            r.pop()
+        out.append(r)
+    while out and not out[-1]:
+        out.pop()
+    return out
+
+
+def grid(nrows, ncols):
+    return [["" for _ in range(ncols)] for _ in range(nrows)]
+
+
+def setc(g, top_row, cell_col, cell_row, value):
+    g[cell_row - top_row][col_index(cell_col)] = value
+
+
+def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP):
+    camp = grid(80, 2)
+    for r in range(1, 81):
+        camp[r - 1][0] = campaign_col_a[r - 1]
+    vals = {6: "Demo Biscuit", 7: "Demo Client", 14: "Crunch Week", 15: serial(d(5)), 22: mp, 23: kc, 24: dp, 25: ST,
+            37: "TikTok, Instagram", 40: serial(START), 41: 2, 42: serial(END), 43: 60000000, 44: 40000000,
+            45: 0.05, 48: "Live", 54: serial(d(3))}
+    for r, v in vals.items():
+        camp[r - 1][1] = v
+
+    social = grid(62, 24)
+    for c, v in zip("ABCDEFGHIJKLMNOPQRSTUVWX", social_hdr):
+        setc(social, 1, c, 23, v)
+    for r, v in {5: 0.6, 6: 4, 7: 8, 8: 0.25, 9: 0.2, 10: 0.1}.items():
+        setc(social, 1, "I", r, v)
+    for r, v in {5: 5000000, 6: 4, 7: 500000, 8: 2000000, 9: 400000, 10: 1600000, 11: 400000}.items():
+        setc(social, 1, "N", r, v)
+    for i, pl in enumerate(paid_lines):
+        row, C, E, F, G, J, K, L, M, N, O, V, W, X = pl
+        setc(social, 1, "A", row, i + 1)
+        for col, v in zip(["C", "E", "F", "G", "J", "K", "L", "M", "N", "O", "V", "W", "X"],
+                          [C, E, serial(F), serial(G), J, K, L, M, N, O, V, W, X]):
+            setc(social, 1, col, row, v)
+
+    kgrid = grid(201, col_index("BW") + 1)
+    for i, v in enumerate(grid_hdr):
+        kgrid[0][i] = v
+    for (row, h, plat, fol, tier, Pv, Qv, Vv, BS, Y, AN) in creators:
+        for col, v in zip(["B", "C", "D", "E", "H", "I", "P", "Q", "U", "V", "Y", "Z", "AN", "BS"],
+                          [f"{h} | {plat}", "(name not read)", h, plat, fol, tier, Pv, Qv, "(rate not read)", Vv, Y,
+                           "Pass", AN, BS]):
+            setc(kgrid, 22, col, row, v)
+
+    pcs = grid(401, col_index("AQ") + 1)
+    for i, v in enumerate(pieces_hdr):
+        pcs[0][i] = v
+    for p in P:
+        if morning in p["empty_on"]:
+            continue
+        I = p["I_m3"] if (morning == 3 and p["I_m3"] is not None) else p["I"]
+        AJ = p["AJ_m3"] if (morning == 3 and p["AJ_m3"] is not None) else p["AJ"]
+        n_for_name = int(p["E"][-3:])
+        creative = f"KOL_{p['E']}_{p['G']}s_Brand@{p['H']}s" if p["fmt"] != "Story" else ""
+        cells = {"B": key(p["handle"]), "C": "(name not read)", "D": p["n"] if p["row"] != 22 else 1, "E": p["E"],
+                 "F": p["fmt"], "G": p["G"], "H": p["H"], "I": I, "W": serial(p["X"]) if p["X"] else "",
+                 "X": serial(p["X"]) if p["X"] else "", "Y": p["Y"], "AB": p["AB"], "AC": p["AC"], "AD": p["AD"],
+                 "AE": creative, "AF": p["AF"] if p["AF"] is not None else "",
+                 "AG": p["AG"] if p["AG"] is not None else "", "AJ": AJ, "AK": p["AK"].get(morning, ""),
+                 "AP": p["AP"]}
+        for col, v in cells.items():
+            setc(pcs, 4, col, p["row"], v)
+
+    lt = grid(10, 2)
+    for r in range(1, 11):
+        lt[r - 1][0] = linktrace_col_a[r - 1]
+    for r, v in {3: "Crunch Week", 4: "version 0.7", 5: "4 January 2027, 10:05 WIB", 6: "planning lead (demo)",
+                 7: "Google Sheets link", 8: "8 January 2027", 9: "KOL Planner (demo)"}.items():
+        lt[r - 1][1] = v
+
+    a1 = flow_a1 if version_text is None else flow_a1.replace("version 0.7", version_text)
+    tabs = headers["required_tabs"] + ["LinkTrace", "Buzzers"]
+    return {
+        "spreadsheets.get": {"sheets": [{"properties": {"title": t}} for t in tabs]},
+        "values.batchGet": {"valueRanges": [
+            {"range": "Flow!A1", "majorDimension": "ROWS", "values": [[a1]]},
+            {"range": "Campaign!A1:B80", "majorDimension": "ROWS", "values": trim(camp)},
+            {"range": "'Social plan'!A1:X62", "majorDimension": "ROWS", "values": trim(social)},
+            {"range": "'KOL grid'!A22:BW222", "majorDimension": "ROWS", "values": trim(kgrid)},
+            {"range": "Pieces!A4:AQ404", "majorDimension": "ROWS", "values": trim(pcs)},
+            {"range": "LinkTrace!A1:B10", "majorDimension": "ROWS", "values": trim(lt)},
+        ]},
+    }
+
+
+for m in (1, 2, 3):
+    s = build_sheet(m)
+    s["spreadsheetId"] = SHEET_A
+    s["read_on"] = MORNINGS[m].isoformat()
+    write(f"sheets/{SHEET_A}-morning-{m}.json", s)
+sc = build_sheet(1, version_text="version 0.5", mp="MP-2701-921", kc="KC-2701-922", dp="DP-2701-923")
+sc["spreadsheetId"] = SHEET_C
+write(f"sheets/{SHEET_C}.json", sc)
+
+sheet_cases = {
+    "about": "Each case changes morning 1 of sheet A as shown; the sheet must not be read, with the reason given. "
+             "Yesterday's plan stays.",
+    "base": f"sheets/{SHEET_A}-morning-1.json",
+    "cases": [
+        {"check": "S1", "change": {"Flow!A1": "version text replaced by 'version 0.5'"},
+         "reason": "not read: workbook version ... is not 0.6 or 0.7"},
+        {"check": "S2", "change": {"tabs": "remove the tab 'Digital ops'"}, "reason": "not read: tab Digital ops is missing"},
+        {"check": "S3", "change": {"Pieces!E4": "Content code"},
+         "reason": "not read: Pieces E4 says Content code, expected " + headers["pieces_row_4"]["E"]},
+        {"check": "S4", "change": {"Campaign!B22": "MP-2701-999"},
+         "reason": f"not read: B22 is MP-2701-999, LinkTrace links this sheet to {MP}"},
+        {"check": "S5", "change": {"Campaign!B23": "KC-2701-912"},
+         "reason": f"not read: B23 KC-2701-912 does not sit under {MP}"},
+        {"check": "S6", "change": {"Campaign!B42": serial(d(1))},
+         "reason": "not read: the campaign dates are missing or reversed"},
+        {"check": "Google 403", "change": {"api": "spreadsheets.get answers 403"},
+         "reason": "not read: the sheet is not shared with the service account, or was moved"},
+    ],
+}
+write("sheet-cases.json", sheet_cases)
+
+# ---------------------------------------------------------------------------------------------------------------
+# 4. LinkTrace's view (stand-in for kolinks_codes), the same on all three mornings
+# ---------------------------------------------------------------------------------------------------------------
+lt_rows = []
+
+
+def ltrow(code_, kind, parent, state="live", **kw):
+    r = {"code": code_, "kind": kind, "parent_code": parent, "client": "Demo Client", "brand": "Demo Biscuit",
+         "brand_short": "DemoBisc", "title": "Crunch Week", "state": state, "creator_key": None, "piece_no": None,
+         "post_link": None, "google_sheet_url": None, "start_date": None, "end_date": None,
+         "campaign_name": None, "ad_group_name": None, "creative_name": None}
+    r.update(kw)
+    lt_rows.append(r)
+
+
+ltrow(ST, "ST", None)
+ltrow(MP, "MP", ST, google_sheet_url=f"https://docs.google.com/spreadsheets/d/{SHEET_A}/edit",
+      start_date="2027-01-05", end_date="2027-01-18")
+ltrow(KC, "KC", MP)
+ltrow(DP, "DP", MP)
+for pl in paid_lines:
+    if pl[10] in (f"{DP}-S01", f"{DP}-S02"):
+        ltrow(pl[10], "SETUP", DP, campaign_name=pl[12], ad_group_name=pl[13])
+for p in P:
+    if p["in_lt"]:
+        ck = p["lt_creator"] or key(p["handle"]).lower()
+        ltrow(p["E"], "CONTENT", KC, creator_key=ck, piece_no=p["n"], post_link=p["lt_link"],
+              creative_name=f"KOL_{p['E']}_{p['G']}s_Brand@{p['H']}s" if p["fmt"] != "Story" else None)
+# Campaign B: in use, no sheet linked.  Campaign C: sheet of version 0.5.  A TV plan with no KC: ignored.
+ltrow("MP-2701-911", "MP", None, title="No Sheet Yet")
+ltrow("KC-2701-912", "KC", "MP-2701-911", title="No Sheet Yet")
+ltrow("MP-2701-921", "MP", None, title="Old Template", google_sheet_url=f"https://docs.google.com/spreadsheets/d/{SHEET_C}/edit")
+ltrow("KC-2701-922", "KC", "MP-2701-921", title="Old Template")
+ltrow("MP-2701-931", "MP", None, title="TV Only Plan")
+write("linktrace-codes.json", {"about": "Rows of the stand-in for LinkTrace's view kolinks_codes (only the columns "
+                                         "the jobs read). The same on all three mornings.", "rows": lt_rows})
+
+# ---------------------------------------------------------------------------------------------------------------
+# 5. Apify: what comes back each morning
+# ---------------------------------------------------------------------------------------------------------------
+TT = {  # n: {reading date day: (views, likes, comments, shares, saves) or "error"}
+    1: {12: (410000, 20000, 1000, 600, 500), 13: (452000, 22500, 1100, 700, 550), 14: (480000, 24000, 1200, 800, 600)},
+    2: {12: (150000, 7000, 350, 200, 200), 13: "error", 14: (190000, 9000, 450, 300, 250)},
+    3: {12: (60000, 3600, 200, 100, 80), 13: (75000, 4300, 250, 120, 100), 14: (88000, 5000, 300, 150, 120)},
+    4: {12: "no item", 13: (64000, 3200, 180, 90, 80), 14: (70000, 3500, 200, 100, 90)},
+    10: {12: (40000, 2000, 100, 50, 40), 13: (46000, 2300, 110, 60, 45)},
+    20: {12: "error", 13: "error", 14: "error"},
+}
+IG = {  # n: {rd: (views, likes, comments)}
+    5: {12: (300000, 12000, 500), 13: (420000, 14500, 650), 14: (445000, 15000, 700)},
+    6: {12: (120000, -1, 700), 13: (135000, -1, 800), 14: (150000, -1, 900)},
+    7: {12: (40000, 1600, 100), 13: (52000, 2100, 130), 14: (60000, 2400, 150)},
+    19: {12: (70000, 3000, 120), 13: (80000, 3300, 130)},
+}
+
+
+def norm(link):
+    link = link.split("?")[0].rstrip("/")
+    return link
+
+
+def tt_item(n, rd, morning):
+    p = PBYN[n]
+    link = norm(p["lt_link"] or p["Y"])
+    v = TT[n][rd]
+    if v == "error":
+        return {"submittedVideoUrl": link, "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
+                "error": "Post not found or private"}
+    handle = "tt_bravo_official" if n == 3 else p["handle"]
+    posted = wib(11, 1, 0) if n == 4 else datetime.combine(p["X"], datetime.min.time(), WIB) + timedelta(hours=12)
+    sent = link + ("?is_from_webapp=1" if (n == 1 and morning == 1) else "")
+    return {"id": link.rsplit("/", 1)[1], "submittedVideoUrl": sent, "webVideoUrl": link, "playCount": v[0],
+            "diggCount": v[1], "commentCount": v[2], "shareCount": v[3], "collectCount": v[4], "repostCount": 12,
+            "authorMeta": {"name": handle, "fans": CR[p["handle"]][3] + (rd - 12) * 1000},
+            "createTimeISO": utc_z(posted)}
+
+
+def ig_item(n, rd):
+    p = PBYN[n]
+    link = norm(p["lt_link"])
+    v = IG[n][rd]
+    short = link.rsplit("/", 1)[1]
+    if n == 19 and rd == 13:
+        short = "DmoC019zzz"
+    posted = datetime.combine(p["X"], datetime.min.time(), WIB) + timedelta(hours=19)
+    return {"inputUrl": link, "shortCode": short, "type": "Video", "videoPlayCount": v[0],
+            "igPlayCount": round(v[0] * 1.03), "likesCount": v[1], "commentsCount": v[2],
+            "ownerUsername": p["handle"], "timestamp": utc_z(posted)}
+
+
+runs = []
+for m in (1, 2, 3):
+    rd = MORNINGS[m].day - 1
+    tt_items = [tt_item(n, rd, m) for n in sorted(TT) if rd in TT[n] and TT[n][rd] != "no item"]
+    if m == 1:
+        tt_items.append({"id": "7450000000000009999", "submittedVideoUrl": tt_link("someone_else", 99),
+                         "playCount": 1, "diggCount": 0, "commentCount": 0, "shareCount": 0, "collectCount": 0,
+                         "repostCount": 0, "authorMeta": {"name": "someone_else", "fans": 10},
+                         "createTimeISO": "2027-01-01T00:00:00.000Z"})
+    ig_items = [ig_item(n, rd) for n in sorted(IG) if rd in IG[n]]
+    write(f"apify/morning-{m}-tiktok.json", tt_items)
+    runs.append({"morning": m, "platform": "tiktok", "attempt": 1, "runId": f"run-tt-{m}", "datasetId": f"ds-tt-{m}",
+                 "status_at_30_minutes": "SUCCEEDED", "status": "SUCCEEDED",
+                 "usageTotalUsd": round(0.001 + 0.003 * len(tt_items), 4), "items": f"apify/morning-{m}-tiktok.json"})
+    if m == 2:
+        runs.append({"morning": m, "platform": "instagram", "attempt": 1, "runId": "run-ig-2a", "datasetId": "ds-ig-2a",
+                     "status_at_30_minutes": "RUNNING", "status": "ABORTED", "usageTotalUsd": 0.002, "items": None})
+        write(f"apify/morning-{m}-instagram.json", ig_items)
+        runs.append({"morning": m, "platform": "instagram", "attempt": 2, "runId": "run-ig-2b", "datasetId": "ds-ig-2b",
+                     "status_at_30_minutes": "SUCCEEDED", "status": "SUCCEEDED",
+                     "usageTotalUsd": round(0.001 + 0.0023 * len(ig_items), 4),
+                     "items": f"apify/morning-{m}-instagram.json"})
+    else:
+        write(f"apify/morning-{m}-instagram.json", ig_items)
+        runs.append({"morning": m, "platform": "instagram", "attempt": 1, "runId": f"run-ig-{m}",
+                     "datasetId": f"ds-ig-{m}", "status_at_30_minutes": "SUCCEEDED", "status": "SUCCEEDED",
+                     "usageTotalUsd": round(0.001 + 0.0023 * len(ig_items), 4),
+                     "items": f"apify/morning-{m}-instagram.json"})
+write("apify/runs.json", {"about": "Each run the fetcher starts, in order. status_at_30_minutes is what Apify answers "
+                                   "at the 30-minute check; a RUNNING run is aborted and started once more.",
+                          "runs": runs})
+
+# ---------------------------------------------------------------------------------------------------------------
+# 6. The paid view (stand-in for v_paid_source, with Ian's future columns) and the load log
+# ---------------------------------------------------------------------------------------------------------------
+paid = []
+
+
+def prow(day, platform, account, ad_id, ad_name, campaign, spend, impressions, clicks, views_1s=None, f6=None,
+         thru=None, v100=None, likes=None, comments=None, shares=None, saves=None, placement=None, loaded=None):
+    paid.append({"date": d(day).isoformat(), "platform": platform, "account_id": account,
+                 "account_name": "Demo TikTok account" if platform == "TikTok" else "Demo Meta account",
+                 "campaign_name": campaign, "ad_id": ad_id, "ad_name": ad_name, "spend": spend,
+                 "impressions": impressions, "clicks": clicks, "focused_6s": f6, "thruplays": thru,
+                 "video_100": v100, "ad_type": "Video", "loaded_at": iso(loaded or wib(day + 1, 8, 0)),
+                 "views_1s": views_1s, "likes": likes, "comments": comments, "shares": shares, "saves": saves,
+                 "placement": placement, "ad_group_name": None, "campaign_id": None})
+
+
+T1 = {8: (1500000, 60000, 600, 30000, 7500, 300, 15, 10, 8), 9: (2000000, 80000, 800, 40000, 10000, 400, 20, 12, 10),
+      10: (2000000, 80000, 800, 40000, 10000, 400, 20, 12, 10), 11: (2500000, 100000, 1000, 50000, 12500, 500, 25, 15, 12),
+      12: (2500000, 100000, 1000, 50000, 12500, 500, 25, 15, 12), 13: (2000000, 80000, 800, 40000, 10000, 400, 20, 12, 10),
+      14: (1000000, 40000, 400, 20000, 5000, 200, 10, 6, 5)}
+LOADS = {12: wib(13, 8, 10), 13: wib(14, 7, 40), 14: wib(15, 11, 50)}
+for day, v in T1.items():
+    name = "C001 draft boost" if day <= 9 else f"KOL_{code(1)}_30s_Brand@2s"
+    prow(day, "TikTok", "acct-tt-01", "tt-ad-1001", name, S01_NAME, *v[:3], views_1s=v[3], f6=v[4], likes=v[5],
+         comments=v[6], shares=v[7], saves=v[8], loaded=LOADS.get(day))
+    if day == 10:  # the same key loaded twice; the later one wins
+        paid[-1]["loaded_at"] = iso(wib(11, 8, 0))
+        prow(10, "TikTok", "acct-tt-01", "tt-ad-1001", name, S01_NAME, 2100000, 80000, 800, views_1s=42000, f6=10500,
+             likes=400, comments=20, shares=12, saves=10, loaded=wib(12, 8, 5))
+for day in (11, 12, 13, 14):
+    prow(day, "TikTok", "acct-tt-01", "tt-ad-1002", "KOL_KC-2701-902-C099_15s_Brand@2s", S01_NAME, 300000, 12000, 120,
+         views_1s=6000, f6=1500, likes=60, comments=3, shares=2, saves=1, loaded=LOADS.get(day))
+for day in (12, 13, 14):
+    prow(day, "TikTok", "acct-tt-01", "tt-ad-1003", "Crunch boost test", S01_NAME, 200000, 8000, 80, views_1s=4000,
+         f6=1000, likes=40, comments=2, shares=1, saves=1, loaded=LOADS.get(day))
+    prow(day, "TikTok", "acct-tt-01", "tt-ad-1004", f"KOL_{code(2)}_30s_Brand@3s", "[01/27] Crunch extra_ID_DemoBisc_TT_CPV",
+         500000, 20000, 200, views_1s=10000, f6=2500, likes=100, comments=5, shares=3, saves=2, loaded=LOADS.get(day))
+for day in range(8, 14):
+    prow(day, "Meta", "acct-meta-01", "meta-ad-2001", f"KOL_{code(5)}_30s_Brand@1s", S02_NAME, 1600000, 120000, 500,
+         views_1s=62000, thru=9000, v100=4000, likes=700, comments=30, shares=20, saves=15, placement="instagram",
+         loaded=LOADS.get(day))
+    prow(day, "Meta", "acct-meta-01", "meta-ad-2001", f"KOL_{code(5)}_30s_Brand@1s", S02_NAME, 400000, 30000, 100,
+         views_1s=8000, thru=2000, v100=900, likes=50, comments=2, shares=1, saves=1, placement="facebook",
+         loaded=LOADS.get(day))
+prow(12, "TikTok", "acct-tt-77", "tt-ad-7001", "KOL_KC-2612-556-C001_15s_Brand@2s",
+     "[12/26] DP-2612-555-S01_ID_OtherBrand_Promo_TT_CPV", 999000, 40000, 400, views_1s=20000, f6=5000,
+     loaded=LOADS.get(12))
+write("paid-source.json", {"about": "Rows of the stand-in for v_paid_source as they stand after the third morning, "
+                                    "with Ian's future columns. On each morning the copier sees only the rows whose "
+                                    "loaded_at is not after the newest successful load.", "rows": paid})
+today_cols = ["date", "platform", "account_id", "account_name", "campaign_name", "ad_id", "ad_name", "spend",
+              "impressions", "clicks", "focused_6s", "thruplays", "video_100", "ad_type", "loaded_at"]
+write("paid-source-today.json", {"about": "The same rows with only today's columns (db/setup.sql), to test the "
+                                          "copier before Ian's fields exist.",
+                                 "rows": [{k: r[k] for k in today_cols} for r in paid]})
+load_log = [
+    {"run_id": "load-20270112", "source": "creative_daily", "started_at": iso(wib(12, 7, 50)),
+     "finished_at": iso(wib(12, 8, 30)), "ok": True, "rows": 1180},
+    {"run_id": "load-20270113", "source": "creative_daily", "started_at": iso(wib(13, 7, 30)),
+     "finished_at": iso(LOADS[12]), "ok": True, "rows": 1200},
+    {"run_id": "load-20270114a", "source": "creative_daily", "started_at": iso(wib(14, 6, 0)),
+     "finished_at": iso(wib(14, 6, 50)), "ok": False, "rows": 0},
+    {"run_id": "load-20270114b", "source": "creative_daily", "started_at": iso(wib(14, 7, 5)),
+     "finished_at": iso(LOADS[13]), "ok": True, "rows": 1210},
+    {"run_id": "load-20270115", "source": "creative_daily", "started_at": iso(wib(15, 11, 10)),
+     "finished_at": iso(LOADS[14]), "ok": True, "rows": 640},
+]
+write("paid-load-log.json", {"about": "Rows of the stand-in for v_load_log.", "rows": load_log})
+write("settings.json", {"split_on": True, "read_photo_posts": False, "instagram_views_field": "videoPlayCount",
+                        "paid_lag_days": 1, "paid_restate_days": 14, "transparent_clients": []})
+
+# ---------------------------------------------------------------------------------------------------------------
+# 7. The reference model (spec 0.2, part 7) for the state after the third morning
+# ---------------------------------------------------------------------------------------------------------------
+LAST_RD = d(14)
+COMPLETE_TO = {"tiktok": d(14), "instagram": d(13)}  # TikTok and Meta (P6)
+MATCHED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 20, 21]  # matched and stored after morning 3
+DROPPED_ON = {10: d(14)}
+PLATFORM = {n: CR[PBYN[n]["handle"]][2].lower() for n in PBYN}
+
+# readings with figures, by piece and reading date (flagged 'other post' ones left out: C019 on 13 Jan)
+readings = {}
+for n, byd in TT.items():
+    for rd, v in byd.items():
+        if isinstance(v, tuple):
+            readings.setdefault(n, {})[d(rd)] = dict(views=v[0], eng=v[1] + v[2] + v[3] + v[4], hidden=False)
+for n, byd in IG.items():
+    for rd, v in byd.items():
+        if n == 19 and rd == 13:
+            continue
+        readings.setdefault(n, {})[d(rd)] = dict(views=v[0], eng=(None if v[1] == -1 else v[1] + v[2]),
+                                                  hidden=(v[1] == -1))
+
+
+def latest_paid_rows():
+    """Copier result: one row per key (latest loaded_at), matched ads only, content code from the latest name."""
+    import re
+    rows = {}
+    for r in paid:
+        k = (r["date"], r["platform"], r["account_id"], r["ad_id"], r["placement"] or "")
+        if k not in rows or r["loaded_at"] > rows[k]["loaded_at"]:
+            rows[k] = r
+    latest_name = {}
+    for r in sorted(rows.values(), key=lambda r: (r["date"], r["loaded_at"])):
+        latest_name[(r["platform"], r["account_id"], r["ad_id"])] = r["ad_name"]
+    out = []
+    for r in rows.values():
+        m = re.search(r"KC-\d{4}-\d{3}-C\d{3}", latest_name[(r["platform"], r["account_id"], r["ad_id"])], re.I)
+        cc = m.group(0).upper() if m else None
+        if cc and cc.startswith(KC) and int(cc[-3:]) in PBYN and r["placement"] != "facebook":
+            out.append(dict(r, content_code=cc))
+    return out
+
+
+PAID = latest_paid_rows()
+
+
+def paid_to(n, day):
+    rows = [r for r in PAID if r["content_code"] == code(n) and r["date"] <= day.isoformat()]
+    if not rows:
+        return None
+    s = lambda k: sum((r[k] or 0) for r in rows)
+    plat = PLATFORM[n]
+    eng = s("likes") + s("comments") + (s("shares") + s("saves") if plat == "tiktok" else 0)
+    return dict(views=s("views_1s"), eng=eng, spend=s("spend"), f6=s("focused_6s"), thru=s("thruplays"),
+                impr=s("impressions"), tt_spend=sum(r["spend"] for r in rows if r["platform"] == "TikTok"),
+                meta_spend=sum(r["spend"] for r in rows if r["platform"] == "Meta"))
+
+
+def has_ad(n):
+    return any(r["content_code"] == code(n) for r in PAID)
+
+
+def piece_rows():
+    out = {}
+    for n in MATCHED:
+        p = PBYN[n]
+        if not p["X"]:
+            continue
+        last = LAST_RD
+        if n in DROPPED_ON:
+            last = min(last, DROPPED_ON[n] - timedelta(days=1))
+        day = p["X"]
+        while day <= last:
+            r = dict(n=n, day=day)
+            rs = {k: v for k, v in readings.get(n, {}).items() if k <= day}
+            if p["fmt"] == "Story":
+                r.update(views=None, src="Not yet in", eng=None, hidden=False)
+            elif rs:
+                lr = rs[max(rs)]
+                r.update(views=lr["views"], src="Fetched", eng=lr["eng"], hidden=lr["hidden"])
+            elif p["AF"] is not None and day >= p["X"] + timedelta(days=7):
+                r.update(views=p["AF"], src="Creator screenshot", eng=p["AG"], hidden=False)
+            else:
+                r.update(views=None, src="Not yet in", eng=None, hidden=False)
+            boosted = p["AB"] == "Yes" or has_ad(n)
+            pt = paid_to(n, day)
+            covered = day <= COMPLETE_TO[PLATFORM[n]]
+            if not boosted:
+                r.update(state="not boosted", vpaid=0, vorg=r["views"], epaid=0, eorg=r["eng"])
+            elif not covered:
+                r.update(state="paid not yet in", vpaid=None, vorg=None, epaid=None, eorg=None)
+            elif pt is None:
+                r.update(state="boosted with no ad", vpaid=None, vorg=None, epaid=None, eorg=None)
+            elif r["views"] is None or r["views"] - pt["views"] < 0:
+                r.update(state="check", vpaid=None, vorg=None, epaid=None, eorg=None)
+            else:
+                eo = None if r["eng"] is None else r["eng"] - pt["eng"]
+                r.update(state="paid in", vpaid=pt["views"], vorg=r["views"] - pt["views"], epaid=pt["eng"],
+                         eorg=eo if (eo is None or eo >= 0) else None)
+            if r["views"] is None:  # no total: neither part is known (spec M4)
+                r.update(vpaid=None, vorg=None, epaid=None, eorg=None)
+            if r["hidden"]:
+                r.update(eng=None, epaid=None, eorg=None)
+            r["spend"] = pt["spend"] if pt else (0 if not boosted else 0)
+            r["f6"] = pt["f6"] if pt else 0
+            r["thru"] = pt["thru"] if pt else 0
+            r["impr"] = pt["impr"] if pt else 0
+            r["tt_spend"] = pt["tt_spend"] if pt else 0
+            r["meta_spend"] = pt["meta_spend"] if pt else 0
+            r["cost"] = p["AJ_m3"] if p["AJ_m3"] is not None else p["AJ"]
+            out[(n, day)] = r
+            day += timedelta(days=1)
+    return out
+
+
+PR = piece_rows()
+
+
+def ssum(vals):
+    vals = [v for v in vals if v is not None]
+    return sum(vals) if vals else None
+
+
+def campaign_row(day, split_on=True):
+    rows = [r for (n, dd), r in PR.items() if dd == day]
+    if not split_on:
+        rows = [dict(r, state="paid not yet in", vpaid=None, vorg=None, epaid=None, eorg=None)
+                if (PBYN[r["n"]]["AB"] == "Yes" or has_ad(r["n"])) else r for r in rows]
+    known = [r for r in rows if r["state"] in ("not boosted", "paid in")]
+    imp = ssum(r["views"] for r in rows)
+    vorg = ssum(r["vorg"] for r in known)
+    vpaid = ssum(r["vpaid"] for r in known)
+    eorg = ssum(r["eorg"] for r in known)
+    epaid = ssum(r["epaid"] for r in known)
+    counted = [r for r in known if not r["hidden"] and r["eng"] is not None and r["vorg"] is not None]
+    er_o_num, er_o_den = ssum(r["eorg"] for r in counted), ssum(r["vorg"] for r in counted)
+    paidin = [r for r in counted if r["state"] == "paid in"]
+    er_p_num, er_p_den = ssum(r["epaid"] for r in paidin), ssum(r["vpaid"] for r in paidin)
+    div = lambda a, b: (a / b) if (a is not None and b) else None
+    creator = ssum(r["cost"] for r in rows)
+    pspend = ssum(r["spend"] for r in rows)
+    org_cost = ssum(r["cost"] for r in known if r["vorg"] is not None)
+    paidin_spend = ssum(r["spend"] for r in rows if r["state"] == "paid in" and r["vpaid"] is not None)
+    vpaid_in = ssum(r["vpaid"] for r in rows if r["state"] == "paid in" and r["vpaid"] is not None)
+    tt_spend = ssum(r["tt_spend"] for r in rows)
+    meta_spend = ssum(r["meta_spend"] for r in rows)
+    f6 = ssum(r["f6"] for r in rows)
+    thru = ssum(r["thru"] for r in rows)
+    te = min(1, ((day - START).days + 1) / ((END - START).days + 1))
+    ge = div(imp, 2000000)
+    pace = div(ge, te)
+    status = None if pace is None else ("on pace" if abs(pace - 1) <= 0.1 else ("ahead" if pace > 1 else "behind"))
+    boosted_plats = {PLATFORM[r["n"]] for r in rows if PBYN[r["n"]]["AB"] == "Yes" or has_ad(r["n"])}
+    planned = sum(1 for n in MATCHED if not (n in DROPPED_ON and day >= DROPPED_ON[n]))
+    return dict(day=day, planned=planned, posted=len(rows), imp=imp, vorg=vorg, vpaid=vpaid,
+                not_split=None if imp is None else imp - (vorg or 0) - (vpaid or 0),
+                f6=f6, thru=thru, ad_impr=ssum(r["impr"] for r in rows),
+                eorg=eorg, epaid=epaid, eblend=None if eorg is None and epaid is None else (eorg or 0) + (epaid or 0),
+                er_o=div(er_o_num, er_o_den), er_p=div(er_p_num, er_p_den),
+                er_b=div((er_o_num or 0) + (er_p_num or 0), (er_o_den or 0) + (er_p_den or 0)),
+                creator=creator, pspend=pspend,
+                cpv_o=div(org_cost, vorg), cpv_p=div(paidin_spend, vpaid_in),
+                cpv_b=div((creator or 0) + (pspend or 0), imp), c6=div(tt_spend, f6), cthru=div(meta_spend, thru),
+                te=te, ge=ge, pace=pace, status=status,
+                paid_complete=all(day <= COMPLETE_TO[p] for p in boosted_plats))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 8. KNOWN-TOTALS.md
+# ---------------------------------------------------------------------------------------------------------------
+def f(v, dp=0):
+    if v is None:
+        return "empty"
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, float) and dp:
+        return f"{v:,.{dp}f}"
+    if isinstance(v, float):
+        return f"{v:,.0f}" if v.is_integer() else f"{v:,.4f}"
+    return f"{v:,}" if isinstance(v, int) else str(v)
+
+
+L = []
+w = L.append
+w("# KOL Reporting: known totals of the invented test campaign")
+w("")
+w("Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, "
+  "which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: "
+  "`docs/SPEC-DATA-JOBS.md` version 0.2.")
+w("")
+w("Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A "
+  "figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by "
+  "editing this file or the fixtures (guide G5).")
+w("")
+w("## How to run the three mornings")
+w("")
+w("Settings: `test/fixtures/settings.json` (split on). LinkTrace: `linktrace-codes.json`. \"Now\" is set by the test, "
+  "in Jakarta time.")
+w("")
+w("| Morning | Sheet reader | Fetcher (reading date) | Paid copier | Then |")
+w("|---|---|---|---|---|")
+w(f"| 1 | 13 January 2027 05:30: `sheets/{SHEET_A}-morning-1.json`, `sheets/{SHEET_C}.json` | 06:00 (12 January): "
+  "`apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | merge after each job |")
+w(f"| 2 | 14 January 2027 05:30: `sheets/{SHEET_A}-morning-2.json`, sheet C again | 06:00 (13 January); Instagram "
+  "run 1 still RUNNING at 06:30, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, "
+  "ignored) | merge after each job |")
+w(f"| 3 | 15 January 2027 05:30: `sheets/{SHEET_A}-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | "
+  "06:00 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |")
+w("")
+w("The sheet cases in `sheet-cases.json` are run separately, each on its own copy of morning 1.")
+w("")
+w("## 1. Tables after the third morning")
+w("")
+w("| Table | Rows | Detail |")
+w("|---|---|---|")
+w(f"| campaigns | 1 | {MP}: state live, workbook 0.7, impressions target 2,000,000, organic share min 0.20, pace band "
+  "0.10, live on 8 January 2027, last read ok. MP-2701-911 and MP-2701-921 have no row (never read) |")
+w("| creators | 4 | tt_alpha, tt_bravo, ig_charlie, ig_delta (tt_echo is Waiting client: not stored) |")
+w(f"| paid_lines | 3 | {DP}-S01 and -S02 in LinkTrace; {DP}-S04 with in_linktrace no. Social plan row 34 refused |")
+w("| pieces | 20 | Pieces rows 5 to 25 less row 22 (refused) |")
+pieces_tbl = [
+    (1, "matched", "ok", "linktrace", "no", ""), (2, "matched", "ok", "linktrace", "no", ""),
+    (3, "matched", "ok", "sheet", "no", ""), (4, "matched", "ok", "linktrace", "no", ""),
+    (5, "matched", "ok", "linktrace", "no", ""), (6, "matched", "ok", "linktrace", "no", ""),
+    (7, "matched", "ok", "linktrace", "no", ""), (8, "matched", "no link", "", "no", "a story: proof link only; not flagged as posted with no link"),
+    (9, "matched", "no link", "", "no", ""), (10, "matched", "ok", "linktrace", "yes", "dropped_on 14 January 2027"),
+    (11, "creator not approved", "no link", "", "no", "not posted"), (12, "matched", "wrong platform", "linktrace", "no", ""),
+    (13, "matched", "used twice", "linktrace", "no", ""), (14, "matched", "used twice", "linktrace", "no", ""),
+    (15, "matched", "no link", "", "no", "not posted"), (16, "creator differs", "ok", "linktrace", "no", ""),
+    (17, "not in linktrace", "ok", "sheet", "no", ""), (19, "missing from sheet", "ok", "linktrace", "no", "kept: has readings"),
+    (20, "matched", "ok", "linktrace", "no", ""), (21, "matched", "no link", "", "no", "screenshot views from 13 January"),
+]
+w("")
+w("Pieces after the third morning:")
+w("")
+w("| Content code | match_state | link_state | link_source | dropped | Note |")
+w("|---|---|---|---|---|---|")
+for n, ms, ls, src, dr, note in pieces_tbl:
+    w(f"| {code(n)} | {ms} | {ls} | {src or 'empty'} | {dr} | {note} |")
+w("")
+
+# post_readings
+pr_rows, with_fig, err_rows = 0, 0, 0
+for m in (1, 2, 3):
+    rd = MORNINGS[m].day - 1
+    for n, byd in TT.items():
+        if rd in byd and byd[rd] != "no item":
+            pr_rows += 1
+            if byd[rd] == "error":
+                err_rows += 1
+            else:
+                with_fig += 1
+    for n, byd in IG.items():
+        if rd in byd:
+            pr_rows += 1
+            with_fig += 1
+cost = sum(r["usageTotalUsd"] for r in runs)
+w("| Table | Rows | Detail |")
+w("|---|---|---|")
+w(f"| post_readings | {pr_rows} | {with_fig} with figures, {err_rows} errors only (C020 on all three days, C002 on 13 "
+  "January). Flags: C003 handle differs (3 rows); C004 posting day differs (2 rows); C019 on 13 January other post "
+  "(1 row). C006: likes empty and likes_hidden yes (3 rows). C004 has no row for 12 January (no item came back) |")
+w(f"| fetch_runs | {len(runs)} | links_sent, answered (an item came back), failed (no figures): morning 1 TikTok "
+  "6, 5, 2 (C004 no item, C020 error), unmatched_items 1; Instagram 4, 4, 0. Morning 2 TikTok 6, 6, 2 (C002, C020 "
+  "errors); Instagram attempt 1 aborted at the 30-minute check (4 sent, none read), attempt 2 4, 4, 0. Morning 3 "
+  "TikTok 5, 5, 1 (C020); Instagram 3, 3, 0. "
+  f"Total cost_usd {cost:.4f} |")
+
+ours = {}
+for r in paid:
+    k = (r["date"], r["platform"], r["account_id"], r["ad_id"], r["placement"] or "")
+    if r["ad_id"] == "tt-ad-7001":
+        continue
+    ours.setdefault(k, []).append(r)
+states = {}
+for k, rs in ours.items():
+    ad = k[3]
+    st = {"tt-ad-1001": "matched", "tt-ad-1004": "matched", "tt-ad-1002": "code unknown", "tt-ad-1003": "unmatched",
+          "meta-ad-2001": "facebook placement" if k[4] == "facebook" else "matched"}[ad]
+    states[st] = states.get(st, 0) + 1
+w(f"| paid_ad_daily | {len(ours)} | " + ", ".join(f"{v} {k}" for k, v in sorted(states.items())) +
+  ". tt-ad-1001: 7 days, content code C001 on all of them (named with the code from 10 January); its 10 January key "
+  "kept once with duplicate_rows 2 and spend Rp 2,100,000. tt-ad-7001 (another brand) is not copied |")
+w("| unmatched_ads | 3 | tt-ad-1002 code unknown (spend to date Rp 1,200,000); tt-ad-1003 no content code "
+  "(Rp 600,000); tt-ad-1004 no set-up code (Rp 1,500,000; still counted for C002) |")
+w("| paid_loads | 2 | TikTok complete_to 14 January 2027, has_views_1s yes; Meta complete_to 13 January 2027, "
+  "has_views_1s yes, has_placement yes; last load load-20270115 |")
+w(f"| sheet_reads | 6 | {MP}: 3 ok. MP-2701-921: 3 not read, reason S1 (version 0.5) |")
+w("")
+w("Open issues after the third morning (kind: subject):")
+w("")
+issues = [
+    ("no_sheet_linked", "MP-2701-911"), ("sheet_not_read", "MP-2701-921 (S1)"),
+    ("code_does_not_match_row", "Pieces row 22"), ("code_does_not_match_row", "Social plan row 34"),
+    ("not_in_linktrace", code(17)), ("setup_not_in_linktrace", f"{DP}-S04"), ("creator_differs", code(16)),
+    ("creator_not_approved", code(11)), ("missing_from_sheet", code(19)), ("dropped", code(10)),
+    ("link_only_in_sheet", code(3)), ("link_differs", code(4)), ("bad_link", code(12) + " (wrong platform)"),
+    ("bad_link", code(13) + " (used twice)"), ("bad_link", code(14) + " (used twice)"),
+    ("posted_no_link", code(9)), ("posted_no_link", code(21)), ("boost_paid_line_unknown", code(15)),
+    ("read_failed", code(20) + " (urgent: three days)"), ("handle_differs", code(3)),
+    ("posting_day_differs", code(4)), ("boost_mismatch", code(2) + " (ad tt-ad-1004, piece not marked Boosted)"),
+    ("duplicate_paid_rows", "tt-ad-1001, 10 January 2027"), ("boosted_no_ad", code(7)),
+    ("organic_below_zero", code(5) + " (12 January 2027)"),
+]
+w("| # | Kind | Subject |")
+w("|---|---|---|")
+for i, (k, s) in enumerate(issues, 1):
+    w(f"| {i} | {k} | {s} |")
+w("")
+w("Closed by the third morning: read_failed C004 (morning 1, read on morning 2), read_failed C002 (morning 2, read "
+  "on morning 3), link_points_elsewhere C019 (morning 2; not fetched on morning 3). Not raised by these fixtures: "
+  "sheet_not_read for S2 to S6 and Google 403 (the sheet cases), paid_copy_failed and merge_failed (only when a "
+  "fault is injected).")
+w("")
+w("## 2. piece_daily on 14 January 2027")
+w("")
+w("| Piece | views_total | source | paid_state | views_paid | views_organic | eng_total | eng_paid | eng_organic | "
+  "paid_spend_rp | creator_cost_rp |")
+w("|---|---|---|---|---|---|---|---|---|---|---|")
+for n in MATCHED:
+    r = PR.get((n, d(14)))
+    if not r:
+        continue
+    w(f"| {code(n)} | {f(r['views'])} | {r['src']} | {r['state']} | {f(r['vpaid'])} | {f(r['vorg'])} | "
+      f"{f(r['eng'])} | {f(r['epaid'])} | {f(r['eorg'])} | {f(r['spend'])} | {f(r['cost'])} |")
+w("")
+w("Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not posted). Other days that test a "
+  "rule:")
+w("")
+w("| Piece and day | What it shows |")
+w("|---|---|")
+for n, dd, note in [(5, 12, "paid views to date exceed the total: check"), (5, 13, "paid in"),
+                    (7, 12, "Meta covers the day and no ad: boosted with no ad"),
+                    (2, 13, "the 13 January read failed: the 12 January reading carries"),
+                    (21, 12, "screenshot not yet due (day 7 is 13 January)"), (21, 13, "screenshot views"),
+                    (10, 13, "last day of the dropped piece")]:
+    r = PR[(n, d(dd))]
+    w(f"| {code(n)}, {dd} January | views {f(r['views'])} ({r['src']}), {r['state']}, organic {f(r['vorg'])}: {note} |")
+w("")
+w("## 3. campaign_daily for " + MP)
+w("")
+w("5 to 11 January: no reading yet, so impressions and every sum are empty; pieces_posted counts the pieces posted "
+  "by that day. From 12 January:")
+w("")
+cols = [("pieces_planned", "planned"), ("pieces_posted", "posted"), ("impressions", "imp"), ("views_organic", "vorg"),
+        ("views_paid", "vpaid"), ("views_not_split", "not_split"), ("views_paid_6s", "f6"), ("thruplays", "thru"),
+        ("ad_impressions", "ad_impr"), ("eng_organic", "eorg"), ("eng_paid", "epaid"), ("eng_blended", "eblend"),
+        ("er_organic", "er_o"), ("er_paid", "er_p"), ("er_blended", "er_b"), ("creator_spend_rp", "creator"),
+        ("paid_spend_rp", "pspend"), ("cpv_organic", "cpv_o"), ("cpv_paid", "cpv_p"), ("cpv_blended", "cpv_b"),
+        ("cost_per_6s", "c6"), ("cost_per_thruplay", "cthru"), ("time_elapsed", "te"), ("goal_elapsed", "ge"),
+        ("pace", "pace"), ("status", "status"), ("paid_complete", "paid_complete")]
+rows = [campaign_row(d(x)) for x in (12, 13, 14)]
+w("| Column | 12 January | 13 January | 14 January |")
+w("|---|---|---|---|")
+for label, k in cols:
+    vals = []
+    for r in rows:
+        v = r[k]
+        if isinstance(v, float) and k in ("er_o", "er_p", "er_b", "te", "ge", "pace"):
+            vals.append(f"{v:.4f}")
+        elif isinstance(v, float):
+            vals.append(f"{v:,.2f}")
+        else:
+            vals.append(f(v))
+    w(f"| {label} | " + " | ".join(vals) + " |")
+w("")
+w("Rates and costs are shown to 4 and 2 decimals; a build compares them to at least that many.")
+w("")
+w("## 4. The same campaign with the split off (split_on false)")
+w("")
+w("Every piece that is boosted or has a matched ad is `paid not yet in`; nothing else changes.")
+w("")
+w("| Column | 12 January | 13 January | 14 January |")
+w("|---|---|---|---|")
+rows_off = [campaign_row(d(x), split_on=False) for x in (12, 13, 14)]
+for label, k in [("views_organic", "vorg"), ("views_paid", "vpaid"), ("views_not_split", "not_split"),
+                 ("eng_organic", "eorg"), ("er_organic", "er_o"), ("cpv_organic", "cpv_o")]:
+    vals = []
+    for r in rows_off:
+        v = r[k]
+        vals.append(f"{v:.4f}" if isinstance(v, float) and k == "er_o" else (f"{v:,.2f}" if isinstance(v, float) else f(v)))
+    w(f"| {label} | " + " | ".join(vals) + " |")
+w("")
+w("## 5. Run twice")
+w("")
+w("Running any job a second time straight after the first, with the same inputs and the same \"now\", changes no "
+  "row of any table except `job_runs` (spec G10).")
+with open(os.path.join(ROOT, "test", "KNOWN-TOTALS.md"), "w") as fh:
+    fh.write("\n".join(L) + "\n")
+print("fixtures and known totals written")

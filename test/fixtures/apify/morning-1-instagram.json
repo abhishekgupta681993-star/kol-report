@@ -1,0 +1,46 @@
+[
+ {
+  "inputUrl": "https://www.instagram.com/reel/DmoC005xyz",
+  "shortCode": "DmoC005xyz",
+  "type": "Video",
+  "videoPlayCount": 300000,
+  "igPlayCount": 309000,
+  "likesCount": 12000,
+  "commentsCount": 500,
+  "ownerUsername": "ig_charlie",
+  "timestamp": "2027-01-08T12:00:00.000Z"
+ },
+ {
+  "inputUrl": "https://www.instagram.com/reel/DmoC006xyz",
+  "shortCode": "DmoC006xyz",
+  "type": "Video",
+  "videoPlayCount": 120000,
+  "igPlayCount": 123600,
+  "likesCount": -1,
+  "commentsCount": 700,
+  "ownerUsername": "ig_charlie",
+  "timestamp": "2027-01-09T12:00:00.000Z"
+ },
+ {
+  "inputUrl": "https://www.instagram.com/reel/DmoC007xyz",
+  "shortCode": "DmoC007xyz",
+  "type": "Video",
+  "videoPlayCount": 40000,
+  "igPlayCount": 41200,
+  "likesCount": 1600,
+  "commentsCount": 100,
+  "ownerUsername": "ig_delta",
+  "timestamp": "2027-01-11T12:00:00.000Z"
+ },
+ {
+  "inputUrl": "https://www.instagram.com/reel/DmoC019xyz",
+  "shortCode": "DmoC019xyz",
+  "type": "Video",
+  "videoPlayCount": 70000,
+  "igPlayCount": 72100,
+  "likesCount": 3000,
+  "commentsCount": 120,
+  "ownerUsername": "ig_charlie",
+  "timestamp": "2027-01-10T12:00:00.000Z"
+ }
+]

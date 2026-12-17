@@ -1,0 +1,71 @@
+[
+ {
+  "id": "7450000000000000001",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
+  "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
+  "playCount": 480000,
+  "diggCount": 24000,
+  "commentCount": 1200,
+  "shareCount": 800,
+  "collectCount": 600,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_alpha",
+   "fans": 1202000
+  },
+  "createTimeISO": "2027-01-08T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000002",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
+  "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
+  "playCount": 190000,
+  "diggCount": 9000,
+  "commentCount": 450,
+  "shareCount": 300,
+  "collectCount": 250,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_alpha",
+   "fans": 1202000
+  },
+  "createTimeISO": "2027-01-09T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000003",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "playCount": 88000,
+  "diggCount": 5000,
+  "commentCount": 300,
+  "shareCount": 150,
+  "collectCount": 120,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo_official",
+   "fans": 82000
+  },
+  "createTimeISO": "2027-01-10T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000004",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
+  "playCount": 70000,
+  "diggCount": 3500,
+  "commentCount": 200,
+  "shareCount": 100,
+  "collectCount": 90,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo",
+   "fans": 82000
+  },
+  "createTimeISO": "2027-01-10T18:00:00.000Z"
+ },
+ {
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
+  "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
+  "error": "Post not found or private"
+ }
+]

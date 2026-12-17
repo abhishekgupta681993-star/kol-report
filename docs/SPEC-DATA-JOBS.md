@@ -1,7 +1,7 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.1, 17 December 2026, step 1e-1, written by Abhishek's Claude (build manager). Waiting for Abhishek's merge
-(step 1e-3). Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
+Version 0.2, 17 December 2026, steps 1e-1 and 1e-2, written by Abhishek's Claude (build manager). Waiting for
+Abhishek's merge (step 1e-3). Changes from 0.1 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
 011) and the merged set-up scripts `db/setup.sql` and `db/setup-test.sql`.
@@ -157,7 +157,7 @@ pieces has a reading; then it stays, and an issue is raised (part 8, `creator_no
 | link_source | text, check in (`linktrace`, `sheet`) | Which of the two gave the link |
 | link_state | text, check in (`ok`, `no link`, `not a post link`, `wrong platform`, `used twice`) | Worked out each read (part 4, R6 and R7) |
 | lt_state | text | The content code's state in LinkTrace (`live`, `cancelled`, ...), or `not in linktrace` |
-| match_state | text, check in (`matched`, `not in linktrace`, `creator differs`, `missing from sheet`) | Worked out each read (part 4, R3 and R9) |
+| match_state | text, check in (`matched`, `not in linktrace`, `creator differs`, `creator not approved`, `missing from sheet`) | Worked out each read (part 4, R3, R4 and R9) |
 | boosted | boolean not null default false | Pieces AB (`Yes`) |
 | boost_code | text | Pieces AC |
 | paid_line | text | Pieces AD (a set-up code) |
@@ -166,7 +166,7 @@ pieces has a reading; then it stays, and an issue is raised (part 8, `creator_no
 | day14_views, day14_eng | bigint | Pieces AH, AI |
 | client_cost_rp | numeric(16,2) | Pieces AJ |
 | dropped | boolean not null default false | Pieces AK = `Yes`, or the code cancelled in LinkTrace |
-| dropped_on | date | The first Jakarta day the piece was seen dropped |
+| dropped_on | date | The day before the Jakarta date of the first sheet read that saw the piece dropped (the reading date of that morning, G4) |
 | proof_link | text | Pieces AP (v0.7 only) |
 | platform_post_id | text | From Apify's first good answer (TikTok `id`, Instagram `shortCode`) |
 | stop_date | date | Worked out: the last reading date to fetch (part 4, R10) |
@@ -210,7 +210,7 @@ replaced the same day by an answer with figures (a second run that morning). No 
 | attempt | integer | 1, or 2 for the same morning's retry |
 | started_at, finished_at | timestamptz | |
 | status | text, check in (`running`, `succeeded`, `failed`, `timed out`, `aborted`) | From Apify, or `timed out` after 30 minutes |
-| links_sent, answered, failed | integer | Counts |
+| links_sent, answered, failed | integer | Links sent; links an item came back for (an error item counts); links with no figures (no item, or an error) |
 | unmatched_items | integer | Answer items that echoed no link we sent |
 | dataset_id | text | Apify's dataset id |
 | cost_usd | numeric(10,4) | Apify's `usageTotalUsd` for the run |
@@ -287,7 +287,7 @@ Every figure is the campaign's total **to date** at the end of that Jakarta day.
 | Column | Type | Holds |
 |---|---|---|
 | mp_code + date (key) | text, date | From the start date (B40) to the last reading date |
-| pieces_planned | integer | Pieces in the plan that are not dropped |
+| pieces_planned | integer | Pieces with `match_state = 'matched'` that are not dropped (posted or not) |
 | pieces_posted | integer | Pieces in the sums with a date posted on or before that day |
 | impressions | bigint | Sum of the pieces' `views_total` |
 | views_organic, views_paid | bigint | Sums over the pieces whose split is known that day |
@@ -361,10 +361,10 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 | # | Rule | If it fails |
 |---|---|---|
 | R1 | A Pieces row with a creator key (B) has E equal to `<B23>-C` and the row less 4 in three digits (row 11 is `-C007`) | The row is refused: issue `code_does_not_match_row`, naming the row |
-| R2 | Content codes are unique in the sheet | Both rows refused: issue `code_used_twice` |
+| R2 | (Removed in version 0.2: R1 ties every code to its row, so two rows that pass R1 can never share a code) | |
 | R3 | The content code is in LinkTrace (`kind = 'CONTENT'`) with the same creator key (compared lower case). This is also the moved-row check (decision D3) | Not in LinkTrace: `match_state = 'not in linktrace'`, issue `not_in_linktrace`. Another creator key: `match_state = 'creator differs'`, issue `creator_differs`. Either way the piece is stored, its readings stay, it is not fetched and not in the sums |
-| R4 | The creator key is an Approved row of the KOL grid | The piece is stored with an issue `creator_not_approved` and is not in the sums |
-| R5 | Pieces AK = `Yes`, or LinkTrace's state `cancelled` | `dropped = true`; `dropped_on` set to today's Jakarta date the first time. Not fetched; it leaves the sums from that day; earlier readings stay. Issue `dropped` (information, closed after 7 days) |
+| R4 | The creator key is an Approved row of the KOL grid | `match_state = 'creator not approved'`, issue `creator_not_approved`. Stored, not fetched, not in the sums |
+| R5 | Pieces AK = `Yes`, or LinkTrace's state `cancelled` | `dropped = true`; `dropped_on` set the first time (part 3.4: the day before the read's Jakarta date). Not fetched; it leaves the sums from that day; earlier readings stay. Issue `dropped` (information, closed after 7 days) |
 | R6 | The post link: LinkTrace's `post_link` when set, else Pieces Y with `link_source = 'sheet'` and an issue `link_only_in_sheet` ("Click Update from the sheet in LinkTrace"). Both set and different: LinkTrace's is used, issue `link_differs` | Links are normalised before any comparison: `https`, host lower case, no query string, no trailing slash. A TikTok post link must be `https://www.tiktok.com/@<handle>/video/<digits>` (or `/photo/<digits>`); an Instagram post link `https://www.instagram.com/reel/<code>`, `/reels/<code>` or `/p/<code>`. A short link (`vt.tiktok.com`, `instagr.am`) or any other shape: `link_state = 'not a post link'`, issue `bad_link` |
 | R7 | The link's platform equals the piece's platform, and the link sits on one piece only across every campaign not completed | `wrong platform` or `used twice`: not fetched, issue `bad_link` naming every row that holds it |
 | R8 | Date posted (X) set but no link, and the format is not Story | `link_state = 'no link'`, issue `posted_no_link` |
@@ -459,14 +459,14 @@ transaction per campaign (delete its rows, insert the new).
 |---|---|
 | M1 | **The last reading date.** The latest `reading_date` with any reading for the campaign; before the first reading, nothing is built for its pieces |
 | M2 | **Rows.** A `piece_daily` row for each piece in the sums, each day from `date_posted` to the earlier of the last reading date and `stop_date`. A dropped piece's rows stop the day before `dropped_on`. A `campaign_daily` row for each day from `start_date` to the last reading date (or to `end_date` once completed) |
-| M3 | **Total views.** The latest reading with figures and no `other post` flag, on or before that day. Where the piece has no such reading at all: from day 7 (X + 7) the day 7 screenshot views, from day 14 (X + 14) the day 14 views, labelled `Creator screenshot` (decision D7). Otherwise empty, `Not yet in` |
-| M4 | **Paid and organic.** A TikTok piece takes TikTok ad rows and TikTok's `complete_to`; an Instagram piece takes Meta rows and Meta's. Not boosted and no matched ad: `views_paid = 0`, `views_organic = views_total`, `paid_state = 'not boosted'`. Boosted or with a matched ad: if `split_on` is off, or the day is after the platform's `complete_to`, or Instagram on Meta without placement: `paid_state = 'paid not yet in'`, paid and organic empty. If the day is covered and no matched ad exists: `boosted with no ad`, issue `boosted_no_ad`, paid and organic empty. If covered with matched ads: `views_paid` = the sum of `views_1s` to date (Meta rows with Instagram placement only), `views_organic = views_total - views_paid`, `paid_in`; a result below 0 stores no organic figure and sets `check`, issue `organic_below_zero`. `paid_spend_rp`, `views_paid_6s`, `thruplays` and `ad_impressions` are summed whatever the state |
-| M5 | **Engagements.** Total: TikTok likes + comments + shares + saves (reposts kept apart); Instagram likes + comments, `eng_note = 'likes and comments only'`. Paid: the same kinds from the matched ads to date. Organic: total less paid, only when `paid_state` is `not boosted` or `paid in`. An Instagram piece with likes hidden is left out of every engagement sum and rate (open assumption O8), `eng_note = 'likes hidden'` |
+| M3 | **Total views.** The latest reading with figures and no `other post` flag, on or before that day. Where the piece has no such reading at all: from day 7 (X + 7) the day 7 screenshot views, from day 14 (X + 14) the day 14 views, labelled `Creator screenshot` (decision D7). Otherwise empty, `Not yet in`. A story has no views: always empty |
+| M4 | **Paid and organic.** A TikTok piece takes TikTok ad rows and TikTok's `complete_to`; an Instagram piece takes Meta rows and Meta's. Not boosted and no matched ad: `views_paid = 0`, `views_organic = views_total`, `paid_state = 'not boosted'`. Boosted or with a matched ad: if `split_on` is off, or the day is after the platform's `complete_to`, or Instagram on Meta without placement: `paid_state = 'paid not yet in'`, paid and organic empty. If the day is covered and no matched ad exists: `boosted with no ad`, issue `boosted_no_ad`, paid and organic empty. If covered with matched ads: `views_paid` = the sum of `views_1s` to date (Meta rows with Instagram placement only), `views_organic = views_total - views_paid`, `paid_in`; a result below 0 stores no organic figure and sets `check`, issue `organic_below_zero`. When `views_total` is empty, paid and organic views and engagements are empty too, whatever the state. `paid_spend_rp`, `views_paid_6s`, `thruplays` and `ad_impressions` are summed whatever the state |
+| M5 | **Engagements.** Total: from the same reading as the total views. TikTok likes + comments + shares + saves (reposts kept apart); Instagram likes + comments, `eng_note = 'likes and comments only'`. When the total views come from a screenshot, the total is that screenshot's engagement figure (Pieces AG or AI), `eng_note = 'Creator screenshot'`. Paid: the same kinds from the matched ads to date (TikTok all four; Meta likes + comments). Organic: total less paid, only when `paid_state` is `not boosted` or `paid in`; below 0 is left empty. An Instagram piece whose latest reading has likes hidden is left out of every engagement figure (total, paid, organic), `eng_note = 'likes hidden'` (Abhishek, 17 December 2026) |
 | M6 | **Creator cost.** The piece's `client_cost_rp` from its posting day; 0 before it |
-| M7 | **Engagement rates.** Organic `eng_organic / views_organic`; paid `eng_paid / views_paid`; blended `(eng_organic + eng_paid) / (views_organic + views_paid)`. Each only over pieces where both parts are known; empty when the denominator is 0 or empty |
-| M8 | **Costs per view.** Organic `creator_spend_rp / views_organic`; paid `paid_spend_rp / views_paid`; blended `(creator_spend_rp + paid_spend_rp) / impressions`; cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend / `thruplays`. Empty when the denominator is 0 or empty |
+| M7 | **Engagement rates.** Over the pieces whose engagements are counted (not likes hidden) and whose `paid_state` is `not boosted` or `paid in`: organic = their `eng_organic` / their `views_organic`; paid = their `eng_paid` / their `views_paid`; blended = (organic + paid engagements) / (organic + paid views) of those pieces. Empty when the denominator is 0 or empty. So `er_organic` is not `eng_organic / views_organic` of the campaign row when a piece has likes hidden |
+| M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
 | M9 | **Pace.** Before `start_date`: `not started`. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
-| M10 | **Campaign sums.** Sum the pieces' rows for that day. `views_organic` and `views_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
+| M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic` and `views_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
 | M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
 
@@ -479,7 +479,7 @@ longer come up. Who acts is shown on the screen.
 |---|---|---|---|
 | no_sheet_linked | sheet reader | Workbook owner | Link the Google Sheet in LinkTrace |
 | sheet_not_read | sheet reader | Workbook owner | Fix what the reason names |
-| code_does_not_match_row, code_used_twice | sheet reader | KOL Planner | Restore the row; never insert or sort rows |
+| code_does_not_match_row | sheet reader | KOL Planner | Restore the row; never insert or sort rows |
 | not_in_linktrace, setup_not_in_linktrace | sheet reader | Workbook owner | Update from the sheet in LinkTrace |
 | creator_differs, missing_from_sheet | sheet reader | KOL Planner | Put the piece back on its own row |
 | creator_not_approved | sheet reader | KOL Planner | Check the creator's status (KOL grid Y) |
@@ -522,7 +522,7 @@ Each is built as written here and changed only through this file.
 | O5 | Ian's new fields (1-second views, engagements, placement, ad group name, campaign id) arrive with these meanings | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, answer 5 and steps 2d-1, 2d-2 |
 | O6 | Any successful run in the load log may hold new paid rows | The copier runs after any `ok` run; copying is safe to repeat | Ian (which `source` values belong to the creative daily table) |
 | O7 | Photo and carousel posts may not return figures | Not sent until `read_photo_posts` is on | Friday's real-link test, step 2i-3 |
-| O8 | An Instagram piece with likes hidden is left out of engagement sums and rates rather than counted with comments only | As M5 | Abhishek |
+| O8 | Settled: an Instagram piece with likes hidden is left out of engagement sums and rates (Abhishek, 17 December 2026) | As M5 and M7 | Settled |
 | O9 | Meta rows with no placement cannot be split between Instagram and Facebook | Meta spend counts in full; no organic split for Instagram pieces until placement arrives | Ian's placement field |
 
 ## 11. Where this differs from the whiteboard, and why
@@ -544,4 +544,19 @@ Each is built as written here and changed only through this file.
 | 1f-1 | The first migration makes every table of part 3 with the row level security of G2 |
 | 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 05:30, the fetcher at 06:00 and the paid copier every 30 minutes from 06:30 to 23:30 |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
-| After 2d-2 | A new task: the paid views are made again with Ian's new columns by their owner's role (a short script from the build manager, run by Asfa), before 4b-4 switches the split on |
+| 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
+
+## Changes in version 0.2 (17 December 2026)
+
+| Part | Change | Why |
+|---|---|---|
+| 3.4, R4 | New match state `creator not approved` | So a piece whose creator is not Approved has one clear state, like the others |
+| 3.4, R5 | `dropped_on` is the day before the read that saw it (its reading date) | Writing the test data showed a piece dropped on a morning stayed in the sums for the day that morning reports |
+| R2 | Removed | R1 already makes every code unique; R2 could never fire |
+| 3.11 | `pieces_planned` counts matched pieces only | Pieces refused or not matched are not in the plan the dashboard reports |
+| 3.6, M3, M4, M5 | fetch_runs counts defined; no total means no split; a story has no views; a screenshot's views bring its engagement figure; organic engagements below 0 are left empty | Gaps found writing the test data |
+| M5, M7, O8 | Likes hidden: left out of every engagement figure and rate | Abhishek's ruling, 17 December 2026 |
+| M8 | Organic and paid cost per view use only the pieces whose organic or paid views are known | Otherwise spend of a piece whose paid views are not yet in would be divided by views that leave it out |
+| M10 | A sum over no known value is empty | G5: unknown is never 0 |
+| 12 | 2d-3 added | Abhishek's approval |
+
