@@ -1,6 +1,6 @@
 # KOL Reporting build guidebook
 
-Version 0.1, 17 December 2026. The steps behind every task in `docs/CHECKLIST.md`. Each checklist row names one or
+Version 0.2, 17 December 2026. The steps behind every task in `docs/CHECKLIST.md`. Each checklist row names one or
 more guide steps (for example C3, or G1 to G4); this file holds them, grouped in parts A to N.
 
 ## How to use it
@@ -54,7 +54,7 @@ carry no client, brand or people's names, no figures and no secrets. Done when t
 **A4. The design artifacts.** The operator shares whiteboard v0.3 and demo dashboard v0.1 with the builder from each
 artifact's Share button. Done when the builder can open both.
 
-**A5. The campaign folder.** The operator or the Workspace admin gives the builder **Viewer** on the first
+**A5. The campaign folder.** The operator (Google Workspace admin) gives the builder **Viewer** on the first
 campaign's folder in the company shared drive (that folder only). Done when the builder can open the sheet.
 
 **A6. Read-only look at the test database.** Asfa makes a read-only login on `kol_report_test` (select only, no
@@ -131,7 +131,7 @@ to a few hours after D1).
 **D4. HTTPS.** `sudo certbot --nginx -d kolreport.uplink.id -d kolreport-test.uplink.id`; send http to https if
 asked. Until step 3-3, "502 Bad Gateway" is expected. Done when both addresses answer on https.
 
-## Part E. Google (the operator or the Workspace admin)
+## Part E. Google (the operator (Google Workspace admin))
 
 All in the Google Cloud project that already holds LinkTrace's sign-in. No key or secret goes into chat, email, a
 document or Git: each is typed into the settings file in F2.
@@ -259,17 +259,17 @@ the data team's own change process, into `staging` (and `public` later).
 
 ## Part K. Automatic deploys and the backup copy (Ian)
 
-**K1.** `sudo install -o root -g root -m 440 /srv/kolreport/live/scripts/vps/sudoers-kolreport /etc/sudoers.d/kolreport`
+**K1. Permission to deploy.** `sudo install -o root -g root -m 440 /srv/kolreport/live/scripts/vps/sudoers-kolreport /etc/sudoers.d/kolreport`
 and `sudo visudo -cf /etc/sudoers.d/kolreport` ("parsed OK").
 
-**K2.** `sudo install -o root -g root -m 755 /srv/kolreport/live/scripts/vps/ssh-deploy.sh /usr/local/bin/kolreport-ssh-deploy`
+**K2. Deploy command.** `sudo install -o root -g root -m 755 /srv/kolreport/live/scripts/vps/ssh-deploy.sh /usr/local/bin/kolreport-ssh-deploy`
 and `sudo usermod -s /bin/bash kolreport`.
 
-**K3.** `sudo ssh-keygen -t ed25519 -N "" -f /root/kolreport-actions -C github-actions`; add its public half to
+**K3. Key for GitHub.** `sudo ssh-keygen -t ed25519 -N "" -f /root/kolreport-actions -C github-actions`; add its public half to
 `/srv/kolreport/.ssh/authorized_keys`, locked to `/usr/local/bin/kolreport-ssh-deploy` (as LinkTrace's guide step
 I5). Add `kolreport` to `AllowUsers` in `/etc/ssh/sshd_config` if that line exists.
 
-**K4.** Repository secrets on kol-report (a repository admin): `VPS_HOST`, `VPS_KNOWN_HOSTS` (from
+**K4. Repository secrets.** On kol-report (a repository admin): `VPS_HOST`, `VPS_KNOWN_HOSTS` (from
 `ssh-keyscan -t ed25519 <VPS IP>`), `VPS_SSH_KEY` (the private key, pasted straight in), `VPS_PORT` if not 22. Then
 `sudo shred -u /root/kolreport-actions`.
 
@@ -283,24 +283,24 @@ private half is pasted as the secret `PERSONAL_COPY_KEY` on Netlink-IT-Team/kol-
 
 In `Netlink-IT-Team/netlink-code-site`, on one branch, following that repository's own rules.
 
-**L1.** The message that tells users to upload the workbook to KoLINKS is reworded: the reporting site now reads
+**L1. Upload message.** The message that tells users to upload the workbook to KoLINKS is reworded: the reporting site now reads
 the sheet itself (decision D9 a).
 
-**L2.** An admin can correct a wrongly recorded post link, with a reason, kept in the history (decision D9 b).
+**L2. Correcting a post link.** An admin can correct a wrongly recorded post link, with a reason, kept in the history (decision D9 b).
 
-**L3.** A new migration adds two columns to `kolinks_codes` (and the test view): the live date and when each link
+**L3. Two more columns.** A new migration adds two columns to `kolinks_codes` (and the test view): the live date and when each link
 was recorded.
 
-**L4.** The operator says "merge"; the deploy goes to LinkTrace's test copy first, then live. Done when the test copy
+**L4. Merge and deploy.** The operator says "merge"; the deploy goes to LinkTrace's test copy first, then live. Done when the test copy
 shows L1 to L3.
 
-**L5.** LinkTrace live, admin, Settings: the stored workbook template setting accepts version 0.6 and version 0.7.
+**L5. Template setting and first campaign.** LinkTrace live, admin, Settings: the stored workbook template setting accepts version 0.6 and version 0.7.
 Then the planning lead records the first campaign: codes issued, its Google Sheet linked, Mark as live. Done when its
 content codes show in `code_site.kolinks_codes`.
 
 ## Part M. Tests and go-live
 
-**M1. Real-link test (Friday).** The KOL Executive sends ten real post links (5 TikTok, 5 Instagram, one of each
+**M1. Real-link test (Friday).** A KOL Executive of any running campaign sends ten real post links (5 TikTok, 5 Instagram, one of each
 boosted) and the views each creator sees in their own app. Claude runs them through Apify and records in
 `docs/TEST-REAL-LINKS.md`, with links shortened to their codes and no creator names: which Instagram play figure
 matches the app (videoPlayCount or igPlayCount), whether counts are rounded, whether a boosted post's public count
@@ -322,10 +322,10 @@ organic share and cost per view, against the campaign sheet and the Apify readin
 order of decision D8 (first the download in the Report tab's layout, then the weekly check, then brand sign-in) and
 opens what passed. The operator tells the team and the brand side himself.
 
-## Part N. Ad names (the digital ops lead)
+## Part N. Ad names (Kristian, digital ops lead)
 
-**N1.** Every boosted ad is named with the piece's creative name from LinkTrace (`KOL_<content code>_<seconds>s_Brand@<n>s`).
+**N1. Boosted ads.** Every boosted ad is named with the piece's creative name from LinkTrace (`KOL_<content code>_<seconds>s_Brand@<n>s`).
 This is the only link between an ad and a piece.
 
-**N2.** Every campaign in the ad account is named with its set-up code from LinkTrace. An ad that matches no piece
+**N2. Campaigns.** Every campaign in the ad account is named with its set-up code from LinkTrace. An ad that matches no piece
 shows in Needs attention as "unmatched ad" until it is renamed.
