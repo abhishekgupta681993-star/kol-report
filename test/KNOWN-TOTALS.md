@@ -96,20 +96,20 @@ Closed by the third morning: read_failed C004 (morning 1, read on morning 2), re
 
 | Piece | views_total | source | paid_state | views_paid | views_organic | eng_total | eng_paid | eng_organic | paid_spend_rp | creator_cost_rp |
 |---|---|---|---|---|---|---|---|---|---|---|
-| KC-2701-902-C001 | 480,000 | Fetched | paid in | 272,000 | 208,000 | 26,600 | 2,917 | 23,683 | 13,600,000 | 8,000,000 |
-| KC-2701-902-C002 | 190,000 | Fetched | paid in | 30,000 | 160,000 | 10,000 | 324 | 9,676 | 1,500,000 | 8,000,000 |
-| KC-2701-902-C003 | 88,000 | Fetched | not boosted | 0 | 88,000 | 5,570 | 0 | 5,570 | 0 | 3,000,000 |
-| KC-2701-902-C004 | 70,000 | Fetched | not boosted | 0 | 70,000 | 3,890 | 0 | 3,890 | 0 | 3,000,000 |
-| KC-2701-902-C005 | 445,000 | Fetched | paid not yet in | empty | empty | 15,700 | empty | empty | 9,600,000 | 5,000,000 |
-| KC-2701-902-C006 | 150,000 | Fetched | not boosted | 0 | 150,000 | empty | empty | empty | 0 | 5,000,000 |
-| KC-2701-902-C007 | 60,000 | Fetched | paid not yet in | empty | empty | 2,550 | empty | empty | 0 | 1,500,000 |
-| KC-2701-902-C008 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 1,500,000 |
-| KC-2701-902-C009 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 8,000,000 |
-| KC-2701-902-C012 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 2,000,000 |
-| KC-2701-902-C013 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 1,000,000 |
-| KC-2701-902-C014 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 1,000,000 |
-| KC-2701-902-C020 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 3,000,000 |
-| KC-2701-902-C021 | 33,000 | Creator screenshot | not boosted | 0 | 33,000 | 1,500 | 0 | 1,500 | 0 | 3,000,000 |
+| KC-2701-902-C001 | 480,000 | Fetched | paid in | 272,000 | 208,000 | 26,600 | 2,917 | 23,683 | 13,600,000 | 5,090,909.09 |
+| KC-2701-902-C002 | 190,000 | Fetched | paid in | 30,000 | 160,000 | 10,000 | 324 | 9,676 | 1,500,000 | 4,800,000 |
+| KC-2701-902-C003 | 88,000 | Fetched | not boosted | 0 | 88,000 | 5,570 | 0 | 5,570 | 0 | 1,666,666.67 |
+| KC-2701-902-C004 | 70,000 | Fetched | not boosted | 0 | 70,000 | 3,890 | 0 | 3,890 | 0 | 1,666,666.67 |
+| KC-2701-902-C005 | 445,000 | Fetched | paid not yet in | empty | empty | 15,700 | empty | empty | 9,600,000 | 3,181,818.18 |
+| KC-2701-902-C006 | 150,000 | Fetched | not boosted | 0 | 150,000 | empty | empty | empty | 0 | 3,000,000 |
+| KC-2701-902-C007 | 60,000 | Fetched | paid not yet in | empty | empty | 2,550 | empty | empty | 0 | 750,000 |
+| KC-2701-902-C008 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 642,857.14 |
+| KC-2701-902-C009 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 3,428,571.43 |
+| KC-2701-902-C012 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 1,000,000 |
+| KC-2701-902-C013 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 428,571.43 |
+| KC-2701-902-C014 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 428,571.43 |
+| KC-2701-902-C020 | empty | Not yet in | not boosted | empty | empty | empty | empty | empty | 0 | 1,666,666.67 |
+| KC-2701-902-C021 | 33,000 | Creator screenshot | not boosted | 0 | 33,000 | 1,500 | 0 | 1,500 | 0 | 2,076,923.08 |
 
 Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not posted). Other days that test a rule:
 
@@ -125,7 +125,7 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 
 ## 3. campaign_daily for MP-2701-901
 
-5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and ad_impressions count from each piece's posting day (spec M4, M6); on 11 January they are 11 pieces, Rp 41,500,000, Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. From 12 January:
+5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and ad_impressions count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to 18 January); on 11 January they are 11 pieces, creator spend Rp 12,449,388.12, paid spend Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. From 12 January:
 
 | Column | 12 January | 13 January | 14 January |
 |---|---|---|---|
@@ -144,11 +144,11 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 | er_organic | 0.0768 | 0.0886 | 0.0793 |
 | er_paid | 0.0107 | 0.0113 | 0.0107 |
 | er_blended | 0.0546 | 0.0485 | 0.0552 |
-| creator_spend_rp | 53,000,000 | 53,000,000 | 53,000,000 |
+| creator_spend_rp | 18,242,332.66 | 24,035,277.23 | 29,828,221.79 |
 | paid_spend_rp | 19,100,000 | 23,200,000 | 24,700,000 |
-| cpv_organic | 43.01 | 47.88 | 42.31 |
+| cpv_organic | 17.63 | 24.77 | 25.81 |
 | cpv_paid | 50.00 | 36.02 | 50.00 |
-| cpv_blended | 64.38 | 53.40 | 51.25 |
+| cpv_blended | 33.34 | 33.10 | 35.97 |
 | cost_per_6s | 200.00 | 200.00 | 200.00 |
 | cost_per_thruplay | 177.78 | 177.78 | 177.78 |
 | organic_share | 0.7154 | 0.5316 | 0.7013 |
@@ -171,7 +171,7 @@ Every piece that is boosted or has a matched ad is `paid not yet in`; nothing el
 | views_not_split | 900,000 | 1,074,000 | 1,175,000 |
 | eng_organic | 6,170 | 12,335 | 10,960 |
 | er_organic | 0.0617 | 0.0566 | 0.0574 |
-| cpv_organic | 36.36 | 39.66 | 41.06 |
+| cpv_organic | 13.64 | 19.87 | 24.66 |
 
 ## 5. Run twice
 
@@ -212,3 +212,24 @@ One case per check, each a change to the inputs or to a stored table with the is
 | check-C5 | The checks run on 17 January 2027 with nothing newer loaded (Ian's load stopped). | C5 TikTok: complete_to 14 January 2027, 3 days before 17 January 2027; C5 Meta: complete_to 13 January 2027, 4 days before 17 January 2027 (plus C3 as above) |
 | check-C6 | The paid source gives tt-ad-1001 on 14 January 2027 focused_6s 300,000 instead of 5,000. | C6 KC-2701-902-C001: paid 6-second focused views 363,000 exceed paid plays started 272,000 (plus C3 as above) |
 | check-C7 | A fetched reading of KC-2701-902-C021 for 13 January 2027 (its day 7) is added with 25,000 views; the creator's day 7 screenshot says 33,000. | C7 KC-2701-902-C021: 13 January 2027 (day 7): screenshot 33,000, fetched 25,000, 32.0% apart (plus C3 as above) |
+
+## 7. A date range: 13 to 14 January 2027 (step 2j-5)
+
+Each piece's figures in the range are its running totals on 14 January less those on 12 January; a piece posted in the range starts from 0; organic, paid and engagements count only when known on both days; creator spend is the fees' share of the range's days, each fee spread from its posting day to 18 January (docs/METRICS.md part 2.6, R1 to R6, M6). With no range the figures are section 3's for 14 January.
+
+| Figure | Campaign | TikTok | Instagram |
+|---|---|---|---|
+| Pieces in the sums | 15 | 7 | 8 |
+| Posted in the range | 0 | 0 | 0 |
+| Views | 436,000 | 208,000 | 228,000 |
+| Organic | 191,000 | 128,000 | 63,000 |
+| Paid | 80,000 | 80,000 | 0 |
+| Not split | 165,000 | empty | 165,000 |
+| Organic engagements | 12,866 | 11,366 | 1,500 |
+| Organic views behind the engagement rate | 161,000 | 128,000 | 33,000 |
+| Paid engagements | 864 | 864 | empty |
+| Creator spend (Rp) | 11,585,889.13 | 7,340,259.75 | 4,245,629.38 |
+| Creator spend behind organic cost per view (Rp) | 5,849,417.25 | 4,387,878.79 | 1,461,538.46 |
+| Paid spend (Rp) | 5,600,000 | 4,000,000 | 1,600,000 |
+
+Counted from 0 because the piece has no reading on 12 January (rule R3): KC-2701-902-C004, KC-2701-902-C021.

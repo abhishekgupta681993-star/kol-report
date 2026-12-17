@@ -15,7 +15,9 @@
     "load-test-campaign": "tsx scripts/load-test-campaign.ts",
     "fixtures": "python3 test/tools/make_fixtures.py",
     "test:db": "bash test/db/run.sh",
-    "job": "tsx scripts/run-job.ts"
+    "job": "tsx scripts/run-job.ts",
+    "test": "tsx --test test/unit/*.test.ts",
+    "test:screens": "OUT=test/screens/screens.json node test/screens/read-screens.js && python3 test/screens/check-screens.py test/screens/screens.json"
   },
   "dependencies": {
     "next": "^16.5.1",

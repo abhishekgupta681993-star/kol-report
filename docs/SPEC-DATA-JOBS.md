@@ -1,9 +1,10 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.5, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
+Version 0.6, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
-nightly checks are worked and gives their expected results on the invented campaign (step 1e-4).
+nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
+creator fee from its posting day to the campaign's last day (M6, step 2j-6, Abhishek's decision on K37).
 Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
@@ -286,7 +287,7 @@ Every figure is the piece's total **to date** at the end of that Jakarta day.
 | eng_note | text | Empty, `likes and comments only` (Instagram), `likes hidden` |
 | views_paid_6s, thruplays, ad_impressions | bigint | Sums over its matched ads to date. Shown apart, never added |
 | paid_spend_rp | numeric(16,2) | Sum of its matched ads' spend to date |
-| creator_cost_rp | numeric(16,2) | The piece's client cost, from the day it posts |
+| creator_cost_rp | numeric(16,2) | The piece's client cost to date, spread evenly from the day it posts to the campaign's last day (M6) |
 | checked | boolean not null default false | True once the week holding this day is marked as checked |
 
 ### 3.11 campaign_daily (stored, rebuilt by the merge)
@@ -475,7 +476,7 @@ transaction per campaign (delete its rows, insert the new).
 | M3 | **Total views.** The latest reading with figures and no `other post` flag, on or before that day. Where the piece has no such reading at all: from day 7 (X + 7) the day 7 screenshot views, from day 14 (X + 14) the day 14 views, labelled `Creator screenshot` (decision D7). Otherwise empty, `Not yet in`. A story has no views: always empty |
 | M4 | **Paid and organic.** A TikTok piece takes TikTok ad rows and TikTok's `complete_to`; an Instagram piece takes Meta rows and Meta's. Not boosted and no matched ad: `views_paid = 0`, `views_organic = views_total`, `paid_state = 'not boosted'`. Boosted or with a matched ad: if `split_on` is off, or the day is after the platform's `complete_to`, or Instagram on Meta without placement: `paid_state = 'paid not yet in'`, paid and organic empty. If the day is covered and no matched ad exists: `boosted with no ad`, issue `boosted_no_ad`, paid and organic empty. If covered with matched ads: `views_paid` = the sum of `views_1s` to date (Meta rows with Instagram placement only), `views_organic = views_total - views_paid`, `paid_in`; a result below 0 stores no organic figure and sets `check`, issue `organic_below_zero`. When `views_total` is empty, paid and organic views and engagements are empty too, whatever the state. `paid_spend_rp`, `views_paid_6s`, `thruplays` and `ad_impressions` are summed whatever the state |
 | M5 | **Engagements.** Total: from the same reading as the total views. TikTok likes + comments + shares + saves (reposts kept apart); Instagram likes + comments, `eng_note = 'likes and comments only'`. When the total views come from a screenshot, the total is that screenshot's engagement figure (Pieces AG or AI), `eng_note = 'Creator screenshot'`. Paid: from the matched ads to date, TikTok likes + comments + shares (TikTok reports no saves, so saves by paid viewers fall in organic), Meta likes + comments. Organic: total less paid, only when `paid_state` is `not boosted` or `paid in`; below 0 is left empty. An Instagram piece whose latest reading has likes hidden is left out of every engagement figure (total, paid, organic), `eng_note = 'likes hidden'` (Abhishek, 17 December 2026) |
-| M6 | **Creator cost.** The piece's `client_cost_rp` from its posting day; 0 before it |
+| M6 | **Creator cost.** The piece's `client_cost_rp` spread evenly over the days from its posting day (X) to the campaign's last day (Campaign tab end date), counting both: on day D, `client_cost_rp` x (D - X + 1) / (end - X + 1), rounded to 2 decimals, never more than `client_cost_rp`; 0 before X; the whole cost on and after the last day, and for a piece posted after it. When the cost changes, the new cost is spread the same way from X (Abhishek, 17 December 2026, K37 reading B) |
 | M7 | **Engagement rates.** Over the pieces whose engagements are counted (not likes hidden) and whose `paid_state` is `not boosted` or `paid in`: organic = their `eng_organic` / their `views_organic`; paid = their `eng_paid` / their `views_paid`; blended = (organic + paid engagements) / (organic + paid views) of those pieces. Empty when the denominator is 0 or empty. So `er_organic` is not `eng_organic / views_organic` of the campaign row when a piece has likes hidden |
 | M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
 | M9 | **Pace.** Before `start_date`: `not started`. On or after it while impressions are empty: pace and status empty. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
@@ -668,6 +669,13 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.6 (17 December 2026)
+
+- M6 and `piece_daily.creator_cost_rp`: each creator fee is spread evenly from the piece's posting day to the campaign's
+  last day, instead of counting in full on the posting day, so a date range carries its share of the fees (Abhishek's
+  decision on K37, reading B, step 2j-6). The test campaign's known totals are worked out again (test/KNOWN-TOTALS.md
+  sections 3 and 7; docs/METRICS.md 0.9).
 
 ## Changes in version 0.5 (17 December 2026)
 
