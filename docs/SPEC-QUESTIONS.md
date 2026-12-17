@@ -7,9 +7,10 @@ itself.
 
 ## Step 2h-2, the sheet reader (Thalia's Claude, 17 December 2026)
 
-Branch `claude/peaceful-mendel-esgscl`, commit `99e14e5`. Status: **waiting for Abhishek** (to check on 18 December
-2026). Every point is an assumption built as written below. None changes a figure in `test/KNOWN-TOTALS.md`: the
-invented campaign never meets points 1 and 4 to 15, and points 2 and 3 are the readings that match it.
+Branch `claude/peaceful-mendel-esgscl`, commit `99e14e5`, with main (spec 0.7) merged in. Status: **waiting for
+Abhishek** (to check on 18 December 2026), except point 2 and part C, which spec 0.7 settled the way they were built.
+Every other point is an assumption built as written below. None changes a figure in `test/KNOWN-TOTALS.md`: the
+invented campaign never meets points 1 and 4 to 15, and point 3 is the reading that matches it.
 
 ### A. Needs a ruling (each changes what people see)
 
@@ -24,7 +25,8 @@ invented campaign never meets points 1 and 4 to 15, and points 2 and 3 are the r
 | Other options | (a) Refuse the row, under `code_does_not_match_row`; (b) keep the row and raise nothing |
 | Knock-on | `db/migrations/004_attention.sql` does not know the kind, so Needs attention shows it under "Build team". If the kind is approved, that view should name who acts (KOL Planner or KOL Executive) |
 
-**2. When "link only in sheet" is raised**
+**2. When "link only in sheet" is raised** (Ruled, 17 December 2026: spec 0.7 R6 says exactly this. R8 in 0.7 also
+matches the build: `no link` for every piece without a link, the issue only for a posted piece that is not a story.)
 
 | | |
 |---|---|
@@ -70,7 +72,7 @@ invented campaign never meets points 1 and 4 to 15, and points 2 and 3 are the r
 | 14 | The job's result on the run strip | Silent | `partial` when any campaign was not read, had no sheet linked or failed; `ok` otherwise; `failed` when LinkTrace itself cannot be read | So the strip shows amber when someone must act |
 | 15 | A read that breaks for an unexpected reason (the network drops) | G11: recorded, the job moves on | That campaign's writes are undone; a `sheet_reads` "not read" row and a `sheet_not_read` issue say "the sheet reader failed (reason)" | The Workbook owner and the build team both see it |
 
-### C. Out of date, not a gap
+### C. Out of date, not a gap (Settled, 17 December 2026: spec 0.7 updated the table to 00:05 and 00:15)
 
 `test/KNOWN-TOTALS.md`, "How to run the three mornings", still gives the sheet reader at 05:30 and the fetcher at
 06:00. Decision D10 moved them to 00:05 and 00:15. The tests ran at 00:05; the Jakarta date, and so every figure,
@@ -80,9 +82,10 @@ is the same. The build manager may want to update the table when `make_fixtures.
 
 | Points | Who | How |
 |---|---|---|
-| 1 to 4 | Abhishek; the build manager writes the ruling into the specification | One ruling each. For 1, also who acts in `004_attention.sql` |
+| 1, 3, 4 | Abhishek; the build manager writes the ruling into the specification | One ruling each. For 1, also who acts in `004_attention.sql` |
+| 2 | Settled by spec 0.7 | Nothing to do |
 | 5 to 15 | Build manager | A yes, or a different reading |
-| C | Build manager | Next refresh of the fixtures |
+| C | Settled by spec 0.7 | Nothing to do |
 
 If a ruling differs from what was built, the change is made on the data jobs branch (step 2h-3 continues on it) and
 `npm run test:db` is run again.
