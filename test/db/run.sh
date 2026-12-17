@@ -68,10 +68,24 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
 check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 20
-echo "4. Server scripts (scripts/vps), against a stand-in /srv and /etc"
+echo "4. The screens' views (db/migrations/002_views.sql) against test/KNOWN-TOTALS.md, 14 January 2027"
+V="$PSQL -d kol -tA -F, -c"
+check "views in the test schema" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='v' and relname in ('v_campaign_now','v_campaign_curve','v_piece_now','v_creator_now','v_by_size','v_by_platform','v_campaign_sums','v_piece_curve','v_piece_ads')")" 9
+check "views read with the asker's rights" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='v' and relname like 'v\_%' and reloptions::text like '%security_invoker=true%'")" 9
+check "v_campaign_now: day, impressions, organic, paid, not split, share, pace, status" "$($V "select as_of, impressions, views_organic, views_paid, views_not_split, organic_share, pace, status from kol_report_test.v_campaign_now")" "2027-01-14,1516000,709000,302000,505000,0.701286,1.0612,on pace"
+check "v_campaign_now: paid complete to, week checked, pieces" "$($V "select paid_complete_to, as_of_checked, pieces_planned, pieces_posted from kol_report_test.v_campaign_now")" "2027-01-13,f,15,14"
+check "v_campaign_sums equals campaign_daily of 14 January" "$($V "select count(*) from kol_report_test.v_campaign_sums s join kol_report_test.campaign_daily d on d.mp_code=s.mp_code and d.date=s.as_of where s.views=d.impressions and s.org=d.views_organic and s.paid=d.views_paid and s.not_split=d.views_not_split and s.pieces_planned=d.pieces_planned and s.pieces_posted=d.pieces_posted and s.eo=d.eng_organic and s.ep=d.eng_paid and s.creator_rp=d.creator_spend_rp and s.spend_rp=d.paid_spend_rp and s.v6s=d.views_paid_6s and s.thru=d.thruplays and s.ad_impressions=d.ad_impressions and round(s.eo/s.eo_v,4)=round(d.er_organic,4) and round((s.eo+s.ep)/(s.eo_v+s.ep_v),4)=round(d.er_blended,4) and round(s.cost_org_rp/s.org,2)=round(d.cpv_organic,2) and round(s.cost_paid_rp/s.paid,2)=round(d.cpv_paid,2) and round((s.creator_rp+s.spend_rp)/s.views,2)=round(d.cpv_blended,2) and round(s.v6s_spend_rp/s.v6s,2)=round(d.cost_per_6s,2) and round(s.thru_spend_rp/s.thru,2)=round(d.cost_per_thruplay,2)")" 1
+check "v_by_platform" "$($V "select string_agg(concat_ws(':', platform, pieces_planned, pieces_posted, views, org, paid, coalesce(not_split,0), planned_views_basis, platform_target), ' ' order by platform) from kol_report_test.v_by_platform")" "instagram:8:8:688000:183000:0:505000:2500000:892857 tiktok:7:6:828000:526000:302000:0:3100000:1107143"
+check "platform targets add up to the campaign's" "$($Q -c "select sum(platform_target) from kol_report_test.v_by_platform")" 2000000
+check "v_creator_now" "$($V "select string_agg(concat_ws(':', handle, size_group, pieces_planned, views), ' ' order by handle) from kol_report_test.v_creator_now")" "ig_charlie:Macro:4:628000 ig_delta:Nano:4:60000 tt_alpha:Mega:4:670000 tt_bravo:Micro:3:158000"
+check "v_by_size groups" "$($Q -c "select count(*) from kol_report_test.v_by_size")" 4
+check "v_campaign_curve: days, plan on 14 January" "$($V "select count(*), max(plan_to_date) filter (where date='2027-01-14'), max(plan_to_date) from kol_report_test.v_campaign_curve")" "14,1428571,2000000"
+check "v_piece_curve rows (dropped and unmatched pieces left out)" "$($Q -c "select count(*) from kol_report_test.v_piece_curve where date='2027-01-14'")" 14
+check "reader reads the views through row level security" "$($Q -c "set role kol_report_test_reader; select count(*) from kol_report_test.v_piece_now")" 20
+echo "5. Server scripts (scripts/vps), against a stand-in /srv and /etc"
 STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"
 printf 'APP_ENV=test\nDATABASE_URL=%s\nDATABASE_SCHEMA=kol_report_test\nDATABASE_PREPARE=false\n' "$DATABASE_URL" > "$STAND/etc/test.env"
 export KOLREPORT_ROOT="$STAND/srv" KOLREPORT_ETC="$STAND/etc" NODE_BIN="$(command -v node)"

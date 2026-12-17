@@ -1,6 +1,6 @@
 # KOL Reporting: metric register
 
-Version 0.5, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
+Version 0.6, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
 keep the logic of every dashboard figure, its source and how it is worked out, so that every assumption can be checked
 later and fixed where the data does not match.
 
@@ -102,7 +102,9 @@ are almost the same as times shown.
 | K30 | Pieces posted of planned | Header | `campaign_daily.pieces_posted`, `pieces_planned` | Matched pieces not dropped; posted on or before the day (3.11) | Never | | 14 of 15 | Assumed |
 | K31 | Paid figures complete to | Header | `paid_loads.complete_to` per platform; `campaign_daily.paid_complete` | Newest load's day less `paid_lag_days`, capped at the latest day with rows (P6). A test campaign uses its own campaign_daily (spec 13.3) | No load yet | O2, O3 | TikTok 14 January, Meta 13 January 2027 | Assumed |
 | K32 | Unchecked mark | Beside every figure | `weekly_checks` | On until KOL operations marks that week checked (M11) | Never | | All unchecked | Assumed |
-| K33 | Top three and weakest three pieces | Campaign screen | `v_piece_now` | Organic views against the piece's planned views (Pieces I). Rule to be written in step 2j-2 | Fewer than four pieces with organic views | V1 | Not in the known totals yet | To decide |
+| K33 | Top three and weakest three pieces | Every level above content | `v_piece_now`; rule in `lib/figures.ts` topAndWeakest | Pieces in the sums with organic views and planned views above 0 (Pieces I), ranked by organic views / planned views, ties by content code. Top: the first three. Weakest: the last three, shown only when at least four pieces qualify, so no piece is in both lists (written in step 2j-2) | No piece with organic views and a plan | V1 | Top C003 88%, C004 70%, C001 69%; weakest C021 13%, C002 53%, C006 60% | Assumed |
+| K35 | Platform target and pace | Tiles and table at platform level | `v_by_platform.platform_target` | The campaign impressions target (K04) shared out by each platform's planned views: its pieces' planned views plus its paid lines' planned 1-second views (Social plan). The platforms' targets add up to the campaign's, so platform paces sit either side of the campaign pace. Plan to date and pace as K27 to K29. Mockup v0.1 added the planned views without sharing out, which on the test data gives 5,600,000 against a 2,000,000 target and shows every platform behind (proposed in step 2j-2; Abhishek to confirm) | No plan for any platform | | TikTok 1,107,143 (pace 1.0470), Instagram 892,857 (pace 1.0788) | To decide |
+| K36 | Planned cost per view | Cost per view tile, campaign level and above | `campaigns` creator_budget_rp, paid_budget_rp, impressions_target | (Creator budget + paid budget) / impressions target, over the campaigns selected; the chip shows the blended cost per view (K24) against it, lower is better. Not shown at platform, creator or content level (proposed in step 2j-2; Abhishek to confirm; the mockup used a plan to date) | No budget or target | O1 | Rp 50.00 (Rp 51.25 is 2.5% above) | To decide |
 
 ### 2.5 Proposed, not built
 
@@ -154,6 +156,7 @@ live, with the date; a failed one to Wrong.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 17 December 2026 | Step 2j-2: K33 rule written (top and weakest three); K35 platform target (the campaign target shared out by planned views) and K36 planned cost per view proposed, both To decide. The screens read the views of db/migrations/002_views.sql; test:db section 4 checks them against the known totals |
 | 0.1 | 17 December 2026 | First version: 34 figures, the platform view definitions, 8 assumptions to check |
 | 0.5 | 17 December 2026 | Part 5: the nightly checks' expected results on the invented campaign are in test/KNOWN-TOTALS.md section 6 and test/fixtures/check-cases.json (spec 0.5, step 1e-4); no figure's logic changed |
 | 0.4 | 17 December 2026 | New status Source checked; K09, K10, K11, K21 source checked by 2k-1 (docs/TEST-RECORD.md) |
