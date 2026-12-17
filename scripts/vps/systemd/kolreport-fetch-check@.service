@@ -1,6 +1,6 @@
-# Runs the Apify 30-minute check at 00:45 and 01:15 WIB of one copy once; started by kolreport-fetch-check@<copy>.timer.
+# Runs the Apify 30-minute check of one copy once (every 15 minutes, 00:30 to 02:30 WIB); started by kolreport-fetch-check@<copy>.timer.
 [Unit]
-Description=KOL Reporting Apify 30-minute check at 00:45 and 01:15 WIB (%i copy)
+Description=KOL Reporting Apify 30-minute check, every 15 minutes 00:30 to 02:30 WIB (%i copy)
 After=network-online.target kolreport@%i.service
 Wants=network-online.target
 

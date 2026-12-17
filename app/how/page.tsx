@@ -91,7 +91,7 @@ export default async function How() {
                     </table>
                   </div>
                 ) : (
-                  <div className="note"><b>No job has run yet</b>The sheet reader runs at 00:05 WIB, the Apify fetcher at 00:15, the paid copier after Ian&apos;s load, and the merge after each.</div>
+                  <div className="note"><b>No job has run yet</b>The sheet reader starts at 00:05 WIB and the Apify fetcher when it ends, then the merge; after Ian&apos;s load, the paid copier, then the merge again.</div>
                 )}
               </article>
             </section>
