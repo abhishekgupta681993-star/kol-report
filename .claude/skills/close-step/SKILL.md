@@ -75,6 +75,8 @@ Abhishek. Keep it quick: one task closed is a few minutes of work, not a review 
 - Code and repository files still follow `CLAUDE.md`: a change to a file goes on the task's branch, never on main.
 - No secrets, no creator names and no client figures in the sheet.
 - Plain English; dates like 18 December 2026; times in WIB; no em dashes.
+- Write a step number that looks like a number (1e-1, 1e-2, 1e-3, 2e-1, 4e-1) with a leading apostrophe (`'1e-1`),
+  or the sheet stores it as a number (0.1). Check the cell after writing.
 
 ## If the sheet cannot be reached
 
