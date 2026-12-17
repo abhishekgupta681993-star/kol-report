@@ -21,6 +21,8 @@
 -- It creates no reporting table (the site's first migration does), changes no KoLINKS, LinkTrace or staging
 -- table, and holds no password. Never add kol_report_test to Settings, Data API, Exposed schemas.
 -- If the data team ever drops and re-creates the staging tables, run sections 4 and 6 once more.
+-- Step 2d-3 (17 December 2026): db/paid-views-v2.sql adds the data team's new columns to v_paid_source in both
+-- areas; after running sections 4 and 6 again, run that file too.
 
 -- 1 and 2. The login and its schema
 create role kol_report_test_app login;

@@ -456,7 +456,10 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 
 Until Ian's new fields arrive, `views_1s`, `likes`, `comments`, `shares`, `saves` and `placement` are empty: the
 copier still copies spend, impressions, 6-second views and ThruPlays. The view `v_paid_source` lists its columns by
-name, so it must be made again with the new columns once they exist (part 12).
+name, so it must be made again with the new columns once they exist (part 12). Step 2d-3 does that with
+`db/paid-views-v2.sql`: the view keeps its 15 columns and adds, at the end, `views_1s` (staging `plays_started`),
+`likes`, `comments`, `shares`, `saves`, `placement`, `ad_group_name` (staging `adgroup_name`) and `campaign_id`, the
+names `test/fixtures/paid-source.json` already uses. `placement` is `''` until step 2d-5.
 
 ## 7. Job 4: the merge (after each of the three jobs)
 
