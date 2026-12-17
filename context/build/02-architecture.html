@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KOL system drawing v0.3</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--ink:light-dark(#14181d,#e7eaee);--line:light-dark(#9aa4ae,#5d6670);--box:light-dark(#f4f6f8,#1b2027);--op:#c27c0e;--nc:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.band-w{padding:24px max(3vw,14px)}h1{font-size:28px;margin:0 0 6px}p{max-width:75ch}
+svg{width:100%;height:auto;color:var(--ink)}
+.bx rect{fill:var(--box);stroke:var(--line);stroke-width:1.2}.op rect{stroke:var(--op);stroke-width:2}
+.nc rect{fill:none;stroke:var(--nc);stroke-dasharray:6 4;stroke-width:1.8}.jan rect{fill:none;stroke:var(--line);stroke-dasharray:3 4}
+.num{fill:var(--ink)}.nt{fill:var(--bg);font:700 11px sans-serif}
+.tt{fill:currentColor;font:600 13px sans-serif}.dt{fill:currentColor;font:11px sans-serif;opacity:.85}.rf{fill:currentColor;font:italic 10px sans-serif;opacity:.6}
+.band{fill:currentColor;font:700 12px sans-serif;opacity:.55}.ln{stroke:currentColor;stroke-width:1.2;opacity:.75}.dash{stroke-dasharray:4 4}.al{fill:currentColor;font:10.5px sans-serif;opacity:.8}
+.key span{display:inline-block;padding:2px 10px;margin:2px 6px 2px 0;border-radius:6px;border:1.5px solid var(--line)}
+.key .o{border-color:var(--op)}.key .n{border:1.8px dashed var(--nc)}.key .j{border:1.5px dotted var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.c{text-align:center}.sm{font-size:12.5px;opacity:.8}
+.scroll{overflow-x:auto}
+</style></head><body><div class="band-w">
+<h1>KOL operations system, version 0.3: the intended system on one page</h1>
+<p>Drawn from parts 3 to 6 of the package for the data team, version 0.3 (8 December 2026). Every box has a number and the part and section it comes from. Your replies to version 0.2 are kept on the whiteboard. Please reply again on the boxes marked "changed in v0.3" in the table, and on the two new boxes, 31 and 32, with one of three replies: <b>matches what is built</b>; <b>differs, and how</b>; <b>not built yet</b>.</p>
+<p class="key"><span>Decided</span><span class="o">Decided, with an open point the admin rules</span><span class="n">Product not chosen yet</span><span class="j">January 2027, not specified</span></p>
+<div class="scroll"><div style="min-width:900px"><svg viewBox="0 0 1440 1000" role="img" aria-label="The intended KOL operations system: who uses it, the modules, the approvals, the foundations and where data lives, 32 numbered boxes">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<text x="20" y="26" class="band">Who uses it</text>
+<text x="20" y="136" class="band">How each gets in</text>
+<text x="20" y="282" class="band">December modules (and January)</text>
+<text x="20" y="522" class="band">Approvals, in their order</text>
+<text x="20" y="722" class="band">Foundations: everything rests on these</text>
+<text x="20" y="872" class="band">Where data lives</text>
+<g class="bx"><rect x="20" y="40" width="300" height="70" rx="8"/>
+<circle cx="34" cy="54" r="10" class="num"/><text x="34" y="58" text-anchor="middle" class="nt">1</text>
+<text x="50" y="59" class="tt">Staff</text>
+<text x="28" y="75" class="dt">website, company Google account</text>
+<text x="314" y="104" text-anchor="end" class="rf">Part 3, s.3</text></g>
+<g class="bx"><rect x="350" y="40" width="390" height="70" rx="8"/>
+<circle cx="364" cy="54" r="10" class="num"/><text x="364" y="58" text-anchor="middle" class="nt">3</text>
+<text x="380" y="59" class="tt">Creators</text>
+<text x="358" y="75" class="dt">never sign in; stay on WhatsApp, email, DMs</text>
+<text x="734" y="104" text-anchor="end" class="rf">Part 2, decided 1 and 2</text></g>
+<g class="bx op"><rect x="770" y="40" width="250" height="70" rx="8"/>
+<circle cx="784" cy="54" r="10" class="num"/><text x="784" y="58" text-anchor="middle" class="nt">2</text>
+<text x="800" y="59" class="tt">Client reviewer</text>
+<text x="778" y="75" class="dt">content review, and the checked</text>
+<text x="778" y="88" class="dt">reports of its own brands</text>
+<text x="1014" y="104" text-anchor="end" class="rf">Part 3, s.3; Part 5, s.7.4; Part 6, s.9</text></g>
+<g class="bx"><rect x="1150" y="40" width="270" height="70" rx="8"/>
+<circle cx="1164" cy="54" r="10" class="num"/><text x="1164" y="58" text-anchor="middle" class="nt">4</text>
+<text x="1180" y="59" class="tt">Data team</text>
+<text x="1158" y="75" class="dt">role builder; runs the Apify reads</text>
+<text x="1414" y="104" text-anchor="end" class="rf">Part 3, s.3; Part 6, s.4</text></g>
+<g class="bx"><rect x="20" y="150" width="300" height="74" rx="8"/>
+<circle cx="34" cy="164" r="10" class="num"/><text x="34" y="168" text-anchor="middle" class="nt">5</text>
+<text x="50" y="169" class="tt">Company Google sign-in</text>
+<text x="28" y="185" class="dt">listed and active staff only</text>
+<text x="314" y="218" text-anchor="end" class="rf">Part 3, s.3</text></g>
+<g class="bx nc"><rect x="350" y="150" width="190" height="74" rx="8"/>
+<circle cx="364" cy="164" r="10" class="num"/><text x="364" y="168" text-anchor="middle" class="nt">7</text>
+<text x="380" y="169" class="tt">Shared WhatsApp</text>
+<text x="380" y="184" class="tt">inbox</text>
+<text x="358" y="200" class="dt">not chosen: price two (P1)</text>
+<text x="534" y="218" text-anchor="end" class="rf">Part 4, s.7.1</text></g>
+<g class="bx"><rect x="550" y="150" width="190" height="74" rx="8"/>
+<circle cx="564" cy="164" r="10" class="num"/><text x="564" y="168" text-anchor="middle" class="nt">8</text>
+<text x="580" y="169" class="tt">Email and DMs</text>
+<text x="558" y="185" class="dt">in the normal apps</text>
+<text x="734" y="218" text-anchor="end" class="rf">Part 4, s.7.1; Part 5, s.8</text></g>
+<g class="bx nc"><rect x="770" y="150" width="250" height="74" rx="8"/>
+<circle cx="784" cy="164" r="10" class="num"/><text x="784" y="168" text-anchor="middle" class="nt">6</text>
+<text x="800" y="169" class="tt">Client reviewer sign-in</text>
+<text x="778" y="185" class="dt">not chosen: you propose, admin rules</text>
+<text x="778" y="198" class="dt">(Q1)</text>
+<text x="1014" y="218" text-anchor="end" class="rf">Part 3, s.3; Part 5, Q1</text></g>
+<g class="bx"><rect x="1050" y="150" width="175" height="74" rx="8"/>
+<circle cx="1064" cy="164" r="10" class="num"/><text x="1064" y="168" text-anchor="middle" class="nt">31</text>
+<text x="1080" y="169" class="tt">Code site</text>
+<text x="1058" y="185" class="dt">issues every code and the</text>
+<text x="1058" y="198" class="dt">boosted post's ad name</text>
+<text x="1219" y="218" text-anchor="end" class="rf">Part 3, s.6; Part 6 (S18)</text></g>
+<g class="bx"><rect x="1245" y="150" width="175" height="74" rx="8"/>
+<circle cx="1259" cy="164" r="10" class="num"/><text x="1259" y="168" text-anchor="middle" class="nt">32</text>
+<text x="1275" y="169" class="tt">Ad accounts</text>
+<text x="1253" y="185" class="dt">paid figures and boost spend,</text>
+<text x="1253" y="198" class="dt">typed by digital operations</text>
+<text x="1414" y="218" text-anchor="end" class="rf">Part 6, s.5, 6, 9</text></g>
+<g class="bx op"><rect x="20" y="290" width="130" height="170" rx="8"/>
+<circle cx="34" cy="304" r="10" class="num"/><text x="34" y="308" text-anchor="middle" class="nt">9</text>
+<text x="50" y="309" class="tt">Discovery</text>
+<text x="50" y="324" class="tt">tool</text>
+<text x="28" y="340" class="dt">its export becomes</text>
+<text x="28" y="353" class="dt">the grid; no export</text>
+<text x="28" y="366" class="dt">on file yet (P2)</text>
+<text x="144" y="454" text-anchor="end" class="rf">Part 4, s.6.1</text></g>
+<g class="bx"><rect x="180" y="290" width="280" height="170" rx="8"/>
+<circle cx="194" cy="304" r="10" class="num"/><text x="194" y="308" text-anchor="middle" class="nt">10</text>
+<text x="210" y="309" class="tt">Campaign management</text>
+<text x="188" y="325" class="dt">set-up with codes entered from the code</text>
+<text x="188" y="338" class="dt">site; grid with client cost, planned views</text>
+<text x="188" y="351" class="dt">and engagements, planned cost worked out;</text>
+<text x="188" y="364" class="dt">price check, back-ups; pipeline of 10 steps;</text>
+<text x="188" y="377" class="dt">rate check of the client cost; 9 vetting</text>
+<text x="188" y="390" class="dt">lines; ways out; flags; timeline, team</text>
+<text x="188" y="403" class="dt">summary; issue log; direct activation</text>
+<text x="454" y="454" text-anchor="end" class="rf">Part 4, s.3 to 15</text></g>
+<g class="bx"><rect x="530" y="290" width="220" height="170" rx="8"/>
+<circle cx="544" cy="304" r="10" class="num"/><text x="544" y="308" text-anchor="middle" class="nt">11</text>
+<text x="560" y="309" class="tt">Content management</text>
+<text x="538" y="325" class="dt">queue, board, piece page; content</text>
+<text x="538" y="338" class="dt">code for each piece; storyline,</text>
+<text x="538" y="351" class="dt">draft, final; 7 compliance lines;</text>
+<text x="538" y="364" class="dt">Senior check; Nano sample; spot-</text>
+<text x="538" y="377" class="dt">check; four read days set when</text>
+<text x="538" y="390" class="dt">posted; export with the links</text>
+<text x="538" y="403" class="dt">for boosting</text>
+<text x="744" y="454" text-anchor="end" class="rf">Part 5, s.3 to 13</text></g>
+<g class="bx op"><rect x="810" y="290" width="140" height="170" rx="8"/>
+<circle cx="824" cy="304" r="10" class="num"/><text x="824" y="308" text-anchor="middle" class="nt">12</text>
+<text x="840" y="309" class="tt">Client screens</text>
+<text x="818" y="325" class="dt">content review:</text>
+<text x="818" y="338" class="dt">approve, or ask</text>
+<text x="818" y="351" class="dt">for revision; the</text>
+<text x="818" y="364" class="dt">checked weekly and</text>
+<text x="818" y="377" class="dt">campaign reports</text>
+<text x="818" y="390" class="dt">of its own brands;</text>
+<text x="818" y="403" class="dt">sign-in open (Q1)</text>
+<text x="944" y="454" text-anchor="end" class="rf">Part 5, s.7.4; Part 6, s.9</text></g>
+<g class="bx op"><rect x="980" y="290" width="200" height="170" rx="8"/>
+<circle cx="994" cy="304" r="10" class="num"/><text x="994" y="308" text-anchor="middle" class="nt">13</text>
+<text x="1010" y="309" class="tt">Reporting:</text>
+<text x="1010" y="324" class="tt">the organic view</text>
+<text x="988" y="340" class="dt">reads on days 3, 7, 10, 14;</text>
+<text x="988" y="353" class="dt">organic = total minus paid;</text>
+<text x="988" y="366" class="dt">CPV and cost per engagement:</text>
+<text x="988" y="379" class="dt">organic, paid, blended, on the</text>
+<text x="988" y="392" class="dt">client cost; no CPM; boost set-up</text>
+<text x="988" y="405" class="dt">list; weekly and campaign reports,</text>
+<text x="988" y="418" class="dt">kept as checked; YouTube not read;</text>
+<text x="988" y="431" class="dt">open: S1, S12, S15</text>
+<text x="1174" y="454" text-anchor="end" class="rf">Part 6, s.3 to 13</text></g>
+<g class="bx op"><rect x="1210" y="290" width="110" height="80" rx="8"/>
+<circle cx="1224" cy="304" r="10" class="num"/><text x="1224" y="308" text-anchor="middle" class="nt">15</text>
+<text x="1240" y="309" class="tt">Fetch: Apify</text>
+<text x="1218" y="325" class="dt">data team, daily;</text>
+<text x="1218" y="338" class="dt">IG, X, Threads</text>
+<text x="1218" y="351" class="dt">and cost (S1)</text>
+<text x="1314" y="364" text-anchor="end" class="rf">Part 6, s.4</text></g>
+<g class="bx"><rect x="1210" y="380" width="110" height="80" rx="8"/>
+<circle cx="1224" cy="394" r="10" class="num"/><text x="1224" y="398" text-anchor="middle" class="nt">16</text>
+<text x="1240" y="399" class="tt">Exact figures</text>
+<text x="1218" y="415" class="dt">creator's</text>
+<text x="1218" y="428" class="dt">screenshot; TikTok</text>
+<text x="1218" y="441" class="dt">One optional</text>
+<text x="1314" y="454" text-anchor="end" class="rf">Part 6, s.5</text></g>
+<g class="bx jan"><rect x="1340" y="290" width="80" height="170" rx="8"/>
+<circle cx="1354" cy="304" r="10" class="num"/><text x="1354" y="308" text-anchor="middle" class="nt">14</text>
+<text x="1370" y="309" class="tt">Finance</text>
+<text x="1348" y="325" class="dt">and</text>
+<text x="1348" y="338" class="dt">billing:</text>
+<text x="1348" y="351" class="dt">January</text>
+<text x="1348" y="364" class="dt">2027, not</text>
+<text x="1348" y="377" class="dt">specified</text>
+<text x="1348" y="390" class="dt">yet</text>
+<text x="1414" y="454" text-anchor="end" class="rf">Part 2</text></g>
+<g class="bx"><rect x="20" y="530" width="470" height="64" rx="8"/>
+<circle cx="34" cy="544" r="10" class="num"/><text x="34" y="548" text-anchor="middle" class="nt">17</text>
+<text x="50" y="549" class="tt">Grid approval</text>
+<text x="28" y="565" class="dt">Planner builds; KOL operations vets; client lead; planning lead; client</text>
+<text x="28" y="578" class="dt">(recorded with proof); then contracts unlock</text>
+<text x="484" y="588" text-anchor="end" class="rf">Part 4, s.6.3</text></g>
+<g class="bx"><rect x="20" y="604" width="470" height="64" rx="8"/>
+<circle cx="34" cy="618" r="10" class="num"/><text x="34" y="622" text-anchor="middle" class="nt">18</text>
+<text x="50" y="623" class="tt">Brief approval</text>
+<text x="28" y="639" class="dt">client lead; planning lead; client (recorded with proof); then &quot;Share</text>
+<text x="28" y="652" class="dt">brief&quot; unlocks</text>
+<text x="484" y="662" text-anchor="end" class="rf">Part 4, s.6.4</text></g>
+<g class="bx"><rect x="520" y="530" width="430" height="64" rx="8"/>
+<circle cx="534" cy="544" r="10" class="num"/><text x="534" y="548" text-anchor="middle" class="nt">19</text>
+<text x="550" y="549" class="tt">Content approval, at each stage</text>
+<text x="528" y="565" class="dt">team checks 7 lines; Senior check; client approves or revises; Nano</text>
+<text x="528" y="578" class="dt">final: the lead approves</text>
+<text x="944" y="588" text-anchor="end" class="rf">Part 5, s.6 and 8</text></g>
+<g class="bx"><rect x="520" y="604" width="430" height="64" rx="8"/>
+<circle cx="534" cy="618" r="10" class="num"/><text x="534" y="622" text-anchor="middle" class="nt">20</text>
+<text x="550" y="623" class="tt">Exceptions go to the KOL Operations Lead</text>
+<text x="528" y="639" class="dt">failed line (client proof for 3 lines); vetting override; drop after</text>
+<text x="528" y="652" class="dt">contract; under-performing creator</text>
+<text x="944" y="662" text-anchor="end" class="rf">Part 4, s.8.3, 9, 10; Part 5, s.4</text></g>
+<g class="bx"><rect x="980" y="530" width="440" height="138" rx="8"/>
+<circle cx="994" cy="544" r="10" class="num"/><text x="994" y="548" text-anchor="middle" class="nt">21</text>
+<text x="1010" y="549" class="tt">Each module goes live on the admin&#x27;s approval</text>
+<text x="988" y="565" class="dt">only when all its done-tests pass on the hosted test address, not on</text>
+<text x="988" y="578" class="dt">a laptop</text>
+<text x="1414" y="662" text-anchor="end" class="rf">Part 2, how to report progress</text></g>
+<g class="bx op"><rect x="20" y="730" width="300" height="90" rx="8"/>
+<circle cx="34" cy="744" r="10" class="num"/><text x="34" y="748" text-anchor="middle" class="nt">22</text>
+<text x="50" y="749" class="tt">Sign-in and roles</text>
+<text x="28" y="765" class="dt">13 roles, digital operations added, enforced</text>
+<text x="28" y="778" class="dt">in the database; a client can never read a</text>
+<text x="28" y="791" class="dt">rate, contact or note; who adds reviewers (Q2)</text>
+<text x="314" y="814" text-anchor="end" class="rf">Part 3, s.3</text></g>
+<g class="bx"><rect x="340" y="730" width="250" height="90" rx="8"/>
+<circle cx="354" cy="744" r="10" class="num"/><text x="354" y="748" text-anchor="middle" class="nt">23</text>
+<text x="370" y="749" class="tt">Home and two languages</text>
+<text x="348" y="765" class="dt">&quot;Needs you today&quot;; English and Bahasa</text>
+<text x="348" y="778" class="dt">Indonesia switch on every screen</text>
+<text x="584" y="814" text-anchor="end" class="rf">Part 3, s.10</text></g>
+<g class="bx op"><rect x="610" y="730" width="280" height="90" rx="8"/>
+<circle cx="624" cy="744" r="10" class="num"/><text x="624" y="748" text-anchor="middle" class="nt">24</text>
+<text x="640" y="749" class="tt">Settings screen</text>
+<text x="618" y="765" class="dt">day counts per client, read days, weekly</text>
+<text x="618" y="778" class="dt">report day; client bands and benchmark</text>
+<text x="618" y="791" class="dt">prices; holidays; lists; figures to come (P3)</text>
+<text x="884" y="814" text-anchor="end" class="rf">Part 3, s.4.6, 4.7, 5; Part 6, s.13</text></g>
+<g class="bx"><rect x="910" y="730" width="250" height="90" rx="8"/>
+<circle cx="924" cy="744" r="10" class="num"/><text x="924" y="748" text-anchor="middle" class="nt">25</text>
+<text x="940" y="749" class="tt">Formulas in the database</text>
+<text x="918" y="765" class="dt">one view per measure, none in screen</text>
+<text x="918" y="778" class="dt">code; every cost on the client cost,</text>
+<text x="918" y="791" class="dt">organic, paid and blended</text>
+<text x="1154" y="814" text-anchor="end" class="rf">Part 3, s.7; Part 6, s.12</text></g>
+<g class="bx"><rect x="1180" y="730" width="240" height="90" rx="8"/>
+<circle cx="1194" cy="744" r="10" class="num"/><text x="1194" y="748" text-anchor="middle" class="nt">26</text>
+<text x="1210" y="749" class="tt">Codes from the code site</text>
+<text x="1188" y="765" class="dt">KOL plan, media plan and content</text>
+<text x="1188" y="778" class="dt">codes entered, never made here;</text>
+<text x="1188" y="791" class="dt">key kept</text>
+<text x="1414" y="814" text-anchor="end" class="rf">Part 3, s.6</text></g>
+<g class="bx nc"><rect x="20" y="880" width="360" height="90" rx="8"/>
+<circle cx="34" cy="894" r="10" class="num"/><text x="34" y="898" text-anchor="middle" class="nt">27</text>
+<text x="50" y="899" class="tt">Working database (Postgres)</text>
+<text x="28" y="915" class="dt">host not chosen (O1); data outside Indonesia (O6)</text>
+<text x="374" y="964" text-anchor="end" class="rf">Part 3, s.4 and 9</text></g>
+<g class="bx op"><rect x="400" y="880" width="300" height="90" rx="8"/>
+<circle cx="414" cy="894" r="10" class="num"/><text x="414" y="898" text-anchor="middle" class="nt">28</text>
+<text x="430" y="899" class="tt">Test version and backups</text>
+<text x="408" y="915" class="dt">own test address and database; daily backup</text>
+<text x="408" y="928" class="dt">kept 7 days; a restore tried</text>
+<text x="694" y="964" text-anchor="end" class="rf">Part 3, s.9</text></g>
+<g class="bx"><rect x="720" y="880" width="330" height="90" rx="8"/>
+<circle cx="734" cy="894" r="10" class="num"/><text x="734" y="898" text-anchor="middle" class="nt">29</text>
+<text x="750" y="899" class="tt">Company shared drive</text>
+<text x="728" y="915" class="dt">grids, briefs, versions, proofs, contracts; the</text>
+<text x="728" y="928" class="dt">system stores the link</text>
+<text x="1044" y="964" text-anchor="end" class="rf">Part 2, decided 4</text></g>
+<g class="bx op"><rect x="1070" y="880" width="350" height="90" rx="8"/>
+<circle cx="1084" cy="894" r="10" class="num"/><text x="1084" y="898" text-anchor="middle" class="nt">30</text>
+<text x="1100" y="899" class="tt">Company store, nightly copy</text>
+<text x="1078" y="915" class="dt">4 tables; no contacts, emails or proof links; rates</text>
+<text x="1078" y="928" class="dt">wait (O5)</text>
+<text x="1414" y="964" text-anchor="end" class="rf">Part 3, s.8</text></g>
+<line x1="170" y1="110" x2="170" y2="150" class="ln" marker-end="url(#ar)"/>
+<text x="176" y="134" class="al">signs in</text>
+<line x1="895" y1="110" x2="895" y2="150" class="ln" marker-end="url(#ar)"/>
+<text x="901" y="134" class="al">signs in</text>
+<line x1="445" y1="110" x2="445" y2="150" class="ln" marker-end="url(#ar)"/>
+<text x="451" y="134" class="al">chats</text>
+<line x1="645" y1="110" x2="645" y2="150" class="ln" marker-end="url(#ar)"/>
+<text x="651" y="134" class="al">emails, DMs</text>
+<line x1="250" y1="224" x2="250" y2="290" class="ln" marker-end="url(#ar)"/>
+<text x="256" y="252" class="al">opens the website</text>
+<line x1="445" y1="224" x2="400" y2="290" class="ln" marker-end="url(#ar)"/>
+<text x="430" y="252" class="al">opens the chat; user confirms</text>
+<line x1="645" y1="224" x2="640" y2="290" class="ln" marker-end="url(#ar)"/>
+<line x1="880" y1="224" x2="880" y2="290" class="ln" marker-end="url(#ar)"/>
+<text x="886" y="252" class="al">one screen only</text>
+<line x1="150" y1="375" x2="180" y2="375" class="ln" marker-end="url(#ar)"/>
+<line x1="460" y1="350" x2="530" y2="350" class="ln" marker-end="url(#ar)"/>
+<text x="466" y="343" class="al">pieces made</text>
+<line x1="530" y1="410" x2="460" y2="410" class="ln" marker-end="url(#ar)"/>
+<text x="466" y="403" class="al">steps 8 to 10</text>
+<line x1="750" y1="350" x2="810" y2="350" class="ln" marker-end="url(#ar)"/>
+<text x="762" y="343" class="al">send</text>
+<line x1="810" y1="410" x2="750" y2="410" class="ln" marker-end="url(#ar)"/>
+<text x="758" y="403" class="al">answer</text>
+<line x1="1210" y1="330" x2="1180" y2="330" class="ln" marker-end="url(#ar)"/>
+<line x1="1210" y1="420" x2="1180" y2="420" class="ln" marker-end="url(#ar)"/>
+<line x1="640" y1="820" x2="640" y2="880" class="ln" marker-end="url(#ar)"/>
+<text x="646" y="856" class="al">saves</text>
+<line x1="1295" y1="820" x2="1245" y2="880" class="ln" marker-end="url(#ar)"/>
+<text x="1275" y="856" class="al">nightly</text>
+<path d="M690,460 L690,472 L1030,472 L1030,462" class="ln" fill="none" marker-end="url(#ar)"/><text x="800" y="468" class="al">posted link</text>
+<path d="M1100,460 L1100,494 L320,494 L320,462" class="ln" fill="none" marker-end="url(#ar)"/><text x="560" y="507" class="al">performance flag: "Under-performing"</text>
+<path d="M1100,224 L1100,272 L455,272 L455,288" class="ln" fill="none" marker-end="url(#ar)"/><text x="960" y="268" class="al">codes entered</text>
+<path d="M1330,224 L1330,262 L1120,262 L1120,288" class="ln" fill="none" marker-end="url(#ar)"/><text x="1336" y="250" class="al">typed</text>
+<path d="M640,730 L640,700 L1420,700" class="ln dash" fill="none"/><text x="660" y="694" class="al">every screen reads settings and formulas; every save checks the role</text>
+<text x="20" y="992" class="al">Lines from content management to the shared drive (files) and to email ("Send to client") are left out to keep the page readable; see boxes 8 and 29.</text>
+</svg></div></div>
+<h2>Box by box</h2><div class="scroll"><table><thead><tr><th>#</th><th>Box</th><th>Part and section</th><th>State</th><th>Matches what is built</th><th>Differs, and how</th><th>Not built yet</th></tr></thead><tbody><tr><td class="c">1</td><td><b>Staff</b><br><span class="sm">website, company Google account</span></td><td>Part 3, s.3</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">3</td><td><b>Creators</b><br><span class="sm">never sign in; stay on WhatsApp, email, DMs</span></td><td>Part 2, decided 1 and 2</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">2</td><td><b>Client reviewer</b><br><span class="sm">content review, and the checked reports of its own brands</span></td><td>Part 3, s.3; Part 5, s.7.4; Part 6, s.9</td><td>Decided, with an open point; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">4</td><td><b>Data team</b><br><span class="sm">role builder; runs the Apify reads</span></td><td>Part 3, s.3; Part 6, s.4</td><td>Decided; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">5</td><td><b>Company Google sign-in</b><br><span class="sm">listed and active staff only</span></td><td>Part 3, s.3</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">7</td><td><b>Shared WhatsApp inbox</b><br><span class="sm">not chosen: price two (P1)</span></td><td>Part 4, s.7.1</td><td>Not chosen yet</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">8</td><td><b>Email and DMs</b><br><span class="sm">in the normal apps</span></td><td>Part 4, s.7.1; Part 5, s.8</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">6</td><td><b>Client reviewer sign-in</b><br><span class="sm">not chosen: you propose, admin rules (Q1)</span></td><td>Part 3, s.3; Part 5, Q1</td><td>Not chosen yet</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">9</td><td><b>Discovery tool</b><br><span class="sm">its export becomes the grid; no export on file yet (P2)</span></td><td>Part 4, s.6.1</td><td>Decided, with an open point named in the box</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">10</td><td><b>Campaign management</b><br><span class="sm">set-up with codes entered from the code site; grid with client cost, planned views and engagements, planned cost worked out; price check, back-ups; pipeline of 10 steps; rate check of the client cost; 9 vetting lines; ways out; flags; timeline, team summary; issue log; direct activation</span></td><td>Part 4, s.3 to 15</td><td>Decided; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">11</td><td><b>Content management</b><br><span class="sm">queue, board, piece page; content code for each piece; storyline, draft, final; 7 compliance lines; Senior check; Nano sample; spot-check; four read days set when posted; export with the links for boosting</span></td><td>Part 5, s.3 to 13</td><td>Decided; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">12</td><td><b>Client screens</b><br><span class="sm">content review: approve, or ask for revision; the checked weekly and campaign reports of its own brands; sign-in open (Q1)</span></td><td>Part 5, s.7.4; Part 6, s.9</td><td>Decided, with an open point; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">13</td><td><b>Reporting: the organic view</b><br><span class="sm">reads on days 3, 7, 10, 14; organic = total minus paid; CPV and cost per engagement: organic, paid, blended, on the client cost; no CPM; boost set-up list; weekly and campaign reports, kept as checked; YouTube not read; open: S1, S12, S15</span></td><td>Part 6, s.3 to 13</td><td>Decided, with open points; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">15</td><td><b>Fetch service: Apify</b><br><span class="sm">run by the data team, daily at 06:00; Instagram, X, Threads test and cost open (S1)</span></td><td>Part 6, s.4</td><td>Chosen, with an open point; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">16</td><td><b>Exact figures</b><br><span class="sm">the creator's screenshot, one per creative; TikTok One export optional</span></td><td>Part 6, s.5</td><td>Decided; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">14</td><td><b>Finance</b><br><span class="sm">and billing: January 2027, not specified yet</span></td><td>Part 2</td><td>January 2027, not specified</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">17</td><td><b>Grid approval</b><br><span class="sm">Planner builds; KOL operations vets; client lead; planning lead; client (recorded with proof); then contracts unlock</span></td><td>Part 4, s.6.3</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">18</td><td><b>Brief approval</b><br><span class="sm">client lead; planning lead; client (recorded with proof); then &quot;Share brief&quot; unlocks</span></td><td>Part 4, s.6.4</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">19</td><td><b>Content approval, at each stage</b><br><span class="sm">team checks 7 lines; Senior check; client approves or revises; Nano final: the lead approves</span></td><td>Part 5, s.6 and 8</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">20</td><td><b>Exceptions go to the KOL Operations Lead</b><br><span class="sm">failed line (client proof for 3 lines); vetting override; drop after contract; under-performing creator</span></td><td>Part 4, s.8.3, 9, 10; Part 5, s.4</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">21</td><td><b>Each module goes live on the admin&#x27;s approval</b><br><span class="sm">only when all its done-tests pass on the hosted test address, not on a laptop</span></td><td>Part 2, how to report progress</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">22</td><td><b>Sign-in and roles</b><br><span class="sm">13 roles, digital operations added, enforced in the database; a client can never read a rate, contact or note; who adds reviewers (Q2)</span></td><td>Part 3, s.3</td><td>Decided, with an open point; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">23</td><td><b>Home and two languages</b><br><span class="sm">&quot;Needs you today&quot;; English and Bahasa Indonesia switch on every screen</span></td><td>Part 3, s.10</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">24</td><td><b>Settings screen</b><br><span class="sm">day counts per client, with fetch and creator read days and the weekly report day; client bands and benchmark prices; holidays; lists; &quot;Other&quot; entries; figures to come (P3)</span></td><td>Part 3, s.4.6, 4.7, 5; Part 6, s.13</td><td>Decided, with an open point; changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">25</td><td><b>Formulas in the database</b><br><span class="sm">one view per measure, none in screen code; every cost on the client cost, in three versions: organic, paid, blended; planned cost worked out</span></td><td>Part 3, s.7; Part 6, s.12</td><td>Decided (O3 answered); changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">26</td><td><b>Codes from the code site</b><br><span class="sm">KOL plan code, media plan code and content codes entered, never made here; key kept</span></td><td>Part 3, s.6</td><td>Decided (O2 answered); changed in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">27</td><td><b>Working database (Postgres)</b><br><span class="sm">host not chosen (O1); data outside Indonesia (O6)</span></td><td>Part 3, s.4 and 9</td><td>Not chosen yet</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">28</td><td><b>Test version and backups</b><br><span class="sm">own test address and database; daily backup kept 7 days; a restore tried</span></td><td>Part 3, s.9</td><td>Decided, with an open point named in the box</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">29</td><td><b>Company shared drive</b><br><span class="sm">grids, briefs, versions, proofs, contracts; the system stores the link</span></td><td>Part 2, decided 4</td><td>Decided</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">30</td><td><b>Company store, nightly copy</b><br><span class="sm">4 tables; no contacts, emails or proof links; rates wait (O5)</span></td><td>Part 3, s.8</td><td>Decided, with an open point named in the box</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">31</td><td><b>Code site</b><br><span class="sm">issues every code (KOL plan, media plan, content) and the boosted post's ad name</span></td><td>Part 3, s.6; Part 6, s.11 (S18)</td><td>Decided; new in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr><tr><td class="c">32</td><td><b>Ad accounts</b><br><span class="sm">paid views, paid engagements and boost spend, typed by digital operations</span></td><td>Part 6, s.5, 6 and 9</td><td>Decided; new in v0.3</td><td class="c">&#9711;</td><td class="c">&#9711;</td><td class="c">&#9711;</td></tr></tbody></table></div>
+<p class="sm">Open points by number: O1, O4, O5, O6 in part 3, s.13 (O2, O3, O7, O8, O9 answered); P1 to P3 in part 4, s.19; Q1, Q2 in part 5, s.17; S1 (in part), S12 and S15 in part 6, s.11 (the rest answered).</p>
+</div></body></html>

@@ -1,0 +1,822 @@
+[
+ {
+  "pos": 1,
+  "name": "S How this board works",
+  "label": "Set-up",
+  "desc": "What: The rules of this board: columns, labels, what a card holds, when a card may enter In test and Done. Read first.\n\nColumns: Backlog; This sprint; In Progress; Blocked (= waiting: always a comment saying on whom and for what); Ready for Review (= in test: the builder says it is ready on the hosted test address); Done (only when every done-test on the card is ticked and a comment gives, for each, pass, the date and who ran it). Builders may add cards: each names a part and a section of the package, or says \"not in the specification\". Days on a card come from the data team only; a card without them says \"days: not given\". No rate, price, budget, creator name or contact, client figure, password or key goes on this board: a card points to the section that holds the figure. Labels: Foundations; Campaign management; Content management; Reporting; Decision for the admin; Owed by the data team; Set-up.\n\nSpecification: Part 2, how to report progress\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 2,
+  "name": "F Read part 3 against what is built",
+  "label": "Foundations",
+  "desc": "What: For every section of part 3, reply: already there; there but different, and how; not there. Your own names stay where the meaning is the same; send the mapping of your six roles to the twelve.\n\nSpecification: Part 3, all sections (s.2 lists the known differences)\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 3,
+  "name": "M Read part 4 against what is built",
+  "label": "Campaign management",
+  "desc": "What: The same reply, section by section, for part 4.\n\nSpecification: Part 4, all sections\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 4,
+  "name": "C Read part 5 against what is built",
+  "label": "Content management",
+  "desc": "What: The same reply, section by section, for part 5.\n\nSpecification: Part 5, all sections\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 5,
+  "name": "R Read part 6 against what is built",
+  "label": "Reporting",
+  "desc": "What: The same reply, section by section, for part 6.\n\nSpecification: Part 6, all sections\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 6,
+  "name": "O Four design documents, data model first",
+  "label": "Owed by the data team",
+  "desc": "What: Send the requirements, the data model, the business notes and the design document.\n\nSpecification: Part 2, what is needed from you first, 1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 7,
+  "name": "O One set of days per module",
+  "label": "Owed by the data team",
+  "desc": "What: One set of days of work per module against version 0.2, including the additions, and what is finished by 23 December. The two sets given so far do not agree.\n\nSpecification: Part 2, what is needed from you first, 2\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: O Four design documents, data model first; the four reading cards\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 8,
+  "name": "O Monthly cost of hosting the live system",
+  "label": "Owed by the data team",
+  "desc": "What: The monthly cost of the live set-up, for the admin's decision. Nothing is created or paid for before his yes.\n\nSpecification: Part 2, needed first, 3; Part 3, s.9\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 9,
+  "name": "O Two shared WhatsApp inbox products priced",
+  "label": "Owed by the data team",
+  "desc": "What: Two products on WhatsApp's official business interface, priced for the team's size, with the monthly cost.\n\nSpecification: Part 2, needed first, 4; Part 4, s.7.1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 10,
+  "name": "O Comparison of services fetching post figures",
+  "label": "Owed by the data team",
+  "desc": "What: Price model, cost a month at 1,600 posts, platforms covered, exact figures on the 20 test posts.\n\nSpecification: Part 2, needed first, 5; Part 6, s.4\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 11,
+  "name": "O Client reviewer sign-in: your proposal",
+  "label": "Owed by the data team",
+  "desc": "What: How a client reviewer signs in, and how they open a version without access to the shared drive.\n\nSpecification: Part 2, needed first, 6; Part 3, s.3; Part 5, s.7.4\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 12,
+  "name": "O TikTok rounding at three sizes",
+  "label": "Owed by the data team",
+  "desc": "What: What rounding the service really returns for TikTok views, likes, comments and shares at 20,000, 200,000 and 2 million views.\n\nSpecification: Part 6, s.5\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 13,
+  "name": "D Where the working database is hosted",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.9, open point O1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Needs O Monthly cost of hosting the live system",
+  "checklist": []
+ },
+ {
+  "pos": 14,
+  "name": "D Campaign code format",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.6, open point O2\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: To be one format across the company's planning work; until then the present pattern plus a running number",
+  "checklist": []
+ },
+ {
+  "pos": 15,
+  "name": "D Which cost per view a report leads with",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.7, O3; Part 6, S2\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Also: final rate or price charged to the client",
+  "checklist": []
+ },
+ {
+  "pos": 16,
+  "name": "D Where the paid and organic split comes from",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.4.3, open point O4\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Until ruled, the three averages are typed with their source",
+  "checklist": []
+ },
+ {
+  "pos": 17,
+  "name": "D Rates and costs in the company store",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.8, open point O5\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Copied or not, and who may read them",
+  "checklist": []
+ },
+ {
+  "pos": 18,
+  "name": "D Creator data hosted outside Indonesia",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, open point O6\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Touches the hosting decision",
+  "checklist": []
+ },
+ {
+  "pos": 19,
+  "name": "D Shared WhatsApp inbox product and cost",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 4, s.7.1, open point P1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Needs O Two shared WhatsApp inbox products priced",
+  "checklist": []
+ },
+ {
+  "pos": 20,
+  "name": "D Grid headings from the discovery tool export",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 4, s.6.1, open point P2\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Needs an export on file",
+  "checklist": []
+ },
+ {
+  "pos": 21,
+  "name": "D House benchmark figures per tier and platform",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 4, open point P3\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Until typed, the rate check reads \"no benchmark\"",
+  "checklist": []
+ },
+ {
+  "pos": 22,
+  "name": "D How a client reviewer signs in",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 5, open point Q1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Needs O Client reviewer sign-in: your proposal",
+  "checklist": []
+ },
+ {
+  "pos": 23,
+  "name": "D Who adds and removes client reviewers",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 5, open point Q2\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Until ruled: the admin",
+  "checklist": []
+ },
+ {
+  "pos": 24,
+  "name": "D Fetch service and its monthly cost",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 6, s.4, open point S1\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Needs O Comparison of services fetching post figures",
+  "checklist": []
+ },
+ {
+  "pos": 25,
+  "name": "D Client results in a later version",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 6, open point S3\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Version one: none",
+  "checklist": []
+ },
+ {
+  "pos": 26,
+  "name": "D Confirm assumptions A1 to A4",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.12\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Finance, the KOL Operations Lead and the admin confirm",
+  "checklist": []
+ },
+ {
+  "pos": 27,
+  "name": "D Confirm assumptions B1 to B6",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 4, s.18\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: The admin, the KOL Operations Lead, the strategy lead and the data team confirm",
+  "checklist": []
+ },
+ {
+  "pos": 28,
+  "name": "D Confirm assumptions D1 to D5",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 5, s.16\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: The KOL Operations Lead and the admin confirm",
+  "checklist": []
+ },
+ {
+  "pos": 29,
+  "name": "D Rule for recommending posts to boost",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 6, s.6\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: To be settled with the client after 9 December; nothing is built for it",
+  "checklist": []
+ },
+ {
+  "pos": 30,
+  "name": "D A client's own setting values",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 3, s.4.6\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Posts in the last-posts block and saves counted for one client, to be confirmed after 9 December",
+  "checklist": []
+ },
+ {
+  "pos": 31,
+  "name": "D Admin writing code in the repository",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: Part 2, decided 11\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Whether the admin works on feature branches in December",
+  "checklist": []
+ },
+ {
+  "pos": 32,
+  "name": "D Share of voice in this system",
+  "label": "Decision for the admin",
+  "desc": "What: The admin rules this. Nothing that depends on it is built before the ruling.\n\nSpecification: not in the specification\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: see Open\n\nDays: not given\n\nOpen: Whether share of voice joins this system, and which items are weekly or monthly",
+  "checklist": []
+ },
+ {
+  "pos": 33,
+  "name": "S Hosted test address and live address",
+  "label": "Set-up",
+  "desc": "What: A live address and a separate test address, each with its own database. Done-tests pass on the hosted test address.\n\nSpecification: Part 3, s.9\n\nDone when: the reply or ruling is written on this card, with the date\n\nDepends on: D Where the working database is hosted\n\nDays: not given\n\nOpen: none",
+  "checklist": []
+ },
+ {
+  "pos": 34,
+  "name": "F Sign-in with company Google accounts",
+  "label": "Foundations",
+  "desc": "What: A listed, active member of staff signs in with a company Google account and lands on Home; anyone else sees only the no-access line.\n\nSpecification: Part 3, s.3\n\nDone when: F1, F2, F3 pass on the hosted test address, each with the date and who ran it\n\nDepends on: S Hosted test address and live address\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F1 Open the site signed in with a company Google...",
+   "F2 Open the site with a company account not in...",
+   "F3 Deactivate a user while they are signed in"
+  ]
+ },
+ {
+  "pos": 35,
+  "name": "F Roles enforced in the database",
+  "label": "Foundations",
+  "desc": "What: The twelve roles hold in the database itself: a column can be withheld from a role, executives change only their campaigns, nothing is deleted.\n\nSpecification: Part 3, s.3, 4\n\nDone when: F4, F5, F9 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Sign-in with company Google accounts\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F4 Switch on a rule that withholds final_rate_idr from kol_planner,...",
+   "F5 As kol_executive not listed on a campaign, try to...",
+   "F9 Try to delete a campaign, an activation and a..."
+  ]
+ },
+ {
+  "pos": 36,
+  "name": "F Client reviewer sign-in and blocks",
+  "label": "Foundations",
+  "desc": "What: A listed client reviewer reaches the client review screen and nothing else, and the database returns no rate, contact, note or other brand to them.\n\nSpecification: Part 3, s.3\n\nDone when: F13, F14 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Roles enforced in the database; D How a client reviewer signs in\n\nDays: not given\n\nOpen: Q1",
+  "checklist": [
+   "F13 As client listed for one brand, ask the database...",
+   "F14 Sign in as a client with an address outside..."
+  ]
+ },
+ {
+  "pos": 37,
+  "name": "F Tiers by followers and clean handles",
+  "label": "Foundations",
+  "desc": "What: Tiers are worked out from followers at every boundary; handles are stored without \"@\", lower case, unique per platform.\n\nSpecification: Part 3, s.4.2, 4.3\n\nDone when: F6, F7 pass on the hosted test address, each with the date and who ran it\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F6 Save creator accounts with 999; 1,000; 9,999; 10,000; 999,999;...",
+   "F7 Save the handle \"@Sample_Creator_02\" on Instagram, then \"sample_creator_02\" on..."
+  ]
+ },
+ {
+  "pos": 38,
+  "name": "F Campaign code stored once",
+  "label": "Foundations",
+  "desc": "What: The code is made by one function on the day the campaign is created and never rebuilt; the name follows edits.\n\nSpecification: Part 3, s.6\n\nDone when: F8 pass on the hosted test address, each with the date and who ran it\n\nDepends on: nothing\n\nDays: not given\n\nOpen: D Campaign code format (interim pattern until ruled)",
+  "checklist": [
+   "F8 Create two campaigns with the same category, brand, platforms..."
+  ]
+ },
+ {
+  "pos": 39,
+  "name": "F Nightly copy to the company store",
+  "label": "Foundations",
+  "desc": "What: Four tables copied every night to the store's standard, with no contacts, emails or proof links; a failed copy keeps yesterday's tables.\n\nSpecification: Part 3, s.8\n\nDone when: F10, F11 pass on the hosted test address, each with the date and who ran it\n\nDepends on: S Hosted test address and live address\n\nDays: not given\n\nOpen: D Rates and costs in the company store",
+  "checklist": [
+   "F10 Run the nightly copy, then read the dataset in...",
+   "F11 Break the copy on purpose and run it"
+  ]
+ },
+ {
+  "pos": 40,
+  "name": "F Backups, restore and no secrets",
+  "label": "Foundations",
+  "desc": "What: A daily backup kept 7 days and restored once into the test version; no key, token or password anywhere in the code or repository.\n\nSpecification: Part 3, s.9\n\nDone when: F12, F20 pass on the hosted test address, each with the date and who ran it\n\nDepends on: S Hosted test address and live address\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F12 Search the code and the repository for any key,...",
+   "F20 Restore yesterday's backup into the test version"
+  ]
+ },
+ {
+  "pos": 41,
+  "name": "F Two languages on every screen",
+  "label": "Foundations",
+  "desc": "What: A switch at the top changes every label to Bahasa Indonesia and back, remembered in the profile.\n\nSpecification: Part 3, s.10\n\nDone when: F15 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Sign-in with company Google accounts\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F15 Switch the language at the top of a screen..."
+  ]
+ },
+ {
+  "pos": 42,
+  "name": "F Settings per client and working days",
+  "label": "Foundations",
+  "desc": "What: Day counts are read from settings with a client's own value; working days skip weekends and holidays.\n\nSpecification: Part 3, s.4.1, 4.6\n\nDone when: F16, F17 pass on the hosted test address, each with the date and who ran it\n\nDepends on: nothing\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F16 Set the \"At risk\" window to 3 working days...",
+   "F17 Add a holiday on a Monday. Count 2 working..."
+  ]
+ },
+ {
+  "pos": 43,
+  "name": "F Settings screen: bands and benchmark prices",
+  "label": "Foundations",
+  "desc": "What: A client's bands and benchmark prices are typed and changed on the settings screen, with earlier values kept.\n\nSpecification: Part 3, s.4.1, 5\n\nDone when: F18 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Settings per client and working days\n\nDays: not given\n\nOpen: D House benchmark figures per tier and platform",
+  "checklist": [
+   "F18 Type a client's bands and two benchmark prices on..."
+  ]
+ },
+ {
+  "pos": 44,
+  "name": "F Formulas held in the database",
+  "label": "Foundations",
+  "desc": "What: Every measure comes from one database view; the \"saves counted\" setting changes the figures with no code change.\n\nSpecification: Part 3, s.7\n\nDone when: F19 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Settings per client and working days\n\nDays: not given\n\nOpen: D Which cost per view a report leads with",
+  "checklist": [
+   "F19 Change the \"saves counted\" setting to \"no\" for one..."
+  ]
+ },
+ {
+  "pos": 45,
+  "name": "F \"Other\" entries named by a lead",
+  "label": "Foundations",
+  "desc": "What: Choosing \"Other\" stores the text; a lead names it, and the new value joins the list.\n\nSpecification: Part 3, s.4.7\n\nDone when: F21 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Roles enforced in the database\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "F21 In a category list choose \"Other\" and type a..."
+  ]
+ },
+ {
+  "pos": 46,
+  "name": "M Create and edit a campaign",
+  "label": "Campaign management",
+  "desc": "What: A campaign is saved as a draft with its code and name; bad fields are refused; a moved start date shows both dates.\n\nSpecification: Part 4, s.4, 5\n\nDone when: M1, M2, M33 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Campaign code stored once\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M1 Planner creates a campaign: FMCG, Mayora, Kopiko, Instagram and...",
+   "M2 Try to save with the end date before the...",
+   "M33 Change the campaign's start date to a week later"
+  ]
+ },
+ {
+  "pos": 47,
+  "name": "M Brief intake checklist and large budgets",
+  "label": "Campaign management",
+  "desc": "What: The eleven-item checklist warns \"Brief incomplete\"; a large budget adds the KOL Operations Lead.\n\nSpecification: Part 4, s.5, 5.1\n\nDone when: M43, M44 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Create and edit a campaign\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M43 Create a campaign with a budget at the large-budget...",
+   "M44 Leave \"Client approvers\" unticked in the brief intake checklist"
+  ]
+ },
+ {
+  "pos": 48,
+  "name": "M Grid upload with preview",
+  "label": "Campaign management",
+  "desc": "What: A grid is previewed, confirmed and saved; duplicates are skipped, bad rows rejected, a second upload changes nothing.\n\nSpecification: Part 4, s.6.1\n\nDone when: M3, M4, M5, M6 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Create and edit a campaign; F Tiers by followers and clean handles\n\nDays: not given\n\nOpen: D Grid headings from the discovery tool export",
+  "checklist": [
+   "M3 Upload the sample grid",
+   "M4 Confirm the upload",
+   "M5 Upload the same file again and confirm",
+   "M6 Upload a file with the Role heading removed"
+  ]
+ },
+ {
+  "pos": 49,
+  "name": "M Brief pairs and their lock",
+  "label": "Campaign management",
+  "desc": "What: Short and full briefs per campaign and per tier; \"Share brief\" stays locked until the pair is approved; a new file withdraws the approvals.\n\nSpecification: Part 4, s.6.4\n\nDone when: M7, M39 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid upload with preview\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M7 Upload a short and a full brief for the...",
+   "M39 Replace the short brief file after it was approved"
+  ]
+ },
+ {
+  "pos": 50,
+  "name": "M Contact buttons and introduction message",
+  "label": "Campaign management",
+  "desc": "What: Each button opens the right chat or profile with the user's message filled or copied; step 1 is ticked on \"Yes\".\n\nSpecification: Part 4, s.7.1\n\nDone when: M8, M9, M10 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid upload with preview\n\nDays: not given\n\nOpen: D Shared WhatsApp inbox product and cost",
+  "checklist": [
+   "M8 Press WhatsApp for @sample_creator_02, answer Yes",
+   "M9 Look at the contact buttons for @sample_creator_05",
+   "M10 Press Instagram, TikTok, X and Threads for creators on..."
+  ]
+ },
+ {
+  "pos": 51,
+  "name": "M Ten steps and their locks",
+  "label": "Campaign management",
+  "desc": "What: Steps tick in order with their locks; a quoted rate ticks steps 2 and 3; unticking follows the rules.\n\nSpecification: Part 4, s.8.1\n\nDone when: M11, M12, M13, M28 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Contact buttons and introduction message\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M11 For a creator with only step 1 ticked, try...",
+   "M12 With the brief pair approved, tick step 2, then...",
+   "M13 For another creator at step 1, save a quoted...",
+   "M28 As Planner, try to untick step 2. As Executive,..."
+  ]
+ },
+ {
+  "pos": 52,
+  "name": "M Final rate, proof and vetting lines",
+  "label": "Campaign management",
+  "desc": "What: \"Log final rate\" needs a rate, a proof, a deliverable and the nine vetting lines; history proposes lines 8 and 9; the lead can override.\n\nSpecification: Part 4, s.8.2, 8.3\n\nDone when: M14, M15, M40, M41 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Ten steps and their locks\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M14 Press \"Log final rate\" with the proof missing; with...",
+   "M15 With all nine lines Pass or No record, enter...",
+   "M40 For a creator with no earlier activation, open the...",
+   "M41 As Lead, override a Fail on line 1 with..."
+  ]
+ },
+ {
+  "pos": 53,
+  "name": "M Rate check against benchmarks",
+  "label": "Campaign management",
+  "desc": "What: A final rate is marked inside, above, below or no benchmark; above and below need a reason.\n\nSpecification: Part 4, s.8.2\n\nDone when: M36 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Final rate, proof and vetting lines; F Settings screen: bands and benchmark prices\n\nDays: not given\n\nOpen: D House benchmark figures per tier and platform",
+  "checklist": [
+   "M36 Save a house benchmark cost per view for Macro..."
+  ]
+ },
+ {
+  "pos": 54,
+  "name": "M Grid approvals in order",
+  "label": "Campaign management",
+  "desc": "What: Vetting, client lead, planning lead, then the client's approval recorded with proof, each logged; changes after vetting are shown.\n\nSpecification: Part 4, s.6.3\n\nDone when: M17, M46 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid upload with preview; F Roles enforced in the database\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M17 Approvals of the grid. As Planner, try to record...",
+   "M46 Add a P1 creator after the grid was vetted"
+  ]
+ },
+ {
+  "pos": 55,
+  "name": "M Price check and back-up names",
+  "label": "Campaign management",
+  "desc": "What: \"Price pending\" after the set days; warnings when names fall short of the shares. Nothing is blocked.\n\nSpecification: Part 4, s.6.2\n\nDone when: M37, M38 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid upload with preview\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M37 Set \"creators needed\" to 2 for Micro and 2...",
+   "M38 Leave three P1 creators without a final rate; set..."
+  ]
+ },
+ {
+  "pos": 56,
+  "name": "M Contract step creates the pieces",
+  "label": "Campaign management",
+  "desc": "What: The contract step needs the approved grid and \"Full brief shared\", then creates one piece per unit.\n\nSpecification: Part 4, s.8.1\n\nDone when: M16, M18 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid approvals in order; M Final rate, proof and vetting lines\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M16 Try to tick step 6 before the client's final...",
+   "M18 As Executive, press \"Full brief shared\" and confirm, attach..."
+  ]
+ },
+ {
+  "pos": 57,
+  "name": "M Pieces sent, approved, posted (interim)",
+  "label": "Campaign management",
+  "desc": "What: Until content management is live: three boxes per piece tick steps 8 to 10; bad links are refused.\n\nSpecification: Part 4, s.8.4\n\nDone when: M19, M20, M21 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Contract step creates the pieces\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M19 Mark the Reel as sent to the client",
+   "M20 Mark all three sent, then approved, then posted with...",
+   "M21 Try to mark a piece posted with no link,..."
+  ]
+ },
+ {
+  "pos": 58,
+  "name": "M Flags in working days",
+  "label": "Campaign management",
+  "desc": "What: On track, Follow up due, Late and At risk are worked out in working days, holidays skipped.\n\nSpecification: Part 4, s.10\n\nDone when: M22, M23, M24 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Ten steps and their locks; F Settings per client and working days\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M22 For a creator with step 1 ticked on a...",
+   "M23 Log a follow-up; move the clock 2 working days;...",
+   "M24 Set a posting due date 2 working days ahead,..."
+  ]
+ },
+ {
+  "pos": 59,
+  "name": "M Ways out and replacements",
+  "label": "Campaign management",
+  "desc": "What: No reply, drop and replace, with back-ups first and outside names held for approval; nothing is deleted.\n\nSpecification: Part 4, s.9\n\nDone when: M25, M26, M27 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Ten steps and their locks\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M25 Set \"No reply\" on a creator at step 1;...",
+   "M26 Replace the \"No reply\" creator: first with the P2...",
+   "M27 As Executive, drop a creator at step 6 with..."
+  ]
+ },
+ {
+  "pos": 60,
+  "name": "M Who sees which campaign",
+  "label": "Campaign management",
+  "desc": "What: Clients see no campaign; leads see their brands; executives see only their campaigns.\n\nSpecification: Part 4, s.4, 15\n\nDone when: M29, M30 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Roles enforced in the database\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M29 As client, try the campaign list and a campaign's...",
+   "M30 As an Executive who is not a member of..."
+  ]
+ },
+ {
+  "pos": 61,
+  "name": "M Direct activations (Mega+ and above)",
+  "label": "Campaign management",
+  "desc": "What: Creators handled directly are logged by hand with no pipeline; others are refused.\n\nSpecification: Part 4, s.12\n\nDone when: M31, M32 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid upload with preview\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M31 From Home, \"Log a direct activation\" for @sample_creator_30: 1...",
+   "M32 From Home, \"Log a direct activation\" for @sample_creator_02"
+  ]
+ },
+ {
+  "pos": 62,
+  "name": "M Pipeline speed with 200 creators",
+  "label": "Campaign management",
+  "desc": "What: The pipeline opens in under 3 seconds and filters in under 1 second on the hosted version.\n\nSpecification: Part 4, s.7\n\nDone when: M34 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Ten steps and their locks; S Hosted test address and live address\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M34 Load a campaign of 200 creators (copy the sample..."
+  ]
+ },
+ {
+  "pos": 63,
+  "name": "M Complete step log",
+  "label": "Campaign management",
+  "desc": "What: Every tick, rate change, contact and piece change is in the log with user and time.\n\nSpecification: Part 4, s.8.1, 8.5\n\nDone when: M35 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Pieces sent, approved, posted (interim)\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M35 Read step_log for the creator used in M8 to..."
+  ]
+ },
+ {
+  "pos": 64,
+  "name": "M Timeline, client delay days, team summary",
+  "label": "Campaign management",
+  "desc": "What: Two clocks with planned and actual dates; client delay days move later dates; the team summary lists what is at risk.\n\nSpecification: Part 4, s.11\n\nDone when: M42 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Grid approvals in order\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M42 Set the brief date three weeks back and leave..."
+  ]
+ },
+ {
+  "pos": 65,
+  "name": "M Issue log",
+  "label": "Campaign management",
+  "desc": "What: An issue is raised with its rating and times, and the log shows whether it was reported in time.\n\nSpecification: Part 4, s.14\n\nDone when: M45 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Create and edit a campaign\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "M45 Raise an issue rated High, record it reported to..."
+  ]
+ },
+ {
+  "pos": 66,
+  "name": "M Client band beside the tier",
+  "label": "Campaign management",
+  "desc": "What: Where a client has bands, each creator shows the client's band beside the tier.\n\nSpecification: Part 4, s.7; Part 3, s.4.2\n\nDone when: M47 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Settings screen: bands and benchmark prices; M Grid upload with preview\n\nDays: not given\n\nOpen: D A client's own setting values",
+  "checklist": [
+   "M47 With the client's bands typed for Mayora, open the..."
+  ]
+ },
+ {
+  "pos": 67,
+  "name": "C Content board and pieces",
+  "label": "Content management",
+  "desc": "What: The board lists the pieces created at the contract step with stage, round and client review; nothing can be approved without a version.\n\nSpecification: Part 5, s.5, 6.1, 7.2\n\nDone when: C1, C3 pass on the hosted test address, each with the date and who ran it\n\nDepends on: M Contract step creates the pieces\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C1 Open the board of the test campaign",
+   "C3 Try to approve Story 1, which has no version"
+  ]
+ },
+ {
+  "pos": 68,
+  "name": "C Versions, review and revisions",
+  "label": "Content management",
+  "desc": "What: A version puts the piece in review; a revision needs a comment and raises the round; a third round is marked.\n\nSpecification: Part 5, s.6.1, 8\n\nDone when: C2, C4, C27 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Content board and pieces\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C2 On the Reel, \"Add version\" and paste a link",
+   "C4 On the Reel, \"Ask for revision\" with an empty...",
+   "C27 Ask for a revision twice in one stage"
+  ]
+ },
+ {
+  "pos": 69,
+  "name": "C Compliance checklist and approval",
+  "label": "Content management",
+  "desc": "What: Seven lines must be Pass or Not applicable to approve; a failed line needs the lead, and the client's proof for three lines.\n\nSpecification: Part 5, s.4, 8\n\nDone when: C5, C16, C17 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Versions, review and revisions\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C5 Add a second storyline version. With line 3 (claims)...",
+   "C16 On Story 2, mark line 2 (disclosure) Fail. As...",
+   "C17 On Story 2, mark line 7 (technical) Fail; as..."
+  ]
+ },
+ {
+  "pos": 70,
+  "name": "C Senior's check before the client",
+  "label": "Content management",
+  "desc": "What: \"Send to client\" appears only after a Senior KOL Executive presses \"Checked\".\n\nSpecification: Part 5, s.8\n\nDone when: C6 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Compliance checklist and approval\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C6 As Executive, look for \"Checked\". As Senior, press it"
+  ]
+ },
+ {
+  "pos": 71,
+  "name": "C Skip a stage",
+  "label": "Content management",
+  "desc": "What: Storyline or Draft can be skipped with a reason; Final cannot.\n\nSpecification: Part 5, s.6.1, 8\n\nDone when: C7 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Content board and pieces\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C7 On Story 1, \"Skip this stage\" with no reason,..."
+  ]
+ },
+ {
+  "pos": 72,
+  "name": "C Send to client by email",
+  "label": "Content management",
+  "desc": "What: \"Send to client\" prepares one email to the brand's contacts with the review screen address; refused when no contact is saved.\n\nSpecification: Part 5, s.8\n\nDone when: C8, C9, C23 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Senior's check before the client\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C8 Remove the client contact for the brand (as Admin),...",
+   "C9 Restore the contact; \"Send to client\", answer Yes",
+   "C23 Bring two checked pieces to Ready for client; tick..."
+  ]
+ },
+ {
+  "pos": 73,
+  "name": "C Client review screen",
+  "label": "Content management",
+  "desc": "What: A client sees only their pieces with client, approves or asks for revision, and sees no rate, contact or internal note.\n\nSpecification: Part 5, s.7.4\n\nDone when: C10, C11, C13, C33 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Send to client by email; F Client reviewer sign-in and blocks\n\nDays: not given\n\nOpen: Q1",
+  "checklist": [
+   "C10 Sign in as Client",
+   "C11 As Client, \"Ask for revision\" with no comment, then...",
+   "C13 Add a version, approve, check, send; as Client, \"Approve\"",
+   "C33 As Client of one brand, try the address of..."
+  ]
+ },
+ {
+  "pos": 74,
+  "name": "C Passing on and recording client replies",
+  "label": "Content management",
+  "desc": "What: A client's revision is passed to the creator; a reply given outside the system is recorded with proof.\n\nSpecification: Part 5, s.8\n\nDone when: C12, C15 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Client review screen\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C12 As Executive, \"Pass the client's revision on\", choosing Storyline,...",
+   "C15 On Story 1 at Final, with the client: as..."
+  ]
+ },
+ {
+  "pos": 75,
+  "name": "C Full run to approved, module 1 follows",
+  "label": "Content management",
+  "desc": "What: A piece goes through all three stages with the client; module 1 counts sent, approved and posted from the pieces.\n\nSpecification: Part 5, s.6, 10\n\nDone when: C14, C24 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Passing on and recording client replies\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C14 Take the Reel through Draft and Final, the client...",
+   "C24 Post every Macro piece of @sample_creator_02"
+  ]
+ },
+ {
+  "pos": 76,
+  "name": "C Tell creator to post, record posted",
+  "label": "Content management",
+  "desc": "What: The creator is asked to post; a valid, unused link on the right platform sets Posted and the insights date; the lead can correct a link.\n\nSpecification: Part 5, s.6.2, 8\n\nDone when: C18, C28 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Full run to approved, module 1 follows\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C18 Press \"Tell creator to post\" on the Reel, answer...",
+   "C28 As Lead, correct the posted link of the Reel..."
+  ]
+ },
+ {
+  "pos": 77,
+  "name": "C No client review: Nano and screenshots",
+  "label": "Content management",
+  "desc": "What: Nano pieces skip the client except a sample; the lead approves their final; other pieces skip only with a screenshot.\n\nSpecification: Part 5, s.6.3\n\nDone when: C19, C20, C21, C22 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Compliance checklist and approval\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C19 Take the Nano piece to an approved Final",
+   "C20 As Executive, try \"Approve without client\". As Lead, press...",
+   "C21 As Executive, set \"no client review\" on Story 2...",
+   "C22 In a campaign with 12 Nano pieces, look at..."
+  ]
+ },
+ {
+  "pos": 78,
+  "name": "C Dates, flags and client reply time",
+  "label": "Content management",
+  "desc": "What: Piece flags follow the due date; days with the client beyond the reply time move the due date.\n\nSpecification: Part 5, s.9\n\nDone when: C25, C26 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Send to client by email; F Settings per client and working days\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C25 Set a piece's due date to yesterday; to the...",
+   "C26 Put a piece With client and move the clock..."
+  ]
+ },
+ {
+  "pos": 79,
+  "name": "C Corrections by the lead",
+  "label": "Content management",
+  "desc": "What: The lead sets a piece to any stage with a reason, kept in the history.\n\nSpecification: Part 5, s.12\n\nDone when: C29 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Content board and pieces\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C29 As Lead, set a piece from Draft to \"With..."
+  ]
+ },
+ {
+  "pos": 80,
+  "name": "C Who sees content",
+  "label": "Content management",
+  "desc": "What: The Planner sees everything and changes nothing; finance is refused.\n\nSpecification: Part 5, s.13\n\nDone when: C30 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Roles enforced in the database\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C30 As kol_planner, open the board and a piece page...."
+  ]
+ },
+ {
+  "pos": 81,
+  "name": "C Ways out in content",
+  "label": "Content management",
+  "desc": "What: Pieces of a dropped creator are greyed, unflagged and leave the queue.\n\nSpecification: Part 5, s.7.2\n\nDone when: C31 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Content board and pieces; M Ways out and replacements\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C31 Give @sample_creator_09 the way out \"Dropped\""
+  ]
+ },
+ {
+  "pos": 82,
+  "name": "C Monthly spot-check",
+  "label": "Content management",
+  "desc": "What: On the first of the month the lead gets a random sample to mark \"Checked\".\n\nSpecification: Part 5, s.11\n\nDone when: C32 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Send to client by email\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C32 With 30 pieces sent to clients in November, open..."
+  ]
+ },
+ {
+  "pos": 83,
+  "name": "C Content actions in the step log",
+  "label": "Content management",
+  "desc": "What: Every action on a creator's pieces, the client's included, is in the step log.\n\nSpecification: Part 5, s.8\n\nDone when: C34 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Full run to approved, module 1 follows\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C34 Read the activation's step_log in the module 1 creator..."
+  ]
+ },
+ {
+  "pos": 84,
+  "name": "C Board speed with 400 pieces",
+  "label": "Content management",
+  "desc": "What: The board of 200 creators and 400 pieces opens in under 3 seconds on the hosted version.\n\nSpecification: Part 5, s.7.2\n\nDone when: C35 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Content board and pieces; S Hosted test address and live address\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "C35 Open the board of a campaign with 200 creators..."
+  ]
+ },
+ {
+  "pos": 85,
+  "name": "R Readings per post and the weekly fetch",
+  "label": "Reporting",
+  "desc": "What: Each posted piece gets dated readings from the weekly fetch; failures keep the last good reading; removed posts are listed.\n\nSpecification: Part 6, s.3, 4\n\nDone when: R1, R2, R3 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Tell creator to post, record posted; D Fetch service and its monthly cost\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R1 Run the fetch on the test campaign twice, a...",
+   "R2 Make the service fail for one post, then succeed",
+   "R3 Point one piece at a post that no longer..."
+  ]
+ },
+ {
+  "pos": 86,
+  "name": "R Typed figures with proof",
+  "label": "Reporting",
+  "desc": "What: Missing figures are typed with a proof and marked typed; incomplete sums show \"incomplete\".\n\nSpecification: Part 6, s.3, 5\n\nDone when: R4, R5 pass on the hosted test address, each with the date and who ran it\n\nDepends on: R Readings per post and the weekly fetch\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R4 On an Instagram piece with likes and comments fetched...",
+   "R5 Type shares and saves with a screenshot; try again..."
+  ]
+ },
+ {
+  "pos": 87,
+  "name": "R Rounded and exact figures",
+  "label": "Reporting",
+  "desc": "What: A rounded count is marked and counted in the report until the exact figure is typed with proof.\n\nSpecification: Part 6, s.5\n\nDone when: R6 pass on the hosted test address, each with the date and who ran it\n\nDepends on: R Typed figures with proof\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R6 Store a view count the service marked as rounded;..."
+  ]
+ },
+ {
+  "pos": 88,
+  "name": "R Boosted mark and three totals",
+  "label": "Reporting",
+  "desc": "What: A boosted post carries its badge everywhere; totals show all, organic and paid views.\n\nSpecification: Part 6, s.6\n\nDone when: R7 pass on the hosted test address, each with the date and who ran it\n\nDepends on: R Typed figures with proof\n\nDays: not given\n\nOpen: D Where the paid and organic split comes from",
+  "checklist": [
+   "R7 Mark a posted piece \"Boosted\" and type its organic..."
+  ]
+ },
+ {
+  "pos": 89,
+  "name": "R Performance flag",
+  "label": "Reporting",
+  "desc": "What: Two posts in a row under the set share flag the creator \"Under-performing\"; the rule is a setting per client.\n\nSpecification: Part 6, s.6; Part 4, s.10\n\nDone when: R8, R9 pass on the hosted test address, each with the date and who ran it\n\nDepends on: R Readings per post and the weekly fetch; F Settings per client and working days\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R8 For a creator with estimated views of 100,000, give...",
+   "R9 Set the performance flag's share to 30% for one..."
+  ]
+ },
+ {
+  "pos": 90,
+  "name": "R Insights and report due dates",
+  "label": "Reporting",
+  "desc": "What: Insights due 14 calendar days after a post; the report 5 working days after the last.\n\nSpecification: Part 6, s.8; Part 5, s.9\n\nDone when: R10 pass on the hosted test address, each with the date and who ran it\n\nDepends on: C Tell creator to post, record posted\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R10 Post the last piece of a campaign on a..."
+  ]
+ },
+ {
+  "pos": 91,
+  "name": "R Report kept as checked",
+  "label": "Reporting",
+  "desc": "What: A checked report keeps its figures and date; it leads with both costs per view and cost per engagement.\n\nSpecification: Part 6, s.8\n\nDone when: R11, R12 pass on the hosted test address, each with the date and who ran it\n\nDepends on: R Readings per post and the weekly fetch; F Formulas held in the database\n\nDays: not given\n\nOpen: D Which cost per view a report leads with",
+  "checklist": [
+   "R11 Mark the report checked; then add a newer reading",
+   "R12 Open the report"
+  ]
+ },
+ {
+  "pos": 92,
+  "name": "R No client access, no screen formulas",
+  "label": "Reporting",
+  "desc": "What: A client reaches no reporting address; no formula is found in screen code.\n\nSpecification: Part 6, s.9; Part 3, s.7\n\nDone when: R13, R14 pass on the hosted test address, each with the date and who ran it\n\nDepends on: F Client reviewer sign-in and blocks; F Formulas held in the database\n\nDays: not given\n\nOpen: none",
+  "checklist": [
+   "R13 As client, try any reporting address",
+   "R14 Search the screen code for any formula of section..."
+  ]
+ }
+]

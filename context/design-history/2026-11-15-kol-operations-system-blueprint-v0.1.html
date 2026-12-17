@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOL Operations System: blueprint v0.1</title>
+<style>
+:root{--ink:#17202b;--mute:#5d6875;--line:#d6dce3;--soft:#f3f5f8;--paper:#fff;--navy:#1d3557;--teal:#0f766e;--green:#15803d;--greenbg:#e3f4e8;--amber:#a15c07;--amberbg:#fdf0d5;--red:#b42318;--redbg:#fde7e4;--blue:#1d4ed8;--bluebg:#e4ecfd;--grey:#667085;--greybg:#eceff3}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--soft)}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+nav{background:var(--navy);color:#fff;padding:20px 0;position:sticky;top:0;height:100vh;overflow:auto}
+nav .brand{padding:0 20px 14px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:10px}
+nav .brand b{display:block;font-size:16px}
+nav .brand span{font-size:12px;opacity:.75}
+nav h6{margin:14px 20px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;font-weight:600}
+nav a{display:block;padding:7px 20px;color:#fff;text-decoration:none;font-size:14px;opacity:.85;border-left:3px solid transparent;cursor:pointer}
+nav a:hover{background:rgba(255,255,255,.08)}
+nav a.on{background:rgba(255,255,255,.14);opacity:1;border-left-color:#7dd3c8;font-weight:600}
+main{padding:28px 34px 60px;min-width:0}
+section{display:none;max-width:1180px}
+section.on{display:block}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:18px;margin:26px 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:6px 0 10px}
+.lead{color:var(--mute);font-size:16px;max-width:860px;margin-bottom:18px}
+.small{font-size:12.5px;color:var(--mute)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;letter-spacing:.02em;white-space:nowrap;vertical-align:middle}
+.t-ag{background:var(--greenbg);color:var(--green)}
+.t-pr{background:var(--amberbg);color:var(--amber)}
+.t-ru{background:var(--redbg);color:var(--red)}
+.t-p2{background:var(--bluebg);color:var(--blue)}
+.t-gr{background:var(--greybg);color:var(--grey)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--mute);margin:8px 0 18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:600;background:var(--soft)}
+.scroll{overflow-x:auto}
+/* big picture */
+.pic{display:grid;grid-template-columns:1fr 34px 1.1fr 34px 2.4fr;align-items:stretch;gap:0;margin:8px 0 6px}
+.pic .arrow{display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--mute)}
+.stage{border-radius:10px;padding:14px;border:1px solid var(--line);background:var(--paper)}
+.stage.out{border-style:dashed}
+.stage.in{border:2px solid var(--navy)}
+.stage h4{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.stage b.t{display:block;font-size:16px;margin-bottom:6px}
+.mods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.mod{background:var(--soft);border-radius:8px;padding:10px;font-size:13px;border:1px solid var(--line)}
+.mod b{display:block;font-size:13.5px}
+.mod i{font-style:normal;display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;text-align:center;line-height:22px;font-weight:700;font-size:12px;margin-bottom:4px}
+.dbs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.db{background:#eaf5f3;border:1px solid #b9dcd6;border-radius:8px;padding:9px 10px;font-size:13px}
+/* swimlane */
+.lanes{display:grid;grid-template-columns:34px repeat(6,minmax(0,1fr));gap:6px 6px;font-size:12.5px}
+.lanes .lh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:6px 4px;border-bottom:2px solid var(--line);position:sticky;top:0;background:var(--soft)}
+.lanes .n{font-weight:700;color:var(--mute);padding-top:9px;text-align:right;padding-right:4px}
+.step{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:7px;padding:7px 9px}
+.step b{display:block;font-size:13px}
+.step.o{border-left-color:#9aa4b1;border-style:dashed;border-left-style:solid}
+.step.m1{border-left-color:#1d4ed8}.step.m2{border-left-color:#7c3aed}.step.m3{border-left-color:#b45309}.step.m4{border-left-color:#0f766e}
+.chip{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-top:3px;color:#fff}
+.c1{background:#1d4ed8}.c2{background:#7c3aed}.c3{background:#b45309}.c4{background:#0f766e}.c0{background:#9aa4b1}
+/* wireframe */
+.wf{background:var(--paper);border:1px solid #b9c2cd;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(20,30,45,.06)}
+.wf .bar{background:#e6eaef;padding:7px 12px;font-size:12px;color:var(--mute);display:flex;gap:8px;align-items:center;border-bottom:1px solid #cfd6de}
+.wf .bar i{width:9px;height:9px;border-radius:50%;background:#c3cad3;display:inline-block}
+.wf .bar span{background:#fff;border-radius:5px;padding:1px 10px;margin-left:8px;flex:1;max-width:460px}
+.wf .top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.wf .top b{font-size:14px;color:var(--navy)}
+.wf .top .sp{flex:1}
+.wf .body{padding:16px}
+.btn{display:inline-block;border:1px solid #aab4c0;border-radius:6px;padding:4px 11px;font-size:12.5px;background:#fff;font-weight:600;color:var(--ink);white-space:nowrap}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.s{padding:2px 7px;font-size:11.5px}
+.btn.dis{opacity:.45}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11.5px;font-weight:600;color:var(--mute);margin-bottom:2px}
+.inp{border:1px solid #b9c2cd;border-radius:5px;padding:5px 8px;font-size:13px;background:#fff;min-height:30px;color:var(--ink)}
+.inp.auto{background:var(--soft);color:var(--mute);border-style:dashed}
+.note{background:#fffbea;border:1px solid #ecd98a;border-radius:8px;padding:10px 12px;font-size:13px}
+.note ol,.note ul{margin:4px 0 0;padding-left:18px}
+.wfrow{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:22px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.kpi b{font-size:18px}
+.dots{display:flex;gap:3px;align-items:center}
+.dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid #b9c2cd;display:inline-block;background:#fff}
+.dots i.d{background:var(--navy);border-color:var(--navy)}
+.dots i.c{background:#fff;border-color:var(--navy);box-shadow:0 0 0 2px #c9d6ea}
+.dots i.x{background:#e5e7eb;border-color:#e5e7eb}
+.flag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}
+.f-ok{background:var(--greenbg);color:var(--green)}.f-risk{background:var(--amberbg);color:var(--amber)}.f-late{background:var(--redbg);color:var(--red)}.f-out{background:var(--greybg);color:var(--grey)}
+tr.click{cursor:pointer}tr.click:hover{background:#f6f9ff}tr.sel{background:#eef4ff}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}
+.tile b{display:block;font-size:15px;margin-bottom:2px}
+.tile .num{font-size:22px;font-weight:700;color:var(--navy)}
+.er{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ent{background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:8px;padding:10px 12px;font-size:12.5px}
+.ent.core{border-top-color:var(--teal);background:#f3faf9}
+.ent h3{font-size:14px}
+.ent ul{margin:4px 0 0;padding-left:16px}
+.ent li{margin:1px 0}
+.ent .k{font-weight:700}
+.pl{display:grid;grid-template-columns:150px repeat(6,1fr);gap:4px;font-size:12.5px;align-items:stretch}
+.pl .h{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;padding:4px}
+.pl .r{padding:6px 4px;font-weight:600}
+.pl .b{border-radius:6px;padding:6px 8px;color:#fff;font-weight:600;font-size:12px}
+.pl .e{background:transparent}
+@media(max-width:900px){.app{grid-template-columns:1fr}nav{position:static;height:auto}.g2,.g3,.g4,.wfrow,.tiles,.er,.kpis,.mods,.pic{grid-template-columns:1fr}.pic .arrow{transform:rotate(90deg)}main{padding:18px 16px}}
+@media print{nav{display:none}.app{display:block}section{display:block!important;page-break-after:always}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <div class="brand"><b>KOL Operations System</b><span>Blueprint v0.1, draft for review<br>15 November 2026</span></div>
+  <h6>The picture</h6>
+  <a data-s="overview">1. The idea in one page</a>
+  <a data-s="flow">2. The journey, step by step</a>
+  <h6>The screens</h6>
+  <a data-s="home">3. Home</a>
+  <a data-s="m1">4. Campaign management</a>
+  <a data-s="m2">5. Content management</a>
+  <a data-s="m3">6. Finance and billing</a>
+  <a data-s="m4">7. Reporting</a>
+  <a data-s="dbscreen">8. KOL database screens</a>
+  <h6>Under the screens</h6>
+  <a data-s="data">9. The data</a>
+  <a data-s="status">10. Statuses and rules</a>
+  <a data-s="roles">11. Who sees what</a>
+  <a data-s="links">12. Links to other builds</a>
+  <h6>Getting it built</h6>
+  <a data-s="plan">13. Build plan</a>
+  <a data-s="decide">14. Decisions needed</a>
+</nav>
+<main>
+
+<!-- 1 OVERVIEW -->
+<section id="overview">
+<h1>One system for everything after the KOL grid is approved</h1>
+<p class="lead">Today a KOL campaign lives in WhatsApp chats, several Google Sheets and people's memory. This system puts every campaign, every creator, every draft and every payment step in one place that staff open in a browser. Creators notice no change: they stay on WhatsApp and direct messages.</p>
+<div class="pic">
+  <div class="stage out"><h4>Before the system</h4><b class="t">Find and plan</b>
+    <p class="small">The strategy team (KOL Planners) writes the strategy and builds the KOL grid, using a <b>discovery tool that is bought</b>, not built.</p>
+    <p class="small">KOL operations checks prices with creators while the client reviews the grid.</p></div>
+  <div class="arrow">&rarr;</div>
+  <div class="stage out"><h4>The gate</h4><b class="t">Client approves the grid</b>
+    <p class="small">Either outright, or "names only" with final approval once prices are in.</p>
+    <p class="small">No creator is contracted before this approval.</p></div>
+  <div class="arrow">&rarr;</div>
+  <div class="stage in"><h4>Built in-house</h4><b class="t">KOL Operations System</b>
+    <div class="mods">
+      <div class="mod"><i>1</i><b>Campaign management</b>Set-up, grid, and where each creator stands, from first contact to posted.</div>
+      <div class="mod"><i>2</i><b>Content management</b>Storyline, draft, final. Revisions and client approval.</div>
+      <div class="mod"><i>3</i><b>Finance and billing</b>Contracts, creator payments, the pack finance needs to bill the client.</div>
+      <div class="mod"><i>4</i><b>Reporting</b>Live results from post links. Reports the team checks before they go out.</div>
+    </div>
+    <div class="dbs">
+      <div class="db"><b>KOL database</b><br>One row per creator account. Who they are and how they perform.</div>
+      <div class="db"><b>Activation database</b><br>One row each time a creator works on a campaign. What it cost and what it delivered.</div>
+    </div>
+  </div>
+</div>
+<h2>What changes for the team</h2>
+<div class="grid g3">
+  <div class="card"><h3>One view of every campaign</h3><p class="small">For a campaign of 50 creators, one screen shows who is pending, who is late and who is done. It replaces the status chasing done by message today.</p></div>
+  <div class="card"><h3>Data that builds itself</h3><p class="small">Every finished activation is written to the activation database with its cost and results. Benchmarks by tier and category come from Netlink's own history, not from memory.</p></div>
+  <div class="card"><h3>Proof for finance</h3><p class="small">The agreed rate, the signed contract and the posted link sit on one record, so creator payment and client billing do not wait on a search through chats.</p></div>
+</div>
+<h2>What is decided and what is not</h2>
+<div class="legend">
+  <span><span class="tag t-ag">Agreed</span> settled in the alignment of 12 November or ruled since</span>
+  <span><span class="tag t-pr">Proposed</span> added in this draft to close a gap, for the team to accept or reject</span>
+  <span><span class="tag t-ru">To rule</span> a choice that is still open</span>
+  <span><span class="tag t-p2">Phase 2</span> automation that comes after version one works</span>
+</div>
+<div class="card"><table>
+<tr><th>Point</th><th>Position</th><th></th></tr>
+<tr><td>Discovery of creators</td><td>Bought tool, on a three-month term to begin with. Everything after the grid is built in-house.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Who uses it</td><td>Netlink staff only, in a browser. Creators stay on WhatsApp and direct messages. Clients receive content and reports by email.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Messaging in version one</td><td>A button opens the conversation in the normal app, from a company account. Staff update the status by hand. Automatic sending and reading come in phase 2.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Mega+ and above</td><td>About ten creators a year, handled directly. No pipeline; their results are entered by hand afterwards so all data sits in one place.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Price checks before approval</td><td>With KOL operations, inside the system.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Timing</td><td>Reporting first (already in build). Then campaign management, content management, finance and billing. All four in use for Mayora in January 2027.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td>Finance and billing</td><td>Outline only. Designed with the finance team before it is built.</td><td><span class="tag t-ru">To rule</span></td></tr>
+</table></div>
+<p class="small">Sample data throughout. Names, handles, rates and results on the screens are invented to show the layout.</p>
+</section>
+
+<!-- 2 FLOW -->
+<section id="flow">
+<h1>The journey, from brief to payment</h1>
+<p class="lead">Fifteen steps. Each card sits in the column of the seat that acts. The colour shows which module holds the step; grey dashed cards happen outside the system.</p>
+<div class="legend"><span><span class="chip c0">Outside</span></span><span><span class="chip c1">Module 1 Campaign</span></span><span><span class="chip c2">Module 2 Content</span></span><span><span class="chip c3">Module 3 Finance</span></span><span><span class="chip c4">Module 4 Reporting</span></span></div>
+<div class="lanes" id="lanes"></div>
+<p class="small" style="margin-top:14px">Steps 3 and 4 can overlap: KOL operations may collect prices while the client is still reviewing the grid. The system allows this up to "final rates logged" and holds the contract step until the client's approval is recorded.</p>
+</section>
+
+<!-- 3 HOME -->
+<section id="home">
+<h1>Home</h1>
+<p class="lead">What every user sees after signing in: the four modules, and the things that need them today.</p>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>kol.netlink.example / home</span></div>
+  <div class="top"><b>Netlink KOL Operations</b><span class="sp"></span><span>KOL Executive (sample user)</span><span class="btn s">Profile</span></div>
+  <div class="body">
+    <div class="tiles">
+      <div class="tile"><span class="chip c1">1</span><b>Campaign management</b><div class="num">6</div><span class="small">live campaigns, 2 with late creators</span></div>
+      <div class="tile"><span class="chip c2">2</span><b>Content management</b><div class="num">14</div><span class="small">pieces waiting for review</span></div>
+      <div class="tile"><span class="chip c3">3</span><b>Finance and billing</b><div class="num">9</div><span class="small">contracts or payments open</span></div>
+      <div class="tile"><span class="chip c4">4</span><b>Reporting</b><div class="num">3</div><span class="small">campaigns with posts live</span></div>
+    </div>
+    <h2 style="font-size:15px">Needs you today</h2>
+    <table>
+      <tr><th>What</th><th>Campaign</th><th>Since</th><th></th></tr>
+      <tr><td><span class="flag f-late">Late</span> No reply after two follow-ups: @sample_creator_07</td><td>Kopiko, January push</td><td>5 days</td><td><span class="btn s">Open</span></td></tr>
+      <tr><td><span class="flag f-risk">At risk</span> Draft due in 2 working days: @sample_creator_02</td><td>Kopiko, January push</td><td>today</td><td><span class="btn s">Open</span></td></tr>
+      <tr><td><span class="flag f-risk">Follow up due</span> No reply for 2 days: @sample_creator_11</td><td>Sample brand B, launch</td><td>2 days</td><td><span class="btn s">Open</span></td></tr>
+      <tr><td>Client feedback received on 2 pieces</td><td>Kopiko, January push</td><td>today</td><td><span class="btn s">Open</span></td></tr>
+    </table>
+    <p style="margin-top:14px"><span class="btn">KOL database</span> <span class="btn">Activation database</span> <span class="btn">Log a direct activation (Mega+ and above)</span></p>
+  </div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>The list shows only the user's own campaigns. The KOL Operations Lead sees all. <span class="tag t-pr">Proposed</span></li>
+<li>Flags follow the team's existing rules: follow up after 2 days without a reply; "At risk" 2 working days before a milestone. <span class="tag t-ag">Agreed</span></li>
+<li>"Log a direct activation" is the hand-entry form for Mega+ and above. <span class="tag t-ag">Agreed</span></li>
+<li>Profile holds the user's name, brands and introduction message. <span class="tag t-ag">Agreed</span></li></ol></div></div>
+</section>
+
+<!-- 4 MODULE 1 -->
+<section id="m1">
+<h1>Module 1: Campaign management</h1>
+<p class="lead">Create the campaign, load the approved grid and the briefs, then see where each creator stands. Four screens.</p>
+
+<h2>Screen 1.1: Create a campaign</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>campaigns / new</span></div>
+  <div class="top"><b>Create new campaign</b><span class="sp"></span><span class="btn">Cancel</span><span class="btn p">Save and continue</span></div>
+  <div class="body"><div class="grid g3">
+    <div class="field"><label>Industry</label><div class="inp">FMCG &#9662;</div></div>
+    <div class="field"><label>Client</label><div class="inp">Mayora &#9662;</div></div>
+    <div class="field"><label>Brand</label><div class="inp">Kopiko &#9662;</div></div>
+    <div class="field"><label>Campaign title</label><div class="inp">January push</div></div>
+    <div class="field"><label>Platforms (one or several)</label><div class="inp">Instagram, TikTok</div></div>
+    <div class="field"><label>Month</label><div class="inp">January 2027</div></div>
+    <div class="field"><label>Start date</label><div class="inp">12 January 2027</div></div>
+    <div class="field"><label>End date</label><div class="inp">8 February 2027</div></div>
+    <div class="field"><label>Budget (IDR)</label><div class="inp">sample figure</div></div>
+    <div class="field"><label>Objective</label><div class="inp">Awareness &#9662;</div></div>
+    <div class="field"><label>KPI</label><div class="inp">Views &#9662;</div></div>
+    <div class="field"><label>Target</label><div class="inp">sample figure</div></div>
+    <div class="field"><label>Media plan number (from finance)</label><div class="inp">MP-sample</div></div>
+    <div class="field"><label>PO numbers (one or several, can be added later)</label><div class="inp">+ add PO</div></div>
+    <div class="field"><label>Client grid approval</label><div class="inp">Not yet approved &#9662;</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="field"><label>Campaign ID (made by the system)</label><div class="inp auto">KC-2701-014</div></div>
+    <div class="field"><label>Campaign name (made by the system)</label><div class="inp auto">FMCG | Mayora | Kopiko | IG+TT | Jan 2027 | January push</div></div>
+  </div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>Fields as agreed on 12 November: name by a fixed pattern, dates, budget, objective, KPI, target. Mandatories and formats live in the brief, not here. <span class="tag t-ag">Agreed</span></li>
+<li>Campaign ID pattern KC, year and month, running number. It is the link between all four modules, the activation database and finance. <span class="tag t-pr">Proposed</span></li>
+<li>Client grid approval has three values: Not yet approved, Approved names only, Approved final. It controls how far creators can move (see Statuses and rules). <span class="tag t-pr">Proposed</span></li>
+<li>End date stays editable; a start later than planned is flagged. <span class="tag t-ag">Agreed</span></li></ol></div></div>
+
+<h2>Screen 1.2: Upload the grid and the briefs</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>campaigns / KC-2701-014 / uploads</span></div>
+  <div class="top"><b>Kopiko, January push</b><span class="tag t-gr">KC-2701-014</span><span class="sp"></span><span class="btn p">Continue to campaign</span></div>
+  <div class="body"><div class="grid g2">
+    <div class="card"><h3>Approved grid</h3><p class="small">Upload the grid file in the standard grid template. The system reads it, matches each creator to the KOL database and lists anything it cannot match.</p><p><span class="btn">Upload grid</span> <span class="small">grid-kopiko-jan.xlsx, 48 creators read, 3 new to the database</span></p></div>
+    <div class="card"><h3>Briefs by tier</h3><table>
+      <tr><td>Mega</td><td><span class="btn s">Upload</span> brief-mega.pdf</td></tr>
+      <tr><td>Macro</td><td><span class="btn s">Upload</span> brief-macro.pdf</td></tr>
+      <tr><td>Micro</td><td><span class="btn s">Upload</span> brief-micro-nano.pdf</td></tr>
+      <tr><td>Nano</td><td><span class="btn s">Upload</span> brief-micro-nano.pdf</td></tr></table></div>
+  </div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>Four brief slots; the same file may sit in several. <span class="tag t-ag">Agreed</span></li>
+<li>One grid template, shared by the strategy team's grid, the discovery tool's export and this upload, so nothing is retyped. <span class="tag t-pr">Proposed</span></li>
+<li>Files are kept in the brand's folder on the shared drive; the system stores the link. <span class="tag t-pr">Proposed</span></li></ol></div></div>
+
+<h2>Screen 1.3: The campaign, creator by creator</h2>
+<p class="small">Click a creator's row to open the panel in screen 1.4.</p>
+<div class="wf" style="margin-bottom:12px">
+  <div class="bar"><i></i><i></i><i></i><span>campaigns / KC-2701-014</span></div>
+  <div class="top"><b>Kopiko, January push</b><span class="tag t-gr">KC-2701-014</span><span class="tag t-pr" title="client grid approval">Grid: approved names only</span><span class="sp"></span><span class="btn">Edit set-up</span><span class="btn">+ Add creator</span><span class="btn">Export</span></div>
+  <div class="body">
+    <div class="kpis">
+      <div class="kpi"><span>Creators</span><b>48</b></div>
+      <div class="kpi"><span>Rates in</span><b>31</b></div>
+      <div class="kpi"><span>Contracted</span><b>12</b></div>
+      <div class="kpi"><span>Posted</span><b>4</b></div>
+      <div class="kpi"><span>Late or at risk</span><b style="color:var(--red)">5</b></div>
+    </div>
+    <p class="small">Filter: <span class="btn s">All tiers &#9662;</span> <span class="btn s">All statuses &#9662;</span> <span class="btn s">Late or at risk</span> <span class="btn s">Mine</span> &nbsp; Steps: 1 Contact initiated, 2 Reply received, 3 Rates received, 4 Brief shared, 5 Final rates logged, 6 Contract signed, 7 Under production, 8 Sent to client, 9 Client approved, 10 Posted</p>
+    <div class="scroll"><table id="pipe"></table></div>
+  </div>
+</div>
+<div class="note" style="margin-bottom:22px"><b>Notes</b><ol>
+<li>Ten fixed steps in one order, no branching. Steps 3 and 4 may be ticked in either order, because some creators quote first and others ask for the brief first. <span class="tag t-ag">Agreed</span></li>
+<li>Contact buttons open WhatsApp, email or the direct message in the normal app with the introduction message ready to send. <span class="tag t-ag">Agreed</span> Sending and reading by the system itself <span class="tag t-p2">Phase 2</span></li>
+<li>The plus and cross buttons change the list during the campaign. A removed creator is kept with a reason, not deleted, so the record of who was replaced survives. <span class="tag t-pr">Proposed</span></li>
+<li>Flags On track, Follow up due, At risk and Late are worked out from dates, so this screen replaces the Team WIP Tracker. <span class="tag t-pr">Proposed</span></li>
+<li>The grid's own columns (followers, average views, estimated views, planned cost) sit in a middle block that can be folded away. <span class="tag t-ag">Agreed</span></li></ol></div>
+
+<h2>Screen 1.4: One creator in the campaign</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>campaigns / KC-2701-014 / creator</span></div>
+  <div class="top"><b id="pn">@sample_creator_02</b><span class="tag t-gr" id="pt">Macro, Instagram</span><span class="sp"></span><span class="btn s">WhatsApp</span><span class="btn s">Email</span><span class="btn s">IG</span><span class="btn s">TikTok</span><span class="btn s">X</span></div>
+  <div class="body"><div class="grid g2">
+    <div>
+      <h3>Steps</h3>
+      <table id="steps"></table>
+      <p style="margin-top:10px"><span class="btn">Mark no reply</span> <span class="btn">Declined</span> <span class="btn">Replace with another creator</span></p>
+    </div>
+    <div>
+      <h3>Rates</h3>
+      <div class="grid g2">
+        <div class="field"><label>Quoted rate (IDR)</label><div class="inp">sample</div></div>
+        <div class="field"><label>Final rate (IDR)</label><div class="inp">sample</div></div>
+        <div class="field"><label>Last paid by Netlink</label><div class="inp auto">sample, Oct 2026</div></div>
+        <div class="field"><label>Tier benchmark CPV</label><div class="inp auto">from activations</div></div>
+      </div>
+      <div class="field"><label>Deliverables</label><div class="inp">1 Reel, 2 Stories</div></div>
+      <div class="field"><label>Proof of agreed rate (screenshot or file)</label><div class="inp">+ attach &nbsp; <span class="small">required to log the final rate</span></div></div>
+      <h3 style="margin-top:12px">Log</h3>
+      <table>
+        <tr><td class="small">14 Jan</td><td class="small">Final rate logged, proof attached. KOL Executive</td></tr>
+        <tr><td class="small">13 Jan</td><td class="small">Brief (macro) shared</td></tr>
+        <tr><td class="small">12 Jan</td><td class="small">Rate card received by WhatsApp</td></tr>
+        <tr><td class="small">12 Jan</td><td class="small">Contact initiated by WhatsApp</td></tr>
+      </table>
+      <div class="field" style="margin-top:8px"><label>Add a note</label><div class="inp">&nbsp;</div></div>
+    </div>
+  </div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>Every step change is saved with who and when. That log gives the dates behind the flags and the proof finance asks for. <span class="tag t-pr">Proposed</span></li>
+<li>"Last paid" and the benchmark come from the activation database: the job the KOL Lookup sheet does today. <span class="tag t-ag">Agreed</span></li>
+<li>In version one the proof of the agreed rate is attached by hand. In phase 2 the chat itself is captured. <span class="tag t-pr">Proposed</span></li>
+<li>Rates are visible to KOL operations and finance only (see Who sees what). <span class="tag t-pr">Proposed</span></li>
+<li>In phase 2 a chat window sits here, and the system ticks steps 2 and 3 when it sees a reply or a rate. <span class="tag t-p2">Phase 2</span></li></ol></div></div>
+</section>
+
+<!-- 5 MODULE 2 -->
+<section id="m2">
+<h1>Module 2: Content management</h1>
+<p class="lead">Every piece of content a creator owes, from storyline to posted link. Module 1 shows the count ("2 of 4"); the detail lives here.</p>
+<h2>Screen 2.1: Content board for a campaign</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>content / KC-2701-014</span></div>
+  <div class="top"><b>Kopiko, January push: content</b><span class="sp"></span><span class="btn s">All creators &#9662;</span><span class="btn s">Waiting for me</span></div>
+  <div class="body"><div class="scroll"><table>
+    <tr><th>Creator</th><th>Tier</th><th>Piece</th><th>Stage</th><th>Round</th><th>Client review</th><th>Due</th><th></th></tr>
+    <tr><td>@sample_creator_01</td><td>Mega</td><td>Reel 1 of 1</td><td>Final with client</td><td>2</td><td>Every piece</td><td>19 Jan <span class="flag f-ok">On track</span></td><td><span class="btn s">Open</span></td></tr>
+    <tr><td>@sample_creator_02</td><td>Macro</td><td>Reel 1 of 1</td><td>Draft in review</td><td>1</td><td>Every piece</td><td>18 Jan <span class="flag f-risk">At risk</span></td><td><span class="btn s">Open</span></td></tr>
+    <tr><td>@sample_creator_02</td><td>Macro</td><td>Story 1 of 2</td><td>Storyline approved</td><td>1</td><td>Every piece</td><td>20 Jan <span class="flag f-ok">On track</span></td><td><span class="btn s">Open</span></td></tr>
+    <tr><td>@sample_creator_05</td><td>Micro</td><td>TikTok 1 of 1</td><td>Approved, ask to post</td><td>1</td><td>Sample</td><td>17 Jan <span class="flag f-ok">On track</span></td><td><span class="btn s">Open</span></td></tr>
+    <tr><td>@sample_creator_09</td><td>Nano</td><td>TikTok 1 of 1</td><td>Posted</td><td>1</td><td>Not in sample</td><td>15 Jan</td><td><span class="btn s">Open</span></td></tr>
+  </table></div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>One row per piece of content, created from the deliverables agreed in module 1. <span class="tag t-pr">Proposed</span></li>
+<li>Stages: Storyline, Draft, Final, Sent to client, Client approved, Asked to post, Posted. Each can go back for revision. <span class="tag t-ag">Agreed</span></li>
+<li>Client review follows the rule discussed for Mayora: every piece for mega and macro; a sample (about 10%) for micro and nano. Pieces outside the sample are approved by the KOL Operations Lead. <span class="tag t-ru">To rule</span></li></ol></div></div>
+
+<h2>Screen 2.2: One piece of content</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>content / KC-2701-014 / @sample_creator_02 / reel-1</span></div>
+  <div class="top"><b>@sample_creator_02, Reel 1</b><span class="tag t-gr">Draft, round 1</span><span class="sp"></span><span class="btn">Send revision to creator</span><span class="btn p">Send to client</span></div>
+  <div class="body"><div class="grid g2">
+    <div>
+      <div style="background:var(--soft);border:1px dashed #b9c2cd;border-radius:8px;height:210px;display:flex;align-items:center;justify-content:center;color:var(--mute)">Draft video or storyline file (opens from the shared drive)</div>
+      <p class="small" style="margin-top:8px">Versions: <span class="btn s">Storyline v1</span> <span class="btn s">Draft v1</span> <span class="btn s dis">Final</span></p>
+      <div class="field"><label>Posted link (filled when the creator posts)</label><div class="inp">&nbsp;</div></div>
+    </div>
+    <div>
+      <h3>Revision log</h3>
+      <table>
+        <tr><th>When</th><th>From</th><th>Comment</th></tr>
+        <tr><td class="small">16 Jan</td><td class="small">KOL Executive</td><td class="small">Hook: show the product in the first 3 seconds. Angle is right.</td></tr>
+        <tr><td class="small">14 Jan</td><td class="small">KOL Executive</td><td class="small">Storyline approved.</td></tr>
+      </table>
+      <div class="field" style="margin-top:8px"><label>New comment (storyline, angle, hook)</label><div class="inp" style="min-height:54px">&nbsp;</div></div>
+      <h3 style="margin-top:10px">Client</h3>
+      <p class="small">Sent to: client contacts for Kopiko (set once per brand by the Admin). Reply recorded here as Approved or Revision with the client's comment.</p>
+      <p><span class="btn">Record client approval</span> <span class="btn">Record client revision</span></p>
+    </div>
+  </div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>"Send revision" and "Send to client" prepare the message; in version one the user sends it from WhatsApp or email and confirms. <span class="tag t-ag">Agreed</span> Sent by the system itself <span class="tag t-p2">Phase 2</span></li>
+<li>Client approval moves the piece to "Asked to post". When the creator sends the link, the user pastes it and the piece becomes "Posted", which starts reporting and the payment step. <span class="tag t-ag">Agreed</span></li>
+<li>Client contacts are a setting per brand, kept by the Admin. <span class="tag t-ag">Agreed</span></li>
+<li>Clients have no login in version one; review stays on email. <span class="tag t-ru">To rule</span></li></ol></div></div>
+</section>
+
+<!-- 6 MODULE 3 -->
+<section id="m3">
+<h1>Module 3: Finance and billing</h1>
+<p class="lead">An outline only. On 12 November it was agreed that this module is designed with the finance team, because nobody in the design group yet knows how finance handles KOL contracts, payments and client billing. The screens below are a starting point for that conversation, not a design.</p>
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card"><span class="chip c3">3.1</span><h3 style="margin-top:6px">Contracts</h3><p class="small">One contract (SPK, the work order) per creator per campaign, made from a template with the creator's details, deliverables and final rate. Stages: Draft, Sent, Signed. A signed contract moves the creator to step 6.</p><p class="small"><b>Needs from finance:</b> the template, who signs for Netlink, the minimum clauses, the identity and tax documents collected.</p></div>
+  <div class="card"><span class="chip c3">3.2</span><h3 style="margin-top:6px">Creator payments</h3><p class="small">A payment line per creator: amount, timing (before posting or after), due date, status, proof of payment. Each line carries the proof of the agreed rate and the posted link.</p><p class="small"><b>Needs from finance:</b> payment terms, approval steps, tax withheld, how payment proof is issued.</p></div>
+  <div class="card"><span class="chip c3">3.3</span><h3 style="margin-top:6px">Client billing pack</h3><p class="small">Per PO: the list of creators, final rates, posted links and payment proofs that finance needs to invoice the client in the campaign month.</p><p class="small"><b>Needs from finance:</b> the format of the realisation report, the link between media plan number and PO, the invoice timing.</p></div>
+</div>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>finance / KC-2701-014</span></div>
+  <div class="top"><b>Kopiko, January push: contracts and payments</b><span class="sp"></span><span class="btn">Build billing pack</span></div>
+  <div class="body"><div class="scroll"><table>
+    <tr><th>Creator</th><th>Final rate</th><th>Proof of rate</th><th>Contract</th><th>Payment timing</th><th>Posted</th><th>Payment</th></tr>
+    <tr><td>@sample_creator_01</td><td>sample</td><td>attached</td><td>Signed 15 Jan</td><td>50% before, 50% after</td><td>no</td><td>First half paid</td></tr>
+    <tr><td>@sample_creator_02</td><td>sample</td><td>attached</td><td>Sent</td><td>After posting</td><td>no</td><td>Not due</td></tr>
+    <tr><td>@sample_creator_09</td><td>sample</td><td>attached</td><td>Signed 13 Jan</td><td>After posting</td><td>yes, 15 Jan</td><td>Due</td></tr>
+  </table></div></div>
+</div>
+<div class="note"><b>Open before this module can be drawn</b><ul>
+<li>How finance processes creator payments today, step by step.</li>
+<li>Whether contracts are signed on paper, by e-signature or by message.</li>
+<li>Tax treatment of creator fees and what documents are needed.</li>
+<li>Where creators' identity, tax and bank details are stored and who may see them (Indonesia's personal data law applies).</li>
+<li>Whether client invoicing happens here or stays in the finance system, with this module only supplying the pack.</li></ul>
+<p class="small" style="margin-top:6px"><span class="tag t-ru">To rule</span> A working session with the finance team is needed by early December for this module to be ready in January.</p></div></div>
+</section>
+
+<!-- 7 MODULE 4 -->
+<section id="m4">
+<h1>Module 4: Reporting</h1>
+<p class="lead">This is the reporting dashboard the data team is already building, due live on 19 November 2026. In the full system it takes its post links from modules 1 and 2 instead of a sheet.</p>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>reporting / KC-2701-014</span></div>
+  <div class="top"><b>Kopiko, January push: results</b><span class="tag t-gr">Data as of 20 Jan, 06:00</span><span class="sp"></span><span class="btn">Refresh data</span><span class="btn">Excel report</span><span class="btn dis">Insights</span><span class="btn dis">Slide report</span></div>
+  <div class="body">
+    <div class="kpis">
+      <div class="kpi"><span>Posts live</span><b>4 of 61</b></div>
+      <div class="kpi"><span>Views</span><b>sample</b></div>
+      <div class="kpi"><span>Engagements</span><b>sample</b></div>
+      <div class="kpi"><span>Engagement rate</span><b>sample</b></div>
+      <div class="kpi"><span>Views against target</span><b>sample</b></div>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>Creator</th><th>Tier</th><th>Platform</th><th>Post</th><th>Posted</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>ER</th><th>Fetched</th></tr>
+      <tr><td>@sample_creator_09</td><td>Nano</td><td>TikTok</td><td>link</td><td>15 Jan</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>20 Jan</td></tr>
+      <tr><td>@sample_creator_05</td><td>Micro</td><td>TikTok</td><td>link</td><td>17 Jan</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>20 Jan</td></tr>
+      <tr><td>@sample_creator_12</td><td>Micro</td><td>Instagram</td><td>link</td><td>18 Jan</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>sample</td><td>20 Jan</td></tr>
+    </table></div>
+    <p class="small" style="margin-top:8px">Report status: <b>Draft, not checked</b>. <span class="btn s">Mark as checked</span> A report can be exported for the client only after a named person has checked it.</p>
+  </div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>Select a campaign, see every post link, numbers fetched automatically, live while the campaign runs. <span class="tag t-ag">Agreed</span></li>
+<li>Reports are editable and checked by the team before they go to a client. <span class="tag t-ag">Agreed</span></li>
+<li>Insights and slide reports were asked for on 12 November but ruled out of the first phase of the reporting project on 9 November. Shown greyed until one ruling stands. <span class="tag t-ru">To rule</span></li>
+<li>Engagement rate and view rate have two definitions in use in the team. One must be chosen before this screen computes them. <span class="tag t-ru">To rule</span></li>
+<li>No creator rates or costs on this screen for general users; cost per view appears only for KOL operations and finance. <span class="tag t-pr">Proposed</span></li>
+<li>When a campaign closes, results are written to the activation database. <span class="tag t-ag">Agreed</span></li></ol></div></div>
+</section>
+
+<!-- 8 DB SCREENS -->
+<section id="dbscreen">
+<h1>KOL database screens</h1>
+<p class="lead">Two look-up screens on top of the two databases, plus the hand-entry form for Mega+ and above.</p>
+<h2>Screen 8.1: Find a creator</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>database / creators</span></div>
+  <div class="top"><b>KOL database</b><span class="sp"></span><span class="btn s">Category &#9662;</span><span class="btn s">Followers &#9662;</span><span class="btn s">Tier &#9662;</span><span class="btn s">Platform &#9662;</span><span class="btn s">Worked with us</span></div>
+  <div class="body"><div class="scroll"><table>
+    <tr><th>Creator</th><th>Platform</th><th>Followers</th><th>Tier</th><th>Category</th><th>Paid: ER</th><th>Organic: ER</th><th>Profile ER</th><th>Times worked</th><th>Last paid</th></tr>
+    <tr><td>@sample_creator_02</td><td>Instagram</td><td>412,000</td><td>Macro</td><td>Food</td><td>sample</td><td>sample</td><td>sample</td><td>3</td><td>sample, Oct 2026</td></tr>
+    <tr><td>@sample_creator_05</td><td>TikTok</td><td>64,000</td><td>Micro</td><td>Lifestyle</td><td>sample</td><td>sample</td><td>sample</td><td>1</td><td>sample, Jun 2026</td></tr>
+    <tr><td>@sample_creator_21</td><td>TikTok</td><td>1,300,000</td><td>Mega</td><td>Comedy</td><td>none yet</td><td>sample</td><td>sample</td><td>0</td><td>none</td></tr>
+  </table></div></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>Search starts from category and follower range, then performance, rate and reliability. <span class="tag t-ag">Agreed</span></li>
+<li>Performance is split into paid (branded) and organic content. <span class="tag t-ag">Agreed</span></li>
+<li>"Times worked" and "Last paid" are worked out from the activation database, never typed. <span class="tag t-ag">Agreed</span></li>
+<li>Tier is worked out from followers using the Netlink bands. A client's own tier (Mayora's) is kept on the activation, so both can be shown without confusion. <span class="tag t-pr">Proposed</span></li></ol></div></div>
+<h2>Screen 8.2: Log a direct activation (Mega+ and above)</h2>
+<div class="wfrow"><div class="wf">
+  <div class="bar"><i></i><i></i><i></i><span>database / activations / new</span></div>
+  <div class="top"><b>Log a direct activation</b><span class="sp"></span><span class="btn p">Save to activation database</span></div>
+  <div class="body"><div class="grid g4">
+    <div class="field"><label>Campaign</label><div class="inp">KC-2701-014 &#9662;</div></div>
+    <div class="field"><label>Creator</label><div class="inp">search database</div></div>
+    <div class="field"><label>Platform</label><div class="inp">Instagram &#9662;</div></div>
+    <div class="field"><label>Deliverables</label><div class="inp">1 Reel</div></div>
+    <div class="field"><label>Final rate (IDR)</label><div class="inp">&nbsp;</div></div>
+    <div class="field"><label>Posted link</label><div class="inp">&nbsp;</div></div>
+    <div class="field"><label>Contract file</label><div class="inp">+ attach</div></div>
+    <div class="field"><label>Handled by</label><div class="inp">KOL Operations Lead</div></div>
+  </div><p class="small">Results (views, engagement) are then fetched from the link by reporting, the same as any other post.</p></div>
+</div>
+<div class="note"><b>Notes</b><ol>
+<li>For the few creators at Mega+ and above (about ten a year), who are handled directly and do not go through the pipeline. Their data is entered afterwards so tracking stays in one place. <span class="tag t-ag">Agreed</span></li>
+<li>The same form is the route for loading past campaigns from the cleaned historic sheets. <span class="tag t-pr">Proposed</span></li></ol></div></div>
+</section>
+
+<!-- 9 DATA -->
+<section id="data">
+<h1>The data under the screens</h1>
+<p class="lead">Two core tables, as agreed, and the smaller tables that hang off them. Every screen reads and writes these and nothing else.</p>
+<div class="card" style="margin-bottom:14px">
+<svg viewBox="0 0 1000 250" width="100%" role="img" aria-label="How the tables connect">
+  <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5d6875"/></marker></defs>
+  <g font-family="-apple-system,Segoe UI,Arial" font-size="13">
+    <rect x="20" y="95" width="170" height="60" rx="8" fill="#fff" stroke="#1d3557" stroke-width="2"/><text x="105" y="121" text-anchor="middle" font-weight="700">Campaigns</text><text x="105" y="140" text-anchor="middle" fill="#5d6875" font-size="11.5">one row per campaign</text>
+    <rect x="290" y="85" width="210" height="80" rx="8" fill="#f3faf9" stroke="#0f766e" stroke-width="2.5"/><text x="395" y="115" text-anchor="middle" font-weight="700">Activation database</text><text x="395" y="134" text-anchor="middle" fill="#5d6875" font-size="11.5">one row per creator</text><text x="395" y="149" text-anchor="middle" fill="#5d6875" font-size="11.5">per campaign</text>
+    <rect x="290" y="5" width="210" height="50" rx="8" fill="#f3faf9" stroke="#0f766e" stroke-width="2.5"/><text x="395" y="27" text-anchor="middle" font-weight="700">KOL database</text><text x="395" y="44" text-anchor="middle" fill="#5d6875" font-size="11.5">one row per creator account</text>
+    <rect x="600" y="20" width="170" height="50" rx="8" fill="#fff" stroke="#1d3557"/><text x="685" y="42" text-anchor="middle" font-weight="700">Step log</text><text x="685" y="59" text-anchor="middle" fill="#5d6875" font-size="11.5">every status change</text>
+    <rect x="600" y="100" width="170" height="50" rx="8" fill="#fff" stroke="#1d3557"/><text x="685" y="122" text-anchor="middle" font-weight="700">Content pieces</text><text x="685" y="139" text-anchor="middle" fill="#5d6875" font-size="11.5">one row per deliverable</text>
+    <rect x="600" y="180" width="170" height="50" rx="8" fill="#fff" stroke="#1d3557"/><text x="685" y="202" text-anchor="middle" font-weight="700">Contracts, payments</text><text x="685" y="219" text-anchor="middle" fill="#5d6875" font-size="11.5">module 3, with finance</text>
+    <rect x="840" y="60" width="150" height="50" rx="8" fill="#fff" stroke="#1d3557"/><text x="915" y="82" text-anchor="middle" font-weight="700">Revisions</text><text x="915" y="99" text-anchor="middle" fill="#5d6875" font-size="11.5">comments, rounds</text>
+    <rect x="840" y="140" width="150" height="50" rx="8" fill="#fff" stroke="#1d3557"/><text x="915" y="162" text-anchor="middle" font-weight="700">Post results</text><text x="915" y="179" text-anchor="middle" fill="#5d6875" font-size="11.5">fetched numbers, dated</text>
+    <g stroke="#5d6875" stroke-width="1.5" fill="none" marker-end="url(#ah)">
+      <path d="M190,125 L288,125"/><path d="M395,55 L395,83"/><path d="M500,110 L598,50"/><path d="M500,125 L598,125"/><path d="M500,140 L598,200"/><path d="M770,115 L838,88"/><path d="M770,135 L838,162"/>
+    </g>
+    <text x="240" y="117" text-anchor="middle" fill="#5d6875" font-size="11">has many</text>
+  </g>
+</svg>
+<p class="small">Read the arrows as "has many": a campaign has many activations; an activation has many content pieces; a piece has many revisions and many dated result readings.</p>
+</div>
+<div class="er">
+  <div class="ent core"><h3>KOL database <span class="tag t-ag">Agreed</span></h3><ul>
+    <li><span class="k">Creator ID</span>, creator name</li><li>Handle, platform, profile link</li><li>Followers, date read</li><li>Tier (worked out from followers)</li><li>Category, interest</li>
+    <li>Paid content: total views, total engagement, content ER</li><li>Organic content: the same three</li><li>Profile ER, view rate</li><li>Times worked with Netlink (worked out)</li><li>Source and date last refreshed</li>
+    <li class="small">Not here: spend, CPV, CPE, industry, brand. Those belong to activations.</li></ul></div>
+  <div class="ent core"><h3>Activation database <span class="tag t-ag">Agreed</span></h3><ul>
+    <li><span class="k">Activation ID</span>, campaign ID, creator ID</li><li>Month, industry, category, client group, brand</li><li>Platform, deliverables</li><li>Followers and tier at activation</li><li>Client's own tier, if the client has one</li>
+    <li>Media plan number, PO number</li><li>Spend (final rate)</li><li>Views, engagement (summed from posts)</li><li>ER, CPV, CPE, view rate (formulas, never typed)</li><li>Current step, flag, handled directly yes or no</li></ul></div>
+  <div class="ent"><h3>Campaigns</h3><ul>
+    <li><span class="k">Campaign ID</span>, campaign name</li><li>Industry, client, brand</li><li>Platforms, month</li><li>Start date, end date</li><li>Budget, objective, KPI, target</li><li>Media plan number, PO numbers</li><li>Client grid approval, date, proof</li><li>Owner, team</li><li>Grid file, brief files by tier</li></ul></div>
+  <div class="ent"><h3>Content pieces <span class="tag t-pr">Proposed</span></h3><ul>
+    <li><span class="k">Piece ID</span>, activation ID</li><li>Format (Reel, Story, TikTok, ...)</li><li>Stage and round</li><li>Client review needed yes or no</li><li>Due date</li><li>File links (storyline, draft, final)</li><li>Posted link, posted date</li></ul>
+    <h3 style="margin-top:8px">Post results</h3><ul><li>Piece ID, date fetched</li><li>Views, likes, comments, shares, saves</li></ul></div>
+  <div class="ent"><h3>Step log <span class="tag t-pr">Proposed</span></h3><ul><li>Activation ID</li><li>Step, date and time, who</li><li>Note, file attached</li></ul>
+    <h3 style="margin-top:8px">Revisions</h3><ul><li>Piece ID, round</li><li>From (team or client)</li><li>Comment, date</li></ul></div>
+  <div class="ent"><h3>Contracts and payments <span class="tag t-ru">To rule</span></h3><ul><li>Activation ID</li><li>Contract number, file, signed date</li><li>Payment amount, timing, due, paid, proof</li><li>Proof of agreed rate</li></ul><p class="small">Final shape set with finance.</p></div>
+  <div class="ent"><h3>Creator contacts <span class="tag t-pr">Proposed</span></h3><ul><li>Creator ID</li><li>WhatsApp number, email, DM links</li><li>Manager or agency contact</li><li>Identity, tax and bank details (finance only)</li></ul><p class="small">Kept apart from the KOL database so access can be limited.</p></div>
+  <div class="ent"><h3>Look-up lists</h3><ul><li>Tiers: scheme, name, follower band</li><li>Categories and industries</li><li>Clients, brands, client contacts</li><li>Users: name, role, brands, introduction message</li><li>Formulas: one written definition per measure</li></ul></div>
+</div>
+<h2>Tier bands (Netlink)</h2>
+<div class="card"><table><tr><th>Nano</th><th>Micro</th><th>Macro</th><th>Mega</th><th>Mega+</th><th>Mega++</th><th>Mega+++</th></tr>
+<tr><td>1,000 to 10,000</td><td>10,000 to 100,000</td><td>100,000 to 1 million</td><td>1 to 5 million</td><td>5 to 10 million</td><td>10 to 20 million</td><td>above 20 million</td></tr></table>
+<p class="small" style="margin-top:6px">Followers. Agreed 12 November. Mayora's own tiers and cost-per-view benchmarks stay as they are this year and are stored beside these, not instead of them. A mid tier is parked. Formulas are still being validated by the KOL Operations Lead.</p></div>
+</section>
+
+<!-- 10 STATUS -->
+<section id="status">
+<h1>Statuses and rules</h1>
+<p class="lead">The ten steps every creator moves through, who moves each one in version one, and what the system will do by itself later.</p>
+<div class="card scroll"><table>
+<tr><th>#</th><th>Step</th><th>It means</th><th>Version one: who and how</th><th>Phase 2</th><th>Clock and flag</th></tr>
+<tr><td>1</td><td><b>Contact initiated</b></td><td>The introduction message has gone out from a company account.</td><td>KOL Executive presses a contact button, sends, confirms.</td><td>System sends it by email, and by WhatsApp where the creator has agreed to be contacted. Instagram and TikTok do not let a business write first, so those stay a button.</td><td>No reply in 2 days: Follow up due. Then a second message, then a comment and tag. Still silent: Late, suggest a replacement.</td></tr>
+<tr><td>2</td><td><b>Reply received</b></td><td>The creator has answered.</td><td>KOL Executive ticks it.</td><td>Detected from the inbox.</td><td></td></tr>
+<tr><td>3</td><td><b>Rates received</b></td><td>The creator has quoted a rate or sent a rate card.</td><td>KOL Executive enters the quoted rate.</td><td>Rate spotted in the chat.</td><td>Steps 3 and 4 in either order.</td></tr>
+<tr><td>4</td><td><b>Brief shared</b></td><td>The brief for the creator's tier has been sent.</td><td>KOL Executive sends the tier's brief and ticks it.</td><td>Sent automatically.</td><td></td></tr>
+<tr><td>5</td><td><b>Final rates logged</b></td><td>Negotiation is done and the rate is agreed.</td><td>KOL Executive enters the final rate and attaches proof.</td><td>Proof captured from the chat.</td><td>Allowed while the client's grid approval is still pending.</td></tr>
+<tr><td>6</td><td><b>Contract signed</b></td><td>The contract (SPK) is signed.</td><td>Marked when the signed contract is attached in module 3.</td><td></td><td>Locked until the grid is "Approved final". <span class="tag t-pr">Proposed</span></td></tr>
+<tr><td>7</td><td><b>Content under production</b></td><td>The creator is making the content.</td><td>Starts by itself after step 6; content pieces appear in module 2.</td><td></td><td>At risk 2 working days before a due date.</td></tr>
+<tr><td>8</td><td><b>Sent to client</b></td><td>Final content is with the client.</td><td>Counted from module 2, shown as "2 of 4".</td><td></td><td>Late client reply moves the dates by the same number of days.</td></tr>
+<tr><td>9</td><td><b>Client approved</b></td><td>The client has approved.</td><td>Counted from module 2.</td><td></td><td></td></tr>
+<tr><td>10</td><td><b>Content posted</b></td><td>The post is live and the link is in.</td><td>KOL Executive pastes the link in module 2.</td><td>Link picked out of the creator's reply.</td><td>Starts reporting and the payment step.</td></tr>
+</table></div>
+<h2>Ways out of the pipeline <span class="tag t-pr">Proposed</span></h2>
+<div class="grid g3">
+  <div class="card"><h3>No reply</h3><p class="small">After the follow-ups are used up. The creator is kept on the list, greyed, with the date.</p></div>
+  <div class="card"><h3>Declined or dropped</h3><p class="small">Creator said no, price too high, or the client removed the name. A reason is required.</p></div>
+  <div class="card"><h3>Replaced</h3><p class="small">A new creator of a similar persona is added and linked to the one replaced, so the campaign's history is complete.</p></div>
+</div>
+<h2>The approval gate</h2>
+<div class="card"><table>
+<tr><th>Client grid approval</th><th>Creators can move as far as</th><th>Why</th></tr>
+<tr><td>Not yet approved</td><td>Step 5, final rates logged</td><td>Price checks run with KOL operations while the client reviews the grid.</td></tr>
+<tr><td>Approved names only</td><td>Step 5, final rates logged</td><td>The client has agreed the names and waits for prices.</td></tr>
+<tr><td>Approved final</td><td>All steps</td><td>No creator is contracted before the grid is approved.</td></tr>
+</table></div>
+</section>
+
+<!-- 11 ROLES -->
+<section id="roles">
+<h1>Who sees what</h1>
+<p class="lead">Permissions were not discussed on 12 November. This is a first proposal, built on two existing rules: creator rates stay inside KOL operations and finance, and the client sees approvals and results, never negotiations.</p>
+<div class="card scroll"><table>
+<tr><th>Seat</th><th>Campaign management</th><th>Content management</th><th>Finance and billing</th><th>Reporting</th><th>Rates and costs</th><th>Creator contacts</th><th>Identity, tax, bank</th></tr>
+<tr><td><b>KOL Executive</b></td><td>Own campaigns: edit</td><td>Own campaigns: edit</td><td>View own</td><td>View</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td><b>KOL Operations Lead</b></td><td>All: edit</td><td>All: edit, approve</td><td>View all</td><td>View, check reports</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td><b>KOL Planner (strategy)</b></td><td>View</td><td>View</td><td>No</td><td>View</td><td>Benchmarks only</td><td>No</td><td>No</td></tr>
+<tr><td><b>Finance admin</b></td><td>View</td><td>No</td><td>Edit</td><td>View</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><b>Admin</b></td><td>All</td><td>All</td><td>All</td><td>All</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+<tr><td><b>Data team (builders)</b></td><td colspan="4">Technical access to build and maintain; test data while building</td><td>As needed</td><td>As needed</td><td>No</td></tr>
+<tr><td><b>Client</b></td><td colspan="7">No login in version one. Receives content for approval and checked reports by email.</td></tr>
+</table></div>
+<p class="small"><span class="tag t-pr">Proposed</span> throughout. Every user signs in with a company Google account, so there are no separate passwords to manage.</p>
+</section>
+
+<!-- 12 LINKS -->
+<section id="links">
+<h1>Links to other builds</h1>
+<p class="lead">This system touches five other pieces of work. The admin holds the full register of 20 points; these are the ones that shape the build.</p>
+<div class="card" style="margin-bottom:14px">
+<svg viewBox="0 0 1000 300" width="100%" role="img" aria-label="How the system connects to other builds">
+  <defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5d6875"/></marker></defs>
+  <g font-family="-apple-system,Segoe UI,Arial" font-size="13">
+    <rect x="10" y="30" width="170" height="56" rx="8" fill="#fff" stroke="#9aa4b1" stroke-dasharray="5 4"/><text x="95" y="54" text-anchor="middle" font-weight="700">Discovery tool</text><text x="95" y="72" text-anchor="middle" fill="#5d6875" font-size="11.5">bought, three months</text>
+    <rect x="10" y="130" width="170" height="70" rx="8" fill="#fff" stroke="#1d3557"/><text x="95" y="155" text-anchor="middle" font-weight="700">Strategy system</text><text x="95" y="173" text-anchor="middle" fill="#5d6875" font-size="11.5">KOL Planners build the grid</text><text x="95" y="188" text-anchor="middle" fill="#5d6875" font-size="11.5">with the company's Claude</text>
+    <rect x="290" y="70" width="250" height="150" rx="10" fill="#f4f7fb" stroke="#1d3557" stroke-width="2.5"/><text x="415" y="96" text-anchor="middle" font-weight="700" font-size="14">KOL Operations System</text>
+    <rect x="305" y="108" width="105" height="30" rx="5" fill="#1d4ed8"/><text x="357" y="128" text-anchor="middle" fill="#fff" font-size="12">1 Campaign</text>
+    <rect x="420" y="108" width="105" height="30" rx="5" fill="#7c3aed"/><text x="472" y="128" text-anchor="middle" fill="#fff" font-size="12">2 Content</text>
+    <rect x="305" y="145" width="105" height="30" rx="5" fill="#b45309"/><text x="357" y="165" text-anchor="middle" fill="#fff" font-size="12">3 Finance</text>
+    <rect x="420" y="145" width="105" height="30" rx="5" fill="#0f766e"/><text x="472" y="165" text-anchor="middle" fill="#fff" font-size="12">4 Reporting</text>
+    <text x="415" y="203" text-anchor="middle" fill="#5d6875" font-size="11.5">working tables: campaigns, activations, creators</text>
+    <rect x="660" y="20" width="200" height="60" rx="8" fill="#eaf5f3" stroke="#0f766e" stroke-width="2"/><text x="760" y="45" text-anchor="middle" font-weight="700">Company data store</text><text x="760" y="63" text-anchor="middle" fill="#5d6875" font-size="11.5">BigQuery, all teams' figures</text>
+    <rect x="660" y="118" width="200" height="56" rx="8" fill="#fff" stroke="#1d3557"/><text x="760" y="142" text-anchor="middle" font-weight="700">Shared drive</text><text x="760" y="160" text-anchor="middle" fill="#5d6875" font-size="11.5">grids, briefs, drafts, proofs</text>
+    <rect x="660" y="212" width="200" height="56" rx="8" fill="#fff" stroke="#1d3557"/><text x="760" y="236" text-anchor="middle" font-weight="700">Finance</text><text x="760" y="254" text-anchor="middle" fill="#5d6875" font-size="11.5">media plan and PO numbers</text>
+    <rect x="290" y="250" width="250" height="40" rx="8" fill="#fff" stroke="#9aa4b1" stroke-dasharray="5 4"/><text x="415" y="275" text-anchor="middle" fill="#5d6875">Creators on WhatsApp and direct messages</text>
+    <g stroke="#5d6875" stroke-width="1.5" fill="none" marker-end="url(#ah2)">
+      <path d="M95,86 L95,128"/><path d="M180,165 L288,150"/><path d="M540,110 L658,60"/><path d="M540,146 L658,146"/><path d="M658,236 L542,190"/><path d="M415,220 L415,248"/><path d="M760,80 L760,116" stroke-dasharray="4 3"/>
+    </g>
+    <text x="232" y="146" text-anchor="middle" fill="#5d6875" font-size="11">approved grid</text>
+    <text x="600" y="70" text-anchor="middle" fill="#5d6875" font-size="11">results, benchmarks</text>
+    <text x="600" y="139" text-anchor="middle" fill="#5d6875" font-size="11">files</text>
+    <text x="606" y="228" text-anchor="middle" fill="#5d6875" font-size="11">numbers</text>
+  </g>
+</svg></div>
+<div class="card scroll"><table>
+<tr><th>Other build</th><th>Where they meet</th><th>What follows</th><th></th></tr>
+<tr><td><b>Reporting system</b> (data team)</td><td>Module 4 is that dashboard's KOL tab.</td><td>One build, one owner, one date. Its post links come from this system once modules 1 and 2 are live.</td><td><span class="tag t-pr">Proposed</span></td></tr>
+<tr><td><b>Company data store</b></td><td>The store is ruled as BigQuery with the shared drive as its filing cabinet. It is filled by scheduled loads, not by people typing.</td><td>BigQuery is built for analysis, not for screens that save many small changes a day; Google says so itself. So the screens save to a small working database, and every night its tables are copied into the company store. All figures are then in BigQuery, in one place, for reporting and for the strategy team. Ruled 15 November 2026.</td><td><span class="tag t-ag">Agreed</span></td></tr>
+<tr><td><b>Strategy system</b></td><td>The KOL Planners' grid is the input to module 1. Their KOL skill keeps its own creator tracker.</td><td>One grid template for the discovery export, the strategy grid and the upload. The KOL database becomes the single list of creators; the strategy skill reads it.</td><td><span class="tag t-pr">Proposed</span></td></tr>
+<tr><td><b>Discovery tool</b></td><td>Its export fills the grid and adds new creators to the KOL database.</td><td>The purchase must include export of the grid with contacts, and the right to keep that data in Netlink's own system.</td><td><span class="tag t-ru">To rule</span></td></tr>
+<tr><td><b>Team WIP Tracker</b> (KOL team's sheet)</td><td>It tracks project dates and On track, At risk, Late flags, which module 1 also does.</td><td>Module 1 takes over the tracker once live, so the team keeps one status, not two.</td><td><span class="tag t-pr">Proposed</span></td></tr>
+<tr><td><b>Shared drive</b></td><td>Campaign files and the KOL data folder.</td><td>Files per campaign under the brand's folder; one agreed place for KOL data that the store's loads read.</td><td><span class="tag t-pr">Proposed</span></td></tr>
+<tr><td><b>Company Claude plugin</b></td><td>Staff task numbers begin with "T-".</td><td>Campaign IDs begin with "KC-" so the two are never confused.</td><td><span class="tag t-pr">Proposed</span></td></tr>
+</table></div>
+</section>
+
+<!-- 13 PLAN -->
+<section id="plan">
+<h1>Build plan</h1>
+<p class="lead">All four modules in use for Mayora in January 2027. A proposed sequence; the data team confirms the days for each step before dates are fixed.</p>
+<div class="card scroll" style="margin-bottom:14px">
+<div class="pl" style="min-width:820px">
+  <div class="h"></div><div class="h">16 to 20 Nov</div><div class="h">23 Nov to 4 Dec</div><div class="h">7 to 18 Dec</div><div class="h">21 Dec to 2 Jan</div><div class="h">5 to 16 Jan</div><div class="h">19 to 30 Jan</div>
+  <div class="r">4 Reporting</div><div class="b" style="background:#0f766e">Live 19 Nov</div><div class="b" style="background:#0f766e;opacity:.55;grid-column:span 5">Improved in use; takes links from modules 1 and 2 when they arrive</div>
+  <div class="r">Foundations</div><div class="b" style="background:#475569">Sign-off of drawings</div><div class="b" style="background:#475569">Sign-in, tables, look-up lists</div><div class="e" style="grid-column:span 4"></div>
+  <div class="r">1 Campaign</div><div class="e"></div><div class="b" style="background:#1d4ed8">Set-up, grid upload</div><div class="b" style="background:#1d4ed8">Pipeline, flags, creator panel; trial on one campaign</div><div class="e" style="grid-column:span 3"></div>
+  <div class="r">2 Content</div><div class="e" style="grid-column:span 3"></div><div class="b" style="background:#7c3aed">Board, revisions, client approval</div><div class="e" style="grid-column:span 2"></div>
+  <div class="r">3 Finance</div><div class="e"></div><div class="b" style="background:#b45309;opacity:.55">Session with finance</div><div class="b" style="background:#b45309;opacity:.55">Design agreed</div><div class="e"></div><div class="b" style="background:#b45309">Contracts, payments, billing pack</div><div class="e"></div>
+  <div class="r">Go live</div><div class="e" style="grid-column:span 2"></div><div class="b" style="background:#475569;opacity:.55">Historic data cleaned and loaded</div><div class="e" style="grid-column:span 2"></div><div class="b" style="background:#15803d">Full trial, training, in use</div>
+</div></div>
+<div class="grid g2">
+<div class="card"><h3>Who does what</h3><table>
+<tr><td><b>Data team (two builders)</b></td><td>Write all the code, set up the database and hosting, run the tests.</td></tr>
+<tr><td><b>Admin (specifications)</b></td><td>Drawings; a written specification per module (screens, fields, rules); the test list each piece must pass; the prompts for the phase 2 automation.</td></tr>
+<tr><td><b>KOL Operations Lead and team</b></td><td>Validate screens, steps and formulas; clean the historic data; trial module 1 on a live campaign.</td></tr>
+<tr><td><b>Finance team</b></td><td>One working session to design module 3; name a finance admin as its user.</td></tr>
+<tr><td><b>Admin</b></td><td>Rulings on the open points; the discovery tool purchase; approval of each module before it goes live.</td></tr>
+<tr><td><b>Founders</b></td><td>Green light for the project and its running cost.</td></tr></table></div>
+<div class="card"><h3>What makes January possible, and what puts it at risk</h3>
+<ul style="padding-left:18px;margin:4px 0">
+<li><b>Version one is manual on messaging.</b> Buttons and ticks, no automatic chat. This is what keeps the build to weeks.</li>
+<li><b>Two builders carry three jobs:</b> this system, the reporting dashboard and the company data store's loads. Their order of work needs to be set explicitly.</li>
+<li><b>Finance session by early December,</b> or module 3 slips past January.</li>
+<li><b>Year-end holidays</b> fall inside the content management build.</li>
+<li><b>Historic data</b> must be cleaned before benchmarks mean anything.</li>
+<li><b>"In January"</b> here means in use by the end of January, after a trial on one real campaign, not on the first day of the month.</li></ul>
+<h3 style="margin-top:10px">Phase 2, after January</h3>
+<p class="small">Checked against the platforms' own rules on 15 November 2026:</p><ul class="small" style="padding-left:18px;margin:2px 0;color:var(--mute)"><li><b>Possible on every channel:</b> once a creator has replied, the chat can appear inside the system, with rate and link detection and follow-ups, within each platform's reply window.</li><li><b>First message by the system:</b> email, and WhatsApp with an approved template where the creator has agreed to be contacted.</li><li><b>First message stays a button:</b> Instagram and TikTok do not allow a business to write first; X restricts it.</li><li><b>Not allowed:</b> unofficial WhatsApp connections, which risk the company number being banned.</li></ul></div>
+</div>
+</section>
+
+<!-- 14 DECISIONS -->
+<section id="decide">
+<h1>Decisions needed</h1>
+<p class="lead">What has to be ruled for the build to start, and by whom.</p>
+<h2>For the founders</h2>
+<div class="card"><table>
+<tr><th>#</th><th>Decision</th><th>Why now</th></tr>
+<tr><td>F1</td><td>Green light to build the KOL Operations System in-house, to be in use for Mayora in January 2027.</td><td>The module 1 build should start in the week of 23 November.</td></tr>
+<tr><td>F2</td><td>A company-owned cloud account for the system and its data. Running cost in the order of USD 25 a month for the working database; the company data store is expected to stay within Google's free allowance at this size.</td><td>So the system belongs to Netlink and not to any one person's account.</td></tr>
+<tr><td>F3</td><td>The discovery tool purchase for three months.</td><td>The grid, and the creator list that feeds the KOL database, come from it.</td></tr>
+<tr><td>F4</td><td>The data team's order of work across this system, the reporting dashboard and the company data store.</td><td>The same two people build all three.</td></tr>
+</table></div>
+<h2>For the working team</h2>
+<div class="card"><table>
+<tr><th>#</th><th>Decision</th><th>Who</th><th>Needed by</th></tr>
+<tr><td>T1</td><td>Insights and slide reports: in the 19 November release, or later.</td><td>Admin</td><td>before 19 November</td></tr>
+<tr><td>T2</td><td>One definition each for engagement rate and view rate.</td><td>KOL Operations Lead, Admin</td><td>before 19 November</td></tr>
+<tr><td>T3</td><td>Which product hosts the working database (the shape is ruled: a working database copied nightly into the company data store).</td><td>Admin, data team</td><td>before foundations start</td></tr>
+<tr><td>T4</td><td>The campaign ID pattern and its link to the media plan number and PO numbers.</td><td>Admin, finance</td><td>before module 1 build</td></tr>
+<tr><td>T5</td><td>One grid template for discovery export, strategy grid and upload.</td><td>KOL Operations Lead, strategy lead</td><td>before module 1 build</td></tr>
+<tr><td>T6</td><td>Module 1 replaces the Team WIP Tracker once live.</td><td>KOL Operations Lead</td><td>before module 1 trial</td></tr>
+<tr><td>T7</td><td>Client review by tier: every piece for mega and macro, a sample for micro and nano.</td><td>KOL Operations Lead, Admin</td><td>before module 2 build</td></tr>
+<tr><td>T8</td><td>Who sees rates, contacts and identity documents (the table under "Who sees what").</td><td>Admin, finance</td><td>before foundations start</td></tr>
+<tr><td>T9</td><td>The finance working session and the finance admin for module 3.</td><td>Admin, finance</td><td>early December</td></tr>
+<tr><td>T10</td><td>Every item marked <span class="tag t-pr">Proposed</span> on these pages: accept, change or reject.</td><td>Whole team</td><td>at sign-off</td></tr>
+</table></div>
+</section>
+
+</main>
+</div>
+<script>
+const steps=[
+ [1,2,'o','Brief and strategy','Client brief arrives. The strategy team writes the strategy and the KOL plan.'],
+ [2,2,'o','Discovery and grid','KOL Planners search the bought discovery tool and build the grid with estimated performance.'],
+ [3,3,'m1','Price checks','KOL operations contacts creators for rates while the client reviews the grid.'],
+ [4,1,'o','Client approves the grid','Outright, or names only with final approval after prices.'],
+ [5,3,'m1','Create campaign','Set-up fields, approved grid, briefs by tier. The system makes the campaign ID.'],
+ [6,3,'m1','Outreach','Introduction message from a company account. Follow up after 2 days.'],
+ [7,4,'m1','Reply, rate, brief','Creator replies, quotes a rate, receives the brief. Negotiation by chat.'],
+ [8,3,'m1','Final rate logged','Agreed rate entered with proof.'],
+ [9,5,'m3','Contract','Contract (SPK) made and signed. Documents collected.'],
+ [10,4,'m2','Production','Creator sends storyline, draft, final. Team reviews; revisions go back.'],
+ [11,1,'m2','Client approval','Client approves or asks for changes, by email. Shown as "2 of 4".'],
+ [12,4,'m2','Posting','Creator posts and sends the link.'],
+ [13,6,'m4','Reporting','Numbers fetched from the link. Live results; checked reports to the client.'],
+ [14,5,'m3','Payment and billing','Creator paid on proof. Billing pack to invoice the client.'],
+ [15,6,'m4','Activation database','Cost and results written back for future benchmarks.']
+];
+const lanes=['Client','Strategy team','KOL operations','Creator','Finance','The system'];
+const L=document.getElementById('lanes');
+let h='<div></div>'+lanes.map(x=>'<div class="lh">'+x+'</div>').join('');
+const lab={o:['c0','Outside'],m1:['c1','Module 1'],m2:['c2','Module 2'],m3:['c3','Module 3'],m4:['c4','Module 4']};
+steps.forEach(s=>{h+='<div class="n">'+s[0]+'</div>';for(let c=1;c<=6;c++){h+=c===s[1]?'<div class="step '+s[2]+'"><b>'+s[3]+'</b>'+s[4]+'<br><span class="chip '+lab[s[2]][0]+'">'+lab[s[2]][1]+'</span></div>':'<div></div>'}});
+L.innerHTML=h;
+
+const stepNames=['Contact initiated','Reply received','Rates received','Brief shared','Final rates logged','Contract signed','Content under production','Sent to client','Client approved','Content posted'];
+const cr=[
+ ['@sample_creator_01','Mega','Instagram',8,'Sent to client 1 of 1','ok','On track','today'],
+ ['@sample_creator_02','Macro','Instagram',5,'Final rates logged','risk','At risk','1 day'],
+ ['@sample_creator_03','Macro','TikTok',3,'Rates received','ok','On track','today'],
+ ['@sample_creator_05','Micro','TikTok',9,'Client approved 1 of 1','ok','On track','today'],
+ ['@sample_creator_07','Micro','Instagram',1,'Contact initiated','late','Late','5 days'],
+ ['@sample_creator_09','Nano','TikTok',10,'Content posted','ok','Done','4 days'],
+ ['@sample_creator_11','Nano','Instagram',1,'Contact initiated','risk','Follow up due','2 days'],
+ ['@sample_creator_14','Micro','TikTok',0,'Declined: rate above budget','out','Out','3 days']
+];
+const P=document.getElementById('pipe');
+let t='<tr><th>Creator</th><th>Tier</th><th>Platform</th><th>Steps 1 to 10</th><th>Now</th><th>Flag</th><th>Last move</th><th>Contact</th><th></th></tr>';
+cr.forEach((c,i)=>{let d='';for(let k=1;k<=10;k++){d+='<i class="'+(c[3]===0?'x':k<c[3]?'d':k===c[3]?(c[3]===10?'d':'c'):'')+'"></i>'}
+ t+='<tr class="click" data-i="'+i+'"><td><b>'+c[0]+'</b></td><td>'+c[1]+'</td><td>'+c[2]+'</td><td><div class="dots">'+d+'</div></td><td>'+c[4]+'</td><td><span class="flag f-'+c[5]+'">'+c[6]+'</span></td><td class="small">'+c[7]+'</td><td><span class="btn s">WA</span> <span class="btn s">Email</span> <span class="btn s">DM</span></td><td><span class="btn s">&times;</span></td></tr>'});
+P.innerHTML=t;
+function panel(i){const c=cr[i];document.getElementById('pn').textContent=c[0];document.getElementById('pt').textContent=c[1]+', '+c[2];
+ let s='';stepNames.forEach((n,k)=>{const done=c[3]>k;const lock=k===5&&!done;s+='<tr><td>'+(k+1)+'</td><td>'+(done?'&#9745;':'&#9744;')+' '+n+(lock?' <span class="tag t-gr">locked until grid approved final</span>':'')+'</td><td class="small">'+(done?'done':'')+'</td></tr>'});
+ document.getElementById('steps').innerHTML=s;
+ P.querySelectorAll('tr').forEach(r=>r.classList.toggle('sel',r.dataset.i==i))}
+P.addEventListener('click',e=>{const r=e.target.closest('tr.click');if(r){panel(+r.dataset.i);document.getElementById('pn').scrollIntoView({behavior:'smooth',block:'center'})}});
+panel(1);
+
+const links=[...document.querySelectorAll('nav a')];
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));links.forEach(a=>a.classList.toggle('on',a.dataset.s===id));window.scrollTo(0,0);try{history.replaceState(null,'','#'+id)}catch(e){}}
+links.forEach(a=>a.addEventListener('click',()=>show(a.dataset.s)));
+document.addEventListener('keydown',e=>{const i=links.findIndex(a=>a.classList.contains('on'));if(e.key==='ArrowRight'&&i<links.length-1)show(links[i+1].dataset.s);if(e.key==='ArrowLeft'&&i>0)show(links[i-1].dataset.s)});
+show((location.hash||'#overview').slice(1));
+</script>
+</body>
+</html>

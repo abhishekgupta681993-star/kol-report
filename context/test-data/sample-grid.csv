@@ -1,0 +1,12 @@
+Handle,Platform,Creator name,Followers,Category,Average views,Estimated views,Planned cost (IDR),Deliverables,WhatsApp,Email,Notes
+@sample_creator_01,Instagram,Sample Creator One,1300000,Food,410000,520000,60000000,1 Reel,620000000001,one@example.com,
+@sample_creator_02,Instagram,Sample Creator Two,412000,Food,96000,164800,18000000,1 Reel; 2 Story,620000000002,two@example.com,
+sample_creator_03,TikTok,Sample Creator Three,230000,Lifestyle,71000,92000,9000000,1 TikTok,620000000003,,handle given without the @ sign
+@sample_creator_05,TikTok,Sample Creator Five,64000,Lifestyle,22000,25600,2500000,1 TikTok,,five@example.com,no WhatsApp number
+@sample_creator_07,Instagram,Sample Creator Seven,48000,Comedy,9000,19200,2000000,1 Reel,620000000007,,
+@sample_creator_09,TikTok,Sample Creator Nine,8200,Food,3100,3280,500000,1 TikTok,620000000009,,
+@SAMPLE_CREATOR_02,instagram,Sample Creator Two,412000,Food,96000,164800,18000000,1 Reel,620000000002,,duplicate of row 2 in other letter case
+@sample_creator_30,Instagram,Sample Creator Thirty,7400000,Entertainment,1900000,2960000,350000000,1 Reel,,,Mega+ (handled directly)
+,TikTok,Sample Creator No Handle,15000,Food,4000,6000,700000,1 TikTok,,,row with no handle (must be rejected)
+@sample_creator_31,Threads,Sample Creator Thirty One,20000,Food,5000,8000,800000,1 Post,,,platform not on the list (must be rejected)
+@sample_creator_32,TikTok,Sample Creator Thirty Two,640,Food,300,256,100000,1 TikTok,,,below 1000 followers (no tier)

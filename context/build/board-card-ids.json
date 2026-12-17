@@ -1,0 +1,987 @@
+[
+ {
+  "pos": 1,
+  "name": "S How this board works",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fba24523029af846cc5",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 2,
+  "name": "F Read part 3 against what is built",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbac1b33a03f789fd80",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 3,
+  "name": "M Read part 4 against what is built",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbb10502ac31cdd1de5",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 4,
+  "name": "C Read part 5 against what is built",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbb898904b3392910fe",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 5,
+  "name": "R Read part 6 against what is built",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbc63e382786bf3953b",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 6,
+  "name": "O Four design documents, data model first",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbce4a5b3c32556c735",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 7,
+  "name": "O One set of days per module",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbd0450ed2e411d97d5",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 8,
+  "name": "O Monthly cost of hosting the live system",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbdbae756e74b5c9c9d",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 9,
+  "name": "O Two shared WhatsApp inbox products priced",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbed2c6d661b6a25468",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 10,
+  "name": "O Apify: Instagram test and the cost of daily reads",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbf1fcdbe98d0cbb95e",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 11,
+  "name": "O Client reviewer sign-in: your proposal",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fbf0bbbcd06090589ce",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 12,
+  "name": "O TikTok rounding at three sizes",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fc039a226e3f09f1af1",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 13,
+  "name": "D Where the working database is hosted",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fc0eca2f1dd0a3d10b5",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 14,
+  "name": "D Campaign code format",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fc17f84e066099c3fca",
+  "checklistId": null,
+  "items_added": 0,
+  "closed_in_done": "8 December 2026"
+ },
+ {
+  "pos": 15,
+  "name": "D Which cost per view a report leads with",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fc2f58484af19ffbef6",
+  "checklistId": null,
+  "items_added": 0,
+  "closed_in_done": "8 December 2026"
+ },
+ {
+  "pos": 16,
+  "name": "D Where the paid and organic split comes from",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fe678ed1cd214de5dfa",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 17,
+  "name": "D Rates and costs in the company store",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fe7e391a463e53281bb",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 18,
+  "name": "D Creator data hosted outside Indonesia",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fe884413559e5ed6c1b",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 19,
+  "name": "D Shared WhatsApp inbox product and cost",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fe82c5e74bcd4b0e53f",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 20,
+  "name": "D Grid headings from the discovery tool export",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fe913ef3844a9d506b0",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 21,
+  "name": "D House benchmark figures per tier and platform",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fea00ecbfd48bd639a6",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 22,
+  "name": "D How a client reviewer signs in",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152feaeb2b8293387555bd",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 23,
+  "name": "D Who adds and removes client reviewers",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152febd1705fbe6dde7811",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 24,
+  "name": "D Apify's monthly cost",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fec1f05ffc2aecf1f56",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 25,
+  "name": "D Client results in a later version",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fec9a7f22cc1518f417",
+  "checklistId": null,
+  "items_added": 0,
+  "closed_in_done": "8 December 2026"
+ },
+ {
+  "pos": 26,
+  "name": "D Confirm assumptions A1 to A4",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fedaeff1aa6f0e2df33",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 27,
+  "name": "D Confirm assumptions B1 to B6",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fed138376a3cf0cf3a4",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 28,
+  "name": "D Confirm assumptions D1 to D6",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fee704ec31f99a67694",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 29,
+  "name": "D Rule for recommending posts to boost",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fefb4946bd2e6377b05",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 30,
+  "name": "D A client's own setting values",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b152fef5b115599daa73e8d",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 31,
+  "name": "D Admin writing code in the repository",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530165f89f6f68ba007a2",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 32,
+  "name": "D Share of voice in this system",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530169bc26de95e24215d",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 33,
+  "name": "S Hosted test address and live address",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301727e2109e151f9526",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 34,
+  "name": "F Sign-in with company Google accounts",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153018b257da7d7a675948",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d123a588023fea15f9",
+  "items_added": 3
+ },
+ {
+  "pos": 35,
+  "name": "F Roles enforced in the database",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530185ca99d9f6b44bc83",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d16399ec27cf7223db",
+  "items_added": 3
+ },
+ {
+  "pos": 36,
+  "name": "F Client reviewer sign-in and blocks",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153019e082ef1a56c943fe",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d2aa6b7c919e304f21",
+  "items_added": 2
+ },
+ {
+  "pos": 37,
+  "name": "F Tiers by followers and clean handles",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301a5ca99d9f6b44be5f",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d2b99ca58dc63ea2de",
+  "items_added": 2
+ },
+ {
+  "pos": 38,
+  "name": "F The four plan codes from the code site",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301a00558f7dba7974e4",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d313ef3844a9d639b8",
+  "items_added": 1
+ },
+ {
+  "pos": 39,
+  "name": "F Nightly copy to the company store",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301bcf11829c35d6c450",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d3404e88cd98868c42",
+  "items_added": 2
+ },
+ {
+  "pos": 40,
+  "name": "F Backups, restore and no secrets",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301c473972a7b5cb4f9b",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d4d9e311308136499f",
+  "items_added": 2
+ },
+ {
+  "pos": 41,
+  "name": "F Two languages on every screen",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301cd65361e17f2e3679",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d484ea92d74ec24825",
+  "items_added": 1
+ },
+ {
+  "pos": 42,
+  "name": "F Settings per client and working days",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301d6d93894ed7ec0e69",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d5c4585c3002dec80d",
+  "items_added": 2
+ },
+ {
+  "pos": 43,
+  "name": "F Settings screen: bands and benchmark prices",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301eec98d76978063b0c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d5df5776701c79db8d",
+  "items_added": 1
+ },
+ {
+  "pos": 44,
+  "name": "F Formulas held in the database",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301f5717b1b8782ab6a5",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d674d78d670fa2029f",
+  "items_added": 1
+ },
+ {
+  "pos": 45,
+  "name": "F \"Other\" entries named by a lead",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15301fd864dd28d767d6a8",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d6fa5c5527b53437aa",
+  "items_added": 1
+ },
+ {
+  "pos": 46,
+  "name": "M Create and edit a campaign",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153049827d1646e94c3ed5",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d7139980512c7d9af8",
+  "items_added": 3
+ },
+ {
+  "pos": 47,
+  "name": "M Brief intake checklist and large budgets",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304af425d72038f04ef6",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d7663d9b3ad45a8dc5",
+  "items_added": 2
+ },
+ {
+  "pos": 48,
+  "name": "M Grid upload with preview",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304a6acf198f79187d04",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530d83d6fdf95487ae1a7",
+  "items_added": 4
+ },
+ {
+  "pos": 49,
+  "name": "M Brief pairs and their lock",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304b83683d43386f700a",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530ed59eaddf3c17324e8",
+  "items_added": 2
+ },
+ {
+  "pos": 50,
+  "name": "M Contact buttons and introduction message",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304ca5e32f6f5e4bbac0",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530eec04ac5b5befa3b4d",
+  "items_added": 3
+ },
+ {
+  "pos": 51,
+  "name": "M Ten steps and their locks",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304c06d74fe21cd688a3",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530ee72f26a927f209f09",
+  "items_added": 4
+ },
+ {
+  "pos": 52,
+  "name": "M Final rate, proof and vetting lines",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304d3533d01f2b6d9277",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530efadb75d438626c2ea",
+  "items_added": 4
+ },
+ {
+  "pos": 53,
+  "name": "M Rate check of the client cost",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304dba8fd556846ca230",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f085e141f4b0e8bf4a",
+  "items_added": 1
+ },
+ {
+  "pos": 54,
+  "name": "M Grid approvals in order",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304e5f89f6f68ba068bb",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f03e9af6baad210170",
+  "items_added": 2
+ },
+ {
+  "pos": 55,
+  "name": "M Price check and back-up names",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304e9fdf5f6283caf266",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f161151a9485287d68",
+  "items_added": 2
+ },
+ {
+  "pos": 56,
+  "name": "M Contract step creates the pieces",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304f434d97adb1bcf8a6",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f178ed1cd214dff299",
+  "items_added": 2
+ },
+ {
+  "pos": 57,
+  "name": "M Pieces sent, approved, posted (interim)",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15304f8035926ccd2455df",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f2520c48c2dc6d945d",
+  "items_added": 3
+ },
+ {
+  "pos": 58,
+  "name": "M Flags in working days",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530506d70a69ad70955e7",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f2613be4c86ac69c18",
+  "items_added": 3
+ },
+ {
+  "pos": 59,
+  "name": "M Ways out and replacements",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153051e66e26373afe8790",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f32f8f1f2601b85c58",
+  "items_added": 3
+ },
+ {
+  "pos": 60,
+  "name": "M Who sees which campaign",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153051dcbc3cd16384c201",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f367c920995f244fe8",
+  "items_added": 2
+ },
+ {
+  "pos": 61,
+  "name": "M Direct activations (Mega+ and above)",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307a2b5cec5cb265c6cf",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f4101cf548322762ec",
+  "items_added": 2
+ },
+ {
+  "pos": 62,
+  "name": "M Pipeline speed with 200 creators",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307bb99ca58dc63e0de6",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f5c4585c3002dee647",
+  "items_added": 1
+ },
+ {
+  "pos": 63,
+  "name": "M Complete step log",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307b6edd069d25c276a8",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1530f533d5c2e60184747d",
+  "items_added": 1
+ },
+ {
+  "pos": 64,
+  "name": "M Timeline, client delay days, team summary",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307c09178342f447aeec",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531096efd3ab97189c43a",
+  "items_added": 1
+ },
+ {
+  "pos": 65,
+  "name": "M Issue log",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307d6ea5efa108e44205",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310adc083f45fc85714b",
+  "items_added": 1
+ },
+ {
+  "pos": 66,
+  "name": "M Client band beside the tier",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307d9ca96246bb893622",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310bf6054e9f1a7d3f39",
+  "items_added": 1
+ },
+ {
+  "pos": 67,
+  "name": "C Content board and pieces",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307eb7999df6986e55da",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310c69700b12951bcd4f",
+  "items_added": 2
+ },
+ {
+  "pos": 68,
+  "name": "C Versions, review and revisions",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307e536f839a137d0880",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310c84d38f6c48a53c6d",
+  "items_added": 3
+ },
+ {
+  "pos": 69,
+  "name": "C Compliance checklist and approval",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307f7b1c2ad8cae3068d",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310dcf30ba12ed55169d",
+  "items_added": 3
+ },
+ {
+  "pos": 70,
+  "name": "C Senior's check before the client",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15307f84b45c6cf6b13583",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310d10cf27bc95171a85",
+  "items_added": 1
+ },
+ {
+  "pos": 71,
+  "name": "C Skip a stage",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530802614d1648777a9dd",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310e6ddf0e7624379d68",
+  "items_added": 1
+ },
+ {
+  "pos": 72,
+  "name": "C Send to client by email",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153080fe8df388d33cdcbf",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310fd88fcad753691eb5",
+  "items_added": 3
+ },
+ {
+  "pos": 73,
+  "name": "C Client review screen",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530811c0140ba38123c11",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15310f0b417ad69c82d3ca",
+  "items_added": 4
+ },
+ {
+  "pos": 74,
+  "name": "C Passing on and recording client replies",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b153082826599522103b866",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b153110acf64c695cde1dfd",
+  "items_added": 2
+ },
+ {
+  "pos": 75,
+  "name": "C Full run to approved, module 1 follows",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b15308261bf703289d51dcf",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531108f98290b3f471eed",
+  "items_added": 2
+ },
+ {
+  "pos": 76,
+  "name": "C Tell creator to post, record posted",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530830bb60850381a8f6a",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531110dc8ca361fe3530c",
+  "items_added": 2
+ },
+ {
+  "pos": 77,
+  "name": "C No client review: Nano and screenshots",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530acc469ce9475f52596",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531115e481082d50c96a3",
+  "items_added": 4
+ },
+ {
+  "pos": 78,
+  "name": "C Dates, flags and client reply time",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530ad31a203d434cb4f7c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15311248f7e840e012245e",
+  "items_added": 2
+ },
+ {
+  "pos": 79,
+  "name": "C Corrections by the lead",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530ada69a4c9b0a8377b0",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531261817f0fa0dcda51f",
+  "items_added": 1
+ },
+ {
+  "pos": 80,
+  "name": "C Who sees content",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530ae0b68221c5e27dd25",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312679ae96595dfe06eb",
+  "items_added": 1
+ },
+ {
+  "pos": 81,
+  "name": "C Ways out in content",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530af88df9a9c83566a40",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b153127d962f49c2b5b6a3d",
+  "items_added": 1
+ },
+ {
+  "pos": 82,
+  "name": "C Monthly spot-check",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530afe20b5ce85c99566c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312956af12b411bed400",
+  "items_added": 1
+ },
+ {
+  "pos": 83,
+  "name": "C Content actions in the step log",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b044d442f6c5ee43a1",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1531297a18fe66a1bc8885",
+  "items_added": 1
+ },
+ {
+  "pos": 84,
+  "name": "C Board speed with 400 pieces",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b1454e59045c3f56c0",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312a2cb6881616e36ece",
+  "items_added": 1
+ },
+ {
+  "pos": 85,
+  "name": "R Daily read, with day 7 and day 14 kept for the screenshots",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b1e5c880e4b691d055",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312a993679841255badb",
+  "items_added": 3
+ },
+ {
+  "pos": 86,
+  "name": "R Creator screenshots on day 7 and day 14",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b29004c4078ba2af58",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312b4dd265933309180a",
+  "items_added": 2
+ },
+ {
+  "pos": 87,
+  "name": "R Rounded and exact figures",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b22e6095247f598fed",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312bb719ecf1eeb26bf3",
+  "items_added": 1
+ },
+ {
+  "pos": 88,
+  "name": "R Boosted mark and paid figures",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b3d494190f72d48718",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312c271123244f91f599",
+  "items_added": 1
+ },
+ {
+  "pos": 89,
+  "name": "R Performance flag",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b4524f5195eeb0cf04",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312c7823803df829d387",
+  "items_added": 2
+ },
+ {
+  "pos": 90,
+  "name": "R Creator readings and report due dates",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b4e8ba3dd0aef39651",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312d36847cb424a587e2",
+  "items_added": 1
+ },
+ {
+  "pos": 91,
+  "name": "R Report kept as checked",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b537231912ae838f70",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312e10502ac31cdee08f",
+  "items_added": 2
+ },
+ {
+  "pos": 92,
+  "name": "R What a client sees; no screen formulas",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1530b508961f75302cde0a",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b15312ea33fbf9f3c12a63e",
+  "items_added": 2
+ },
+ {
+  "pos": 93,
+  "name": "F Digital operations role",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44413d15cb89d462606",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c479b2b66a641324e5b6",
+  "items_added": 1
+ },
+ {
+  "pos": 94,
+  "name": "M Client cost and planned figures on the grid",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44618289e70d6da80d2",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c4797208a21d0eb98574",
+  "items_added": 1
+ },
+ {
+  "pos": 95,
+  "name": "C Content codes from the workbook",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c447b3f4411d81b7355a",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47a85f5642a462081ac",
+  "items_added": 1
+ },
+ {
+  "pos": 96,
+  "name": "R Insights late at day 7 and day 14",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c4487fc1fce6dc86459c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47b2a145258c52f3060",
+  "items_added": 1
+ },
+ {
+  "pos": 97,
+  "name": "R Organic views and engagements worked out",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c4483124d98d4e9bd2c4",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47ba545c23dcb96e062",
+  "items_added": 1
+ },
+ {
+  "pos": 98,
+  "name": "R Three costs per view and per engagement",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44963c09650518b803d",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47c9a0d13244a1fcdc5",
+  "items_added": 1
+ },
+ {
+  "pos": 99,
+  "name": "R 6-second figure from the screenshot only",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44a0216d7fe329b1290",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47c72c4fa24d5c3ef44",
+  "items_added": 1
+ },
+ {
+  "pos": 100,
+  "name": "R Platforms: TikTok and Instagram first; X and Threads later",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44a6907e2c1ebfcb787",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47d8f1f798e31a9e006",
+  "items_added": 1
+ },
+ {
+  "pos": 101,
+  "name": "R Weekly report, checked the same Monday",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44b64ee513804b02b07",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47eecd8525ac1648c7a",
+  "items_added": 1
+ },
+ {
+  "pos": 102,
+  "name": "R Reads after day 14 while the campaign is active",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44c52ffd46e57941c3c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47eec04182b1fc59b68",
+  "items_added": 1
+ },
+ {
+  "pos": 103,
+  "name": "R Planned beside achieved",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44c876775da9e4a2ad5",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47f540ae3f1b6b5a33c",
+  "items_added": 1
+ },
+ {
+  "pos": 104,
+  "name": "R Boost set-up list for digital operations",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44d3d938a029674990b",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b17c47fa50ec257a3c618aa",
+  "items_added": 1
+ },
+ {
+  "pos": 105,
+  "name": "O Highest campaign code number made so far",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44e6e1bb1d11e908687",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 106,
+  "name": "D Which January 2027 campaign carries the first run",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b17c44e7f8bb1e5b0c15647",
+  "checklistId": null,
+  "items_added": 0
+ },
+ {
+  "pos": 107,
+  "name": "R Re-upload replaces the plan and keeps what was entered",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b931fb6f6d63db88b5b24",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b932938054679a9a1dd28",
+  "items_added": 2,
+  "v04_key": "N2",
+  "tests": [
+   "R26",
+   "R27"
+  ]
+ },
+ {
+  "pos": 108,
+  "name": "R Entry screen: date posted, post link and screenshot figures",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b931f9729608cca8cce1d",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b932af7c9025d04f4eb24",
+  "items_added": 2,
+  "v04_key": "N3",
+  "tests": [
+   "R28",
+   "R39"
+  ]
+ },
+ {
+  "pos": 109,
+  "name": "R Entry screen: boost, paid line, boost code and the names",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9348fa1d4866ae1d5ea8",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b935648cad319ceff0749",
+  "items_added": 1,
+  "v04_key": "N4",
+  "tests": [
+   "R29"
+  ]
+ },
+ {
+  "pos": 110,
+  "name": "R Apify link table and the daily run, stored by day",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9348ef5d447228a053fe",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93578797275298e8f9d2",
+  "items_added": 1,
+  "v04_key": "N5",
+  "tests": [
+   "R30"
+  ]
+ },
+ {
+  "pos": 111,
+  "name": "R Paid table: paid data store merged, then daily",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93497b5b467e57c89762",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b9357a27c827a9836ddb9",
+  "items_added": 1,
+  "v04_key": "N6",
+  "tests": [
+   "R31"
+  ]
+ },
+ {
+  "pos": 112,
+  "name": "R Stored campaign table, updated on arrival",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9374f7c9025d04f541b4",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b9382f8893bdc2015574a",
+  "items_added": 1,
+  "v04_key": "N7",
+  "tests": [
+   "R33"
+  ]
+ },
+ {
+  "pos": 113,
+  "name": "R Dashboard on the impressions basis, with pace",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b937421d490b13f64281c",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b9382a30ffa2a08f17d42",
+  "items_added": 1,
+  "v04_key": "N8",
+  "tests": [
+   "R34"
+  ]
+ },
+ {
+  "pos": 114,
+  "name": "R Download report in the Report tab's layout",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b937511ac1cd23aa2b807",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b9383d3adf9ca138570af",
+  "items_added": 1,
+  "v04_key": "N9",
+  "tests": [
+   "R35"
+  ]
+ },
+ {
+  "pos": 115,
+  "name": "R Brand team sign-in and the brand wall",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b939a7e32a91cc84c9978",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93a927d482f58d28398b",
+  "items_added": 1,
+  "v04_key": "N10",
+  "tests": [
+   "R36"
+  ]
+ },
+ {
+  "pos": 116,
+  "name": "R Day 3 boost candidates",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b939ba63c9519a12e8e67",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93a916e65485069204a0",
+  "items_added": 1,
+  "v04_key": "N11",
+  "tests": [
+   "R37"
+  ]
+ },
+ {
+  "pos": 117,
+  "name": "R Unmatched ads list for digital operations",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93a7ff05271849ce2b08",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93b48b706494220ddbe9",
+  "items_added": 1,
+  "v04_key": "N12",
+  "tests": [
+   "R32"
+  ]
+ },
+ {
+  "pos": 118,
+  "name": "S Test register with the four plan codes",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93c39f9ffe9f756c58e7",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N13",
+  "tests": []
+ },
+ {
+  "pos": 119,
+  "name": "R Paid pulls from the TikTok and Meta ad accounts",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93c36f29cc9569b213c8",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93d1dd884fb9f8c2aa95",
+  "items_added": 1,
+  "v04_key": "N14",
+  "tests": [
+   "R41"
+  ]
+ },
+ {
+  "pos": 120,
+  "name": "R Client view as in the report view proposal",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93cfe8bf205f7e0c67f2",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93da4e9d354dd6b9e5d7",
+  "items_added": 1,
+  "v04_key": "N15",
+  "tests": [
+   "R42"
+  ]
+ },
+ {
+  "pos": 121,
+  "name": "R Creator database: summary per creator",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93e3590d718d4db3bac5",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93eea59912ba284527fc",
+  "items_added": 1,
+  "v04_key": "N16",
+  "tests": [
+   "R38"
+  ]
+ },
+ {
+  "pos": 122,
+  "name": "R Write-back into the campaign's shared sheet",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93ed6c5a8cce63aca5eb",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b93f9049b57e4ceb4f9b0",
+  "items_added": 1,
+  "v04_key": "N17",
+  "tests": [
+   "R40"
+  ]
+ },
+ {
+  "pos": 123,
+  "name": "F Home: \"Needs you today\"",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b93fa037d651bc57bab88",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N18",
+  "tests": []
+ },
+ {
+  "pos": 124,
+  "name": "F Look-up tables of part 3 section 4.1",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b94044b1c39411d4ff728",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N19",
+  "tests": []
+ },
+ {
+  "pos": 125,
+  "name": "O Paid data: access, fields and time zone",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b94116a3dc34876deeac5",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N20",
+  "tests": []
+ },
+ {
+  "pos": 126,
+  "name": "O Current schema export of the working database",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9412b4df63df7f88b4dd",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N21",
+  "tests": []
+ },
+ {
+  "pos": 127,
+  "name": "D One database or two: this system and the code site",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9412a831d61a2767901f",
+  "checklistId": null,
+  "items_added": 0,
+  "v04_key": "N22",
+  "tests": []
+ },
+ {
+  "pos": 128,
+  "name": "R Workbook upload: template check and read",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b9533253f3ab20453e56f",
+  "checklistId": "ari:cloud:trello::checklist/workspace/6b0cf10ce3a3333d148b7f48/6b1b953a7a29932dd9ed7c6a",
+  "items_added": 2,
+  "v04_key": "N1",
+  "tests": [
+   "R24",
+   "R25"
+  ]
+ },
+ {
+  "pos": 129,
+  "name": "S Plan to release 1: what is finished each day (to Friday 18 December)",
+  "cardId": "ari:cloud:trello::card/workspace/6b0cf10ce3a3333d148b7f48/6b1b97cc3d84e2a29ded391e",
+  "checklistId": null,
+  "items_added": 0
+ }
+]

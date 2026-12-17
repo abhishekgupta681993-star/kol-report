@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOL reporting dashboard mockup</title>
+<meta name="claude:search" content="A clickable mockup of a KOL campaign reporting dashboard with demo data. You drill from client to brand, campaign, platform, creator and single post, and see impressions against plan, organic and paid views, engagement rate and cost per view, with a work list of problems. A second tab explains the data flow from the campaign sheet and link register to the daily post reads and paid ad figures. Looks like a calm analytics dashboard in the manner of Stripe or Linear.">
+<!--
+  KOL reporting dashboard mockup v0.1 (17 December 2026), step 5 of the KOL reporting build.
+  Built from the Netlink dashboard starter v1.1 (netlink-ui-design skill) on the design of whiteboard v0.3.
+  Every client, brand, creator, code and figure is invented (Demo data).
+  Departure from the starter: no theme button, because the artifact viewer sets data-theme itself (artifact page rules rank above the house look).
+-->
+<style>
+:root{
+  color-scheme:light;
+  --page:#F7F7F5;--card:#FFFFFF;--soft:#F0F0EE;--ink:#111827;--ink-2:#3F4652;--muted:#626873;
+  --line:rgb(0 0 0 / .08);--line-strong:rgb(0 0 0 / .14);
+  --accent:#3E63DD;--context:#A3A8B0;--brand:#E41B37;--up:#0B7350;--down:#B32F37;--warn:#8F5A00;--tip:#1F2530;
+  --s1:#3E63DD;--s2:#E07A1F;--s3:#0F9A8A;--s4:#7C5CE6;--s5:#C2459B;--s6:#A07A10;
+  --shadow-card:0 1px 2px rgb(0 0 0 / .04);
+  --shadow-pop:0 12px 32px -8px rgb(0 0 0 / .18),0 0 0 1px rgb(0 0 0 / .06);
+  --focus:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent);
+  --font:Inter,ui-sans-serif,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --page:#0B0B0D;--card:#141417;--soft:#1C1C20;--ink:#F3F3F5;--ink-2:#C4C4CA;--muted:#8C8C95;
+  --line:rgb(255 255 255 / .08);--line-strong:rgb(255 255 255 / .16);
+  --accent:#6F8CF7;--context:#5C616B;--brand:#F0435A;--up:#34C48B;--down:#FF6B70;--warn:#F6B100;--tip:#2A3548;
+  --s1:#6F8CF7;--s2:#E47A28;--s3:#1FA592;--s4:#9378F0;--s5:#DE5AA9;--s6:#B58A1B;
+  --shadow-card:0 0 0 1px rgb(255 255 255 / .02);
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0B0B0D;--card:#141417;--soft:#1C1C20;--ink:#F3F3F5;--ink-2:#C4C4CA;--muted:#8C8C95;
+  --line:rgb(255 255 255 / .08);--line-strong:rgb(255 255 255 / .16);
+  --accent:#6F8CF7;--context:#5C616B;--brand:#F0435A;--up:#34C48B;--down:#FF6B70;--warn:#F6B100;--tip:#2A3548;
+  --s1:#6F8CF7;--s2:#E47A28;--s3:#1FA592;--s4:#9378F0;--s5:#DE5AA9;--s6:#B58A1B;
+  --shadow-card:0 0 0 1px rgb(255 255 255 / .02);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink-2);font:400 14px/20px var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:8px}
+.num,td.n,th.n,.axis{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* shell */
+.wrap{max-width:1600px;margin:0 auto;padding:20px 24px 48px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brandmark{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:14px;margin-right:4px}
+.brandmark i{width:20px;height:20px;border-radius:6px;background:var(--brand);display:inline-block}
+h1{margin:0;font-size:20px;line-height:28px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.period{color:var(--muted);font-size:13px}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--up)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.chip.up{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}
+.chip.down{color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}
+.chip.flat{color:var(--muted);background:var(--soft)}
+.chip.info{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.seg{display:inline-flex;padding:2px;background:var(--soft);border-radius:999px}
+.seg button{border:0;background:transparent;min-height:32px;padding:0 14px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow-card),0 0 0 1px var(--line)}
+.sel{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 4px 0 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.sel label{color:var(--muted);white-space:nowrap}
+.sel select{border:0;background:transparent;height:34px;padding:0 6px;border-radius:999px;cursor:pointer;color:var(--ink);max-width:220px}
+.btn{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);cursor:pointer;font-size:13px;color:var(--ink)}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.sm{min-height:28px;padding:0 10px;font-size:12px}
+.linkbtn{all:unset;cursor:pointer;color:var(--accent);font-size:12px;font-weight:500}
+.linkbtn:focus-visible{box-shadow:var(--focus);border-radius:4px}
+
+/* level path */
+.path{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-card);margin-bottom:12px;overflow:hidden}
+.step{position:relative;padding:10px 14px 10px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.step:last-child{border-right:0}
+.step .lv{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.step .lv b{width:18px;height:18px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:11px;display:inline-grid;place-items:center;font-weight:600}
+.step.on .lv b{background:var(--accent);color:#fff}
+.step.cur{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.step.cur::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent)}
+.step select{border:0;background:transparent;padding:2px 0;margin-left:-2px;font-size:14px;color:var(--ink);font-weight:500;cursor:pointer;width:100%;min-height:28px}
+.step select:disabled{cursor:default;opacity:1;color:var(--ink)}
+.subbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.crumb{font-size:12px;color:var(--muted)}
+.demo-ctl{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.demo-ctl select{height:32px;border-radius:999px;border:1px dashed var(--line-strong);background:transparent;padding:0 8px;font-size:12px}
+
+/* run strip */
+.run{display:flex;align-items:stretch;gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow-x:auto}
+.run .r{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--ink-2);white-space:nowrap;position:relative}
+.run .r+.r::before{content:"";position:absolute;left:-5px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--context);border-right:1.5px solid var(--context);transform:translateY(-50%) rotate(45deg)}
+.run .r i{width:8px;height:8px;border-radius:50%;background:var(--up);flex:none}
+.run .r i.w{background:var(--warn)}
+.run .r>*{flex:none}
+.run .r b{color:var(--ink);font-weight:500}
+.run .r small{color:var(--muted);font-size:12px}
+.run .r.go{margin-left:auto}
+
+/* grid and cards */
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
+.row{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-bottom:16px}
+.row.rev{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.row.thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row.halves{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-card);padding:20px;min-width:0;position:relative}
+.card-h{display:flex;align-items:baseline;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+.card-h .base{margin-left:auto;font-size:12px;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.big b{font-size:30px;line-height:36px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+.big .of{font-size:13px;color:var(--muted)}
+.ctx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font-size:12px;color:var(--muted);margin-top:8px}
+.ctx b{color:var(--ink-2);font-weight:500}
+.info{all:unset;cursor:help;width:16px;height:16px;border-radius:50%;border:1px solid var(--line-strong);color:var(--muted);font-size:11px;line-height:16px;text-align:center;flex:none}
+.info:focus-visible{box-shadow:var(--focus)}
+.mark{font-size:11px;color:var(--warn);border:1px dashed color-mix(in srgb,var(--warn) 55%,transparent);border-radius:999px;padding:0 6px;line-height:16px}
+
+/* target bar */
+.tbar{position:relative;height:8px;border-radius:999px;background:var(--soft);overflow:visible}
+.tbar>span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--s1)}
+.tbar.behind>span{background:var(--warn)}
+.tbar>i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:1px}
+
+/* meter */
+.meter{position:relative;display:flex;height:10px;border-radius:999px;overflow:visible;gap:2px;margin:6px 0 4px}
+.meter span{display:block;height:100%}
+.meter span:first-child{border-radius:999px 0 0 999px}.meter span:last-of-type{border-radius:0 999px 999px 0}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);border-radius:1px}
+.legend{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* split table */
+table.split{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+table.split th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--line)}
+table.split th:first-child{text-align:left;padding-left:0}
+table.split td{padding:8px 0 8px 8px;text-align:right;border-bottom:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.split td:first-child{text-align:left;color:var(--ink-2);padding-left:0}
+.buying{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.buying div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.buying b{display:block;color:var(--ink);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* charts */
+.chart{position:relative;height:300px}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.axis{font-size:12px;fill:var(--muted)}
+.grid-l{stroke:var(--line);stroke-width:1}
+.lbl{font-size:12px;font-weight:500}
+.tip{position:absolute;pointer-events:none;background:var(--tip);color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;line-height:16px;box-shadow:var(--shadow-pop);max-width:300px;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:20}
+.tip.on{opacity:1;transform:none}
+.tip .h{color:rgb(255 255 255 / .7);margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip .r i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.tip .r b{margin-left:auto;padding-left:12px;font-weight:500}
+
+/* lists */
+.attn{list-style:none;margin:0;padding:0}
+.attn li{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13px;color:var(--ink);border-top:1px solid var(--line)}
+.attn li:first-child{border-top:0}
+.attn li>i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.attn li>i.inf{background:var(--context)}
+.attn li span{flex:1;min-width:0}
+.attn li span small{display:block;color:var(--muted);font-size:12px}
+.attn li.ok i{background:var(--up)}
+.scrolly{max-height:330px;overflow:auto;margin-right:-8px;padding-right:8px}
+.rank{list-style:none;margin:0;padding:0}
+.rank li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto 52px;gap:12px;align-items:center;padding:9px 0 11px;font-size:13px;cursor:pointer}
+.rank li+li{border-top:1px solid var(--line)}
+.rank li:hover .nm{color:var(--accent)}
+.rank .nm{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .nm small{color:var(--muted);margin-left:6px;font-size:12px}
+.rank .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rank .p{text-align:right;font-variant-numeric:tabular-nums}
+.rank .bar{position:absolute;left:0;bottom:3px;height:3px;border-radius:999px;background:var(--s1)}
+.rank .bar.lo{background:var(--warn)}
+.rank-h{font-size:12px;color:var(--muted);margin:12px 0 2px}
+.rank-h:first-child{margin-top:0}
+.weeks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.wk{font-size:12px}
+.reading{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--ink-2)}
+.reading p{margin:0 0 4px}.reading p:last-child{margin:0}
+.wrow{padding:10px 0;border-top:1px solid var(--line)}
+.wrow:first-child{border-top:0;padding-top:0}
+.wrow .t{font-size:13px;color:var(--ink);font-weight:500}
+
+/* table */
+.tablewrap{overflow:auto;max-height:560px;border-top:1px solid var(--line);margin:0 -20px -20px;border-radius:0 0 12px 12px}
+table.data{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;line-height:18px}
+table.data thead th{position:sticky;top:0;z-index:2;background:var(--card);color:var(--muted);font-size:12px;font-weight:500;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.data th.n,table.data td.n{text-align:right}
+table.data tbody td{padding:11px 16px;border-bottom:1px solid var(--line);white-space:nowrap;color:var(--ink-2)}
+table.data tbody tr.click{cursor:pointer}
+table.data tbody tr:hover td{background:var(--soft)}
+table.data td:first-child,table.data th:first-child{position:sticky;left:0;background:var(--card);z-index:1;padding-left:20px}
+table.data thead th:first-child{z-index:3}
+table.data tbody tr:hover td:first-child{background:var(--soft)}
+table.data td:last-child,table.data th:last-child{padding-right:20px;width:100%}
+td.who{color:var(--ink);font-weight:500}
+td.who .go{color:var(--accent);font-weight:400;margin-left:6px}
+td .sub{display:block;color:var(--muted);font-weight:400;font-size:12px}
+table.data tfoot td{padding:12px 16px;font-weight:500;color:var(--ink);border-top:1px solid var(--line-strong);background:var(--card);position:sticky;bottom:0}
+table.data tfoot td:first-child{padding-left:20px}
+.cellbar{display:inline-grid;grid-template-columns:84px 80px;align-items:center;gap:12px}
+.cellbar>.v{text-align:right}
+.track{display:inline-block;width:80px;height:6px;border-radius:999px;background:var(--soft);overflow:hidden;flex:none}
+.track>span{display:block;height:100%;border-radius:999px;background:var(--s1)}
+.heat{display:inline-block;min-width:56px;padding:2px 8px;border-radius:6px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.heat.hi2{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.heat.hi1{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.heat.lo{background:color-mix(in srgb,var(--warn) 22%,transparent)}
+.key{display:inline-flex;align-items:center;gap:4px;margin-left:4px}
+.key .heat{min-width:0;width:14px;height:10px;padding:0;border-radius:3px;border:1px solid var(--line)}
+.muted{color:var(--muted)}
+tbody tr.flag td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.phone-sort{display:none}
+
+/* trace */
+.trace{list-style:none;margin:0;padding:0;position:relative}
+.trace li{position:relative;padding:0 0 14px 28px}
+.trace li::before{content:"";position:absolute;left:7px;top:18px;bottom:-2px;width:2px;background:var(--line-strong)}
+.trace li:last-child::before{display:none}
+.trace li>i{position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 2px var(--line-strong)}
+.trace li>i.ok{background:var(--up);box-shadow:0 0 0 2px color-mix(in srgb,var(--up) 35%,transparent)}
+.trace li>i.w{background:var(--warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 35%,transparent)}
+.trace li>i.n{background:var(--context)}
+.trace .t{font-size:13px;color:var(--ink);font-weight:500}
+.trace .d{font-size:12px;color:var(--muted)}
+.trace code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.shot{margin-top:4px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;font-size:12px;background:var(--soft);border-radius:8px;padding:8px 10px}
+.shot b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+
+/* states */
+.state{display:none;height:100%;min-height:120px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--muted);font-size:13px;padding:12px}
+.state b{color:var(--ink);font-weight:500;font-size:14px}
+.sk{background:var(--soft);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.skel{display:none}
+body[data-state="loading"] .live{visibility:hidden}
+body[data-state="loading"] .skel{display:block;position:absolute;inset:20px}
+body[data-state="stale"] .live :is(svg,.tbar,.meter,.bar,.track){opacity:.45}
+body[data-state="stale"] .updating{display:inline-flex}
+.updating{display:none}
+body[data-state="error"] .live,body[data-state="empty"] .live{display:none}
+body[data-state="error"] .st-error,body[data-state="empty"] .st-empty{display:flex}
+body[data-state="error"] .card,body[data-state="empty"] .card{min-height:140px}
+.card .note{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);font-size:13px;min-height:200px}
+.card .note b{color:var(--ink);font-weight:500}
+
+/* how it works */
+.hw-intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end;margin:4px 0 16px}
+.hw-intro h2{margin:0 0 6px;font-size:24px;line-height:30px;color:var(--ink);font-weight:600;letter-spacing:-.01em}
+.hw-intro p{margin:0;font-size:14px;line-height:21px;max-width:70ch}
+.walk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.walkcap{background:var(--tip);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;gap:14px;align-items:flex-start}
+.walkcap b{font-size:24px;line-height:28px;font-weight:600;color:#fff;flex:none;font-variant-numeric:tabular-nums}
+.walkcap p{margin:0;font-size:14px;line-height:21px}
+.walkcap p strong{display:block;font-weight:600;margin-bottom:2px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,.9fr) minmax(0,.9fr);gap:12px 22px;position:relative}
+.colh{font-size:12px;color:var(--muted);padding:0 2px}
+.lane{grid-column:1/-1;font-size:12px;color:var(--muted);margin:6px 0 -6px;display:none}
+.node{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c,var(--context));border-radius:10px;padding:10px 12px;cursor:pointer;min-height:84px;display:flex;flex-direction:column;gap:2px;transition:box-shadow .15s,opacity .2s,transform .2s}
+.node:hover{box-shadow:var(--shadow-pop)}
+.node .t{font-size:13px;color:var(--ink);font-weight:500;line-height:17px}
+.node .d{font-size:12px;color:var(--muted);line-height:16px}
+.node .w{font-size:11px;color:var(--ink-2);margin-top:auto;font-variant-numeric:tabular-nums}
+.node::after{content:"";position:absolute;right:-17px;top:50%;width:12px;height:12px;border-top:2px solid var(--context);border-right:2px solid var(--context);transform:translateY(-50%) rotate(45deg)}
+.node.end::after,.node.last::after{display:none}
+.node.tall{grid-row:span 3}
+.node[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
+.flow.dim .node{opacity:.32}
+.flow.dim .node.hl{opacity:1;box-shadow:0 0 0 2px var(--accent);transform:translateY(-2px)}
+.c-people{--c:var(--context)}.c-lt{--c:var(--s1)}.c-new{--c:var(--s3)}.c-out{--c:var(--s2)}.c-ian{--c:var(--s4)}
+.fkey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:12px 0 0}
+.fkey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.detail{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start}
+.detail h3{margin:0 0 4px;font-size:16px;line-height:24px;color:var(--ink);font-weight:600}
+.detail dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 16px;margin:0;font-size:13px}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0;color:var(--ink-2)}
+.tl{position:relative;margin-top:8px}
+.tl .ax{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px;margin-left:200px}
+.tl .ln{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;min-height:40px;border-bottom:1px solid var(--line);font-size:13px}
+.tl .ln .nm{color:var(--ink);padding-right:12px}
+.tl .ln .nm small{display:block;color:var(--muted);font-size:12px}
+.tl .ln .tr{position:relative;height:100%;min-height:40px}
+.tl .ln .tr span{position:absolute;top:50%;height:12px;transform:translateY(-50%);border-radius:4px;background:var(--c,var(--s3));min-width:6px}
+.tl .ln .tr em{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;padding-left:8px}
+.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.lvl{background:var(--soft);border-radius:10px;padding:12px;position:relative}
+.lvl b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.lvl span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.lvl code{display:block;margin-top:6px}
+table.plain{width:100%;border-collapse:collapse;font-size:13px}
+table.plain th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+table.plain td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+table.plain td:first-child{color:var(--ink);font-weight:500;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--tip);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;max-width:min(92vw,520px)}
+.toast.on{opacity:1;transform:translateX(-50%)}
+footer{margin-top:24px;font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}*{transition:none!important}}
+
+/* responsive */
+@media (max-width:1280px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.row.thirds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){
+  .row,.row.rev,.row.halves,.row.thirds{grid-template-columns:minmax(0,1fr)}
+  .path{grid-template-columns:repeat(3,minmax(0,1fr))}.step:nth-child(3){border-right:0}.step:nth-child(-n+3){border-bottom:1px solid var(--line)}
+  .flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .flow .colh{display:none}.lane{display:block}
+  .node::after{display:none}.node.tall{grid-row:auto;grid-column:1/-1;min-height:0}
+  .hw-intro,.detail{grid-template-columns:minmax(0,1fr)}.walk{justify-content:flex-start}
+  .levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .wrap{padding:16px 16px 40px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card{padding:16px}
+  .big b{font-size:24px;line-height:30px}
+  .chart{height:240px}
+  .tablewrap{margin:0 -16px -16px;max-height:none;overflow:visible;border-top:0}
+  .path{grid-template-columns:repeat(2,minmax(0,1fr))}.step{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)}.step:nth-child(2n){border-right:0!important}
+  .demo-ctl{margin-left:0}
+  .period{width:100%;order:3}
+  .phone-sort{display:flex;align-items:center;gap:8px;padding:0 16px 12px;font-size:13px;color:var(--muted)}
+  .phone-sort select{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 10px;color:var(--ink)}
+  table.data,table.data tbody,table.data tfoot,table.data tr,table.data td{display:block;width:100%}
+  table.data thead{display:none}
+  table.data tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:14px 16px;border-top:1px solid var(--line)}
+  table.data td{position:static;padding:0!important;border:0;white-space:normal;background:none!important;text-align:left!important}
+  table.data td.who{grid-column:1/-1;font-size:14px}
+  table.data td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  table.data td[data-l=""]{display:none}
+  table.data .cellbar{grid-template-columns:auto 1fr}
+  table.data .cellbar>.v{text-align:left}
+  table.data tfoot td{position:static}
+  tbody tr.flag td:first-child{box-shadow:none}
+  tbody tr.flag{box-shadow:inset 3px 0 0 var(--warn)}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tl .ax{margin-left:110px}.tl .ln{grid-template-columns:110px minmax(0,1fr)}
+  .detail dl{grid-template-columns:minmax(0,1fr)}.detail dt{margin-top:6px}
+  .buying{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:420px){.kpis{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-state="done">
+<div class="wrap">
+  <header class="top">
+    <span class="brandmark" aria-label="KoLINKS reporting"><i aria-hidden="true"></i>KOL Reporting</span>
+    <div class="seg" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-dash" aria-selected="true" aria-controls="v-dash">Dashboard</button>
+      <button type="button" role="tab" id="tab-how" aria-selected="false" aria-controls="v-how">How it works</button>
+    </div>
+    <span class="chip warn" title="Every client, brand, creator and figure on this page is invented">Demo data</span>
+    <span class="spacer"></span>
+    <span class="pill updating" role="status"><span class="dot" style="background:var(--warn)"></span>Updating</span>
+    <span class="pill"><span class="dot" aria-hidden="true"></span>Updated 20 January 2027, 07:16 WIB</span>
+    <div class="sel"><label for="viewer">Viewing as</label>
+      <select id="viewer"><option value="staff">Netlink staff</option><option value="kopi">Brand team, Kopi Senja</option><option value="vita">Brand team, VitaKuat</option></select></div>
+  </header>
+
+  <main>
+  <!-- ======================= DASHBOARD ======================= -->
+  <section id="v-dash" role="tabpanel" aria-labelledby="tab-dash">
+    <nav class="path" id="path" aria-label="Level"></nav>
+    <div class="subbar">
+      <h1 id="title">All clients</h1>
+      <span class="period" id="period"></span>
+      <div class="seg" id="status" role="group" aria-label="Which campaigns">
+        <button type="button" data-s="live" aria-pressed="true">Live campaigns</button>
+        <button type="button" data-s="all" aria-pressed="false">All campaigns</button>
+      </div>
+      <button type="button" class="btn sm" id="up" hidden>Up one level</button>
+      <div class="demo-ctl"><label for="f-state">Demo control: card state</label>
+        <select id="f-state"><option value="done">Done</option><option value="loading">Loading</option><option value="stale">Updating (stale)</option><option value="empty">Empty</option><option value="error">Error</option></select>
+        <button type="button" class="btn sm" id="dl">Download</button></div>
+    </div>
+
+    <div class="run" id="run" role="region" tabindex="0" aria-label="This morning's run, scrolls sideways"></div>
+
+    <h2 class="sr">Key figures</h2>
+    <section class="grid kpis" id="kpis" aria-label="Key figures"></section>
+
+    <section class="grid row">
+      <article class="card" aria-labelledby="t-main">
+        <div class="card-h"><h2 id="t-main">Impressions against plan</h2><span class="base" id="main-base"></span></div>
+        <div class="live"><div class="chart" id="c-main"></div></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>Nothing posted in this selection yet</b>Figures appear the morning after the first post.<button class="btn" type="button" data-clear>Back to all clients</button></div>
+        <div class="state st-error"><b>This morning's read did not finish</b>Apify did not answer by 06:30 WIB. Yesterday's figures stay on screen; the read starts again once.<button class="btn" type="button" data-retry>Retry</button></div>
+      </article>
+      <article class="card" aria-labelledby="t-split">
+        <div class="card-h"><h2 id="t-split">Organic, paid and blended</h2><span class="base" id="split-base"></span></div>
+        <div class="live" id="c-split"></div>
+        <div class="skel"><div class="sk" style="height:10px;margin-bottom:20px"></div><div class="sk" style="height:140px;margin-bottom:12px"></div><div class="sk" style="height:60px"></div></div>
+        <div class="state st-empty"><b>No figures yet</b>The split appears once a boosted piece's paid figures are in.</div>
+        <div class="state st-error"><b>Not available</b>Retry above.</div>
+      </article>
+    </section>
+
+    <section class="card" aria-labelledby="t-next" id="next-card" style="margin-bottom:16px">
+      <div class="card-h"><h2 id="t-next">Brands</h2><span class="base" id="next-base"></span></div>
+      <div class="live tablewrap" id="t-wrap" tabindex="0" role="region" aria-label="Breakdown table, scrolls sideways"></div>
+      <div class="skel"><div class="sk" style="height:100%"></div></div>
+      <div class="state st-empty"><b>Nothing in this selection</b><button class="btn" type="button" data-clear>Back to all clients</button></div>
+      <div class="state st-error"><b>Not available</b>Retry above.</div>
+    </section>
+
+    <section class="grid row rev" id="content-row" hidden>
+      <article class="card" aria-labelledby="t-trace">
+        <div class="card-h"><h2 id="t-trace">Trace of this piece</h2><span class="base">workbook to screen</span></div>
+        <div class="live" id="c-trace"></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>–</b></div><div class="state st-error"><b>Not available</b></div>
+      </article>
+      <article class="card" aria-labelledby="t-days">
+        <div class="card-h"><h2 id="t-days">Readings by day</h2><span class="base" id="days-base"></span></div>
+        <div class="live tablewrap" id="d-wrap" tabindex="0" role="region" aria-label="Readings by day, scrolls sideways"></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>No readings</b></div><div class="state st-error"><b>Not available</b></div>
+      </article>
+    </section>
+
+    <section class="grid row thirds" id="bottom">
+      <article class="card" aria-labelledby="t-attn" id="attn-card">
+        <div class="card-h"><h2 id="t-attn">Needs attention</h2><span class="base" id="attn-base"></span></div>
+        <div class="live scrolly" id="c-attn"></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>Nothing to fix</b></div><div class="state st-error"><b>Not available</b></div>
+      </article>
+      <article class="card" aria-labelledby="t-top">
+        <div class="card-h"><h2 id="t-top">Top and weakest pieces</h2><span class="base">organic views vs planned</span></div>
+        <div class="live" id="c-top"></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>No pieces read yet</b></div><div class="state st-error"><b>Not available</b></div>
+      </article>
+      <article class="card" aria-labelledby="t-week">
+        <div class="card-h"><h2 id="t-week">Weekly check</h2><span class="base">every Monday, KOL operations</span></div>
+        <div class="live scrolly" id="c-week"></div>
+        <div class="skel"><div class="sk" style="height:100%"></div></div>
+        <div class="state st-empty"><b>No weeks yet</b></div><div class="state st-error"><b>Not available</b></div>
+      </article>
+    </section>
+  </section>
+
+  <!-- ======================= HOW IT WORKS ======================= -->
+  <section id="v-how" role="tabpanel" aria-labelledby="tab-how" hidden>
+    <div class="hw-intro">
+      <div>
+        <h2>From the campaign sheet to this screen, every morning</h2>
+        <p>The team keeps typing in two places only: the campaign workbook and LinkTrace. Every morning the reporting site reads both, asks Apify for each posted piece's figures, takes the paid figures from the ad data Ian loads, works out the numbers and shows them. Click any box for its details, or walk through the eight steps.</p>
+      </div>
+      <div class="walk">
+        <button type="button" class="btn" id="w-prev" disabled>Previous</button>
+        <button type="button" class="btn primary" id="w-next">Walk me through</button>
+        <button type="button" class="btn" id="w-stop" hidden>Show all</button>
+      </div>
+    </div>
+    <div class="walkcap" id="walkcap" hidden aria-live="polite"><b id="w-n">1</b><p id="w-text"></p></div>
+
+    <article class="card">
+      <div class="flow" id="flow"></div>
+      <div class="fkey">
+        <span><i style="background:var(--context)"></i>People and the workbook</span>
+        <span><i style="background:var(--s1)"></i>LinkTrace, in use today</span>
+        <span><i style="background:var(--s2)"></i>Bought or outside tools</span>
+        <span><i style="background:var(--s4)"></i>Ian's ad data in Supabase</span>
+        <span><i style="background:var(--s3)"></i>The reporting site, new</span>
+      </div>
+      <div class="detail" id="detail"></div>
+    </article>
+
+    <section class="grid row halves" style="margin-top:16px">
+      <article class="card">
+        <div class="card-h"><h2>This morning's run</h2><span class="base">20 January 2027, WIB</span></div>
+        <div class="tl" id="timeline"></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h2>The six levels, and what joins them</h2><span class="base">same view at every level</span></div>
+        <div class="levels" id="levels"></div>
+        <p class="muted" style="font-size:12px;margin:12px 0 0">Platform is a cut: it can be applied at any level above it. A brand team member starts at their own brand.</p>
+      </article>
+    </section>
+
+    <section class="grid row halves">
+      <article class="card">
+        <div class="card-h"><h2>How each number is worked out</h2><span class="base">whiteboard section 7</span></div>
+        <div id="sums"></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h2>Who does what</h2><span class="base">the team types nothing new</span></div>
+        <div id="who"></div>
+      </article>
+    </section>
+  </section>
+  </main>
+  <footer>KOL Reporting, a mockup for review (v0.1, 17 December 2026). Clients, brands, creators, codes and every figure are invented (Demo data). Built on whiteboard v0.3.</footer>
+</div>
+<div class="tip" id="tip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="model">
+/* ===================== Demo data (invented) and the model ===================== */
+const DAY0=Date.UTC(2026,11,1);
+const di=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-DAY0)/864e5);
+const R=di(2027,1,19), P=di(2027,1,18);        // latest reading day; day the paid figures are complete to
+const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ML=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const dl=i=>{const t=new Date(DAY0+i*864e5);return t.getUTCDate()+' '+MS[t.getUTCMonth()];};
+const dfull=i=>{const t=new Date(DAY0+i*864e5);return t.getUTCDate()+' '+ML[t.getUTCMonth()]+' '+t.getUTCFullYear();};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+const CLIENTS={sari:{name:'Sari Rasa Group',cat:'Food and beverage',transparent:true},medika:{name:'Medika Prima',cat:'Health',transparent:false}};
+const BRANDS={kopi:{client:'sari',name:'Kopi Senja',short:'KopiSenja'},biskuit:{client:'sari',name:'Biskuit Rumah',short:'BiskuitRumah'},vita:{client:'medika',name:'VitaKuat',short:'VitaKuat'}};
+const FOLLOW=[0,2400000,1100000,640000,520000,380000,300000,210000,160000,120000,90000,1800000,700000,450000,350000,260000,180000,140000,95000,0,0,900000,520000,330000,240000,180000,120000,85000,0,0,0,1500000,980000,610000,300000,220000,150000];
+const tierOf=f=>f>=1000000?'Mega':f>=100000?'Macro':'Micro';
+// piece: [creator no, platform, format, seconds, day of campaign posted (1 = start), planned views, boost [paid line, days after post, days, views a day, ads] , flag]
+const CAMPAIGNS=[
+ {mp:'MP-2701-021',kc:'KC-2701-014',dp:'DP-2701-031',brand:'kopi',title:'Senja pagi launch',start:di(2027,1,2),end:di(2027,1,31),state:'Live',budget:420e6,erT:.04,want:.97,visible:true,
+  lines:[['TikTok','Views, CPV',40e6,1000000],['Instagram','Reels views, CPV',30e6,600000]],unchecked:[],
+  reading:['Week to 17 January: on pace, within 5% of plan to date; TikTok carries most of the views.','@sample_creator_01 and @sample_creator_02 over plan after their boosts; Instagram reels below plan.','Next: boost @sample_creator_09 on day 3 if organic holds; chase day 7 figures for C005.'],
+  pieces:[[1,'TikTok','Video',30,1,600000,[0,3,10,40000,2],''],[1,'Instagram','Reel',30,8,300000,null,''],[2,'TikTok','Video',30,3,450000,[0,3,10,30000,1],''],
+   [3,'Instagram','Reel',15,4,250000,[1,2,8,25000,1],'likeshidden'],[4,'TikTok','Video',15,5,300000,null,'noshot'],[5,'TikTok','Video',30,6,280000,null,'failed'],
+   [6,'Instagram','Reel',30,7,200000,null,''],[6,'Instagram','Story',15,9,null,null,'story'],[7,'TikTok','Video',15,10,220000,null,'sheetlink'],
+   [8,'Instagram','Reel',15,11,180000,[1,2,6,20000,1],''],[8,'TikTok','Video',15,16,160000,null,'nolink'],[9,'TikTok','Video',30,12,150000,null,''],
+   [9,'Instagram','Reel',15,13,120000,null,''],[10,'TikTok','Video',15,14,140000,null,''],[10,'Instagram','Reel',15,20,120000,null,''],[3,'TikTok','Video',30,22,200000,null,'']]},
+ {mp:'MP-2612-008',kc:'KC-2612-006',dp:'DP-2612-011',brand:'kopi',title:'Year-end treat',start:di(2026,12,1),end:di(2026,12,31),state:'Completed',stopDay:di(2027,1,5),budget:300e6,erT:.04,want:1.07,visible:true,
+  lines:[['TikTok','Views, CPV',30e6,750000]],unchecked:[],
+  reading:['Closed at 107% of the impressions target.','Organic share 88%; the two boosted TikTok pieces carried the paid views.','Carry forward: TikTok 30-second videos beat 15-second ones on engagement.'],
+  pieces:[[11,'TikTok','Video',30,2,500000,[0,3,8,30000,1],''],[12,'Instagram','Reel',30,3,300000,null,''],[13,'TikTok','Video',15,5,350000,null,''],
+   [14,'Instagram','Reel',15,6,250000,null,''],[15,'TikTok','Video',15,8,300000,[0,2,8,25000,1],''],[16,'TikTok','Video',30,10,250000,null,''],
+   [17,'Instagram','Reel',15,12,200000,null,''],[18,'TikTok','Video',15,14,200000,null,''],[11,'Instagram','Reel',30,16,250000,null,''],
+   [13,'Instagram','Story',15,18,null,null,'story'],[16,'Instagram','Reel',15,20,150000,null,''],[12,'TikTok','Video',15,22,180000,null,'']]},
+ {mp:'MP-2701-034',kc:'KC-2701-019',dp:'DP-2701-036',brand:'biskuit',title:'Back to school',start:di(2027,1,6),end:di(2027,2,4),state:'Live',budget:240e6,erT:.045,want:.74,visible:true,
+  lines:[['TikTok','Views, CPV',25e6,600000],['Instagram','Reels views, CPV',20e6,400000]],unchecked:[di(2027,1,11)],
+  reading:['Week to 10 January: first three pieces live, early to judge.','',''],
+  pieces:[[21,'TikTok','Video',30,1,400000,[0,3,8,15000,1],''],[22,'Instagram','Reel',30,2,300000,null,'boostnoad'],[23,'TikTok','Video',15,3,250000,null,''],
+   [24,'Instagram','Reel',15,5,200000,null,''],[25,'TikTok','Video',15,6,200000,[0,2,6,12000,1],''],[26,'TikTok','Video',30,8,180000,null,''],
+   [27,'Instagram','Reel',15,9,150000,null,''],[21,'Instagram','Reel',30,11,200000,null,''],[23,'TikTok','Video',15,18,180000,null,''],[26,'Instagram','Reel',15,20,150000,null,'']]},
+ {mp:'MP-2701-040',kc:'KC-2701-022',dp:'DP-2701-041',brand:'vita',title:'Daya tahan',start:di(2027,1,4),end:di(2027,1,24),state:'Live',budget:150e6,erT:.07,want:1.06,visible:true,
+  lines:[['TikTok','Views, CPV',80e6,2000000],['Instagram','Reels views, CPV',40e6,800000]],unchecked:[],
+  reading:['Week to 17 January: ahead of plan, carried by paid views.','Organic share near 15%, under the 20% minimum: creators\' own reach is weak.','Next: hold extra boosts until organic picks up; brief creators on the hook.'],
+  pieces:[[31,'TikTok','Video',30,1,300000,[0,2,14,80000,2],''],[32,'TikTok','Video',30,2,250000,[0,2,12,70000,1],''],[33,'Instagram','Reel',30,3,200000,[1,2,12,35000,1],''],
+   [34,'Instagram','Story',15,4,null,null,'story'],[34,'Instagram','Reel',15,6,150000,[1,2,10,30000,1],''],[35,'TikTok','Video',15,7,150000,null,''],
+   [36,'TikTok','Video',15,9,120000,[0,2,8,40000,1],''],[35,'Instagram','Reel',15,11,100000,null,''],[33,'TikTok','Video',15,18,120000,null,'']]},
+];
+const DECAY=Array.from({length:40},(_,k)=>.22*Math.pow(.78,k)); // views fall away over the weeks after posting
+const N=R+1, CMAP={}, PIECES=[], UNMATCHED=[];
+const cum=(a,d)=>{let s=0;for(let i=0;i<=Math.min(d,a.length-1);i++)s+=a[i];return s;};
+
+CAMPAIGNS.forEach((c,ci)=>{
+  CMAP[c.mp]=c; c.len=c.end-c.start+1; c.paidBudget=c.lines.reduce((s,l)=>s+l[2],0);
+  const plannedSum=c.pieces.reduce((s,p)=>s+(p[5]||0),0), costW=c.pieces.reduce((s,p)=>s+(p[5]||100000),0);
+  c.target=Math.round((plannedSum+c.lines.reduce((s,l)=>s+l[3],0))/10000)*10000;
+  c.pcs=c.pieces.map((s,i)=>{
+    const r=rng(ci*100+i+7),[cn,platform,format,dur,off,planned,boost,flag]=s;
+    const handle='@sample_creator_'+String(cn).padStart(2,'0');
+    const p={mp:c.mp,code:c.kc+'-C'+String(i+1).padStart(3,'0'),row:i+5,handle,platform,key:handle+' | '+platform,format,dur,planned,flag,
+      followers:FOLLOW[cn],due:c.start+off-1,postDay:c.start+off-1,perf:.75+r()*.6,
+      erO:platform==='TikTok'?.05+r()*.035:.03+r()*.02,erP:.009+r()*.006,cpv:platform==='TikTok'?34+r()*12:44+r()*12,
+      cost:Math.round(c.budget*(planned||100000)/costW/100000)*100000,
+      org:new Array(N).fill(0),paid:new Array(N).fill(0),hidden:new Array(N).fill(0),ads:[],boosted:!!boost||flag==='boostnoad'};
+    if(flag==='likeshidden')p.erO=.006;
+    if(p.postDay>R)p.postDay=null;
+    p.lastRead=null;
+    if(p.postDay!=null&&flag!=='story'&&flag!=='nolink'){
+      const stop=c.stopDay!=null?Math.min(Math.max(c.end+1,p.postDay+15),c.stopDay):R;
+      p.lastRead=Math.min(R,stop)-(flag==='failed'?2:0);
+    }
+    if(boost&&p.postDay!=null){
+      const [li,after,days,perDay,nAds]=boost,line=c.lines[li];
+      for(let k=0;k<nAds;k++)p.ads.push({id:String(1790000000+ci*1e6+i*10+k)+'842',platform:line[0]==='TikTok'?'TikTok Ads':'Meta Ads, Instagram placement',
+        name:'KOL_'+p.code+'_'+dur+'s_'+BRANDS[c.brand].short+'@3s',setup:c.dp+'-S'+String(li+1).padStart(2,'0')});
+      p.line=c.dp+'-S'+String(li+1).padStart(2,'0');
+      for(let d=p.postDay+after;d<p.postDay+after+days&&d<N;d++)p.paid[d]=Math.round(perDay*(.85+r()*.3));
+    }
+    if(flag==='boostnoad'&&p.postDay!=null){
+      p.line=c.dp+'-S02';
+      const u={mp:c.mp,name:BRANDS[c.brand].short+'_boost_v2',campaign:'[01/27] '+c.dp+'-S02_ID_'+BRANDS[c.brand].short+'_BackToSchool_IG_CPV',spend:0,views:0};
+      for(let d=p.postDay+3;d<p.postDay+10&&d<N;d++){p.hidden[d]=Math.round(18000*(.85+r()*.3));if(d<=P){u.views+=p.hidden[d];u.spend+=Math.round(p.hidden[d]*52);}}
+      UNMATCHED.push(u);
+    }
+    return p;
+  });
+  // scale organic so the campaign lands where the demo needs it
+  const tf=c.stopDay!=null?1:Math.max(0,Math.min(1,(R-c.start+1)/c.len)), want=c.want*c.target*tf;
+  let rawOrg=0,paidAt=0;
+  c.pcs.forEach(p=>{if(p.lastRead==null||!p.planned)return;
+    for(let k=0;k<DECAY.length;k++){const d=p.postDay+k;if(d<=p.lastRead)rawOrg+=p.planned*p.perf*DECAY[k];}
+    paidAt+=cum(p.paid,p.lastRead)+cum(p.hidden,p.lastRead);});
+  c.f=rawOrg?(want-paidAt)/rawOrg:1;
+  c.pcs.forEach(p=>{if(p.postDay==null||!p.planned)return;
+    for(let k=0;k<DECAY.length;k++){const d=p.postDay+k;if(d<N)p.org[d]=Math.round(p.planned*p.perf*c.f*DECAY[k]);}});
+  PIECES.push(...c.pcs);
+});
+
+/* per piece figures. Reading-based figures run to the latest reading; paid figures to P */
+function pstat(p){
+  const s={posted:p.postDay!=null&&p.postDay<=R,planned:p.planned||0,story:p.flag==='story'};
+  const all=d=>cum(p.org,d)+cum(p.paid,d)+cum(p.hidden,d);
+  const eng=d=>{let e=0;for(let i=0;i<=d&&i<N;i++)e+=Math.round(p.org[i]*p.erO)+Math.round((p.paid[i]+p.hidden[i])*p.erP);return e;};
+  const engPaid=d=>{let e=0;for(let i=0;i<=d&&i<N;i++)e+=Math.round(p.paid[i]*p.erP);return e;};
+  if(p.lastRead!=null){
+    const lr=p.lastRead,lp=Math.min(lr,P);
+    s.total=all(lr); s.totalP=all(lp); s.paidP=cum(p.paid,P);
+    s.split=cum(p.hidden,P)===0;
+    s.orgP=s.split?s.totalP-s.paidP:null;
+    s.eng=eng(lr); s.engP=eng(lp); s.engPaidP=engPaid(P); s.engOrgP=s.split?s.engP-s.engPaidP:null;
+  }else{s.total=null;s.totalP=null;s.paidP=0;s.split=true;s.orgP=null;s.eng=null;s.engP=null;s.engPaidP=0;s.engOrgP=null;}
+  s.spendPaid=0;for(let d=0;d<=P&&d<N;d++)s.spendPaid+=Math.round(p.paid[d]*p.cpv);
+  s.spendCreator=p.postDay!=null&&p.postDay<=P?p.cost:0;
+  s.tt6=p.platform==='TikTok'?Math.round(s.paidP*.38):0; s.thru=p.platform==='Instagram'?Math.round(s.paidP*.24):0; s.adImpr=Math.round(s.paidP*2.6);
+  return s;
+}
+PIECES.forEach(p=>p.s=pstat(p));
+const tfrac=(c,d)=>Math.max(0,Math.min(1,(d-c.start+1)/c.len));
+
+/* figures for a set of pieces. mode: campaign | platform | piece */
+function agg(pcs,mode){
+  const camps=[...new Set(pcs.map(p=>p.mp))].map(m=>CMAP[m]);
+  const a={n:pcs.length,camps,impr:0,totalP:0,paidP:0,orgP:0,notSplit:0,eng:0,engP:0,engPaidP:0,engOrgP:0,spendC:0,spendP:0,tt6:0,thru:0,adImpr:0,
+    posted:0,plannedPieces:0,stories:0,target:0,planNow:0,mode};
+  pcs.forEach(p=>{const s=p.s;a.plannedPieces++;if(s.posted)a.posted++;if(s.story)a.stories++;
+    a.impr+=s.total||0;a.totalP+=s.totalP||0;a.paidP+=s.paidP;a.eng+=s.eng||0;a.engP+=s.engP||0;
+    if(s.split){a.orgP+=s.orgP||0;a.engOrgP+=s.engOrgP||0;a.engPaidP+=s.engPaidP;}else a.notSplit+=s.totalP||0;
+    a.spendC+=s.spendCreator;a.spendP+=s.spendPaid;a.tt6+=s.tt6;a.thru+=s.thru;a.adImpr+=s.adImpr;});
+  if(mode==='campaign'){camps.forEach(c=>{a.target+=c.target;a.planNow+=c.target*(c.stopDay!=null?1:tfrac(c,R));});}
+  else if(mode==='platform'){const pl=pcs[0]&&pcs[0].platform;camps.forEach(c=>{
+    const t=c.pcs.filter(p=>p.platform===pl).reduce((s,p)=>s+(p.planned||0),0)+c.lines.filter(l=>l[0]===pl).reduce((s,l)=>s+l[3],0);
+    a.target+=t;a.planNow+=t*(c.stopDay!=null?1:tfrac(c,R));});}
+  else{pcs.forEach(p=>{a.target+=p.planned||0;if(p.due<=R)a.planNow+=p.planned||0;});}
+  a.achieved=mode==='piece'?a.orgP:a.impr;
+  a.pace=a.planNow?Math.round(a.achieved/a.planNow*100)/100:null; // rounded as shown, so the word and the figure agree
+  a.share=a.totalP?a.orgP/a.totalP:null;
+  a.erO=a.orgP?a.engOrgP/a.orgP:null; a.erP=a.paidP?a.engPaidP/a.paidP:null; a.erB=a.totalP?a.engP/a.totalP:null;
+  a.cpvO=a.orgP?a.spendC/a.orgP:null; a.cpvP=a.paidP?a.spendP/a.paidP:null; a.cpvB=a.totalP?(a.spendC+a.spendP)/a.totalP:null;
+  // planned cost per view to date, on the same basis as the actual: planned spend to 18 Jan / planned views to 18 Jan
+  let ps=0,pv=0;
+  if(mode==='piece'){pcs.forEach(p=>{if(p.due<=P){ps+=p.cost;pv+=p.planned||0;}});}
+  else{const pl=mode==='platform'&&pcs[0]?pcs[0].platform:null;
+    camps.forEach(c=>{const f=c.stopDay!=null?1:tfrac(c,P),cp=c.pcs.filter(p=>!pl||p.platform===pl),ln=c.lines.filter(l=>!pl||l[0]===pl);
+      ps+=cp.filter(p=>p.due<=Math.min(P,c.end)).reduce((s,p)=>s+p.cost,0)+ln.reduce((s,l)=>s+l[2],0)*f;
+      pv+=(pl?cp.reduce((s,p)=>s+(p.planned||0),0)+ln.reduce((s,l)=>s+l[3],0):c.target)*f;});}
+  a.planCpv=pv?ps/pv:null;
+  const ow=camps.reduce((s,c)=>{const v=agg1(c);return s+v;},0);
+  a.erT=ow?camps.reduce((s,c)=>s+c.erT*agg1(c),0)/ow:(camps.length?camps.reduce((s,c)=>s+c.erT,0)/camps.length:null);
+  a.cost6=a.tt6?pcs.filter(p=>p.platform==='TikTok').reduce((s,p)=>s+p.s.spendPaid,0)/a.tt6:null;
+  a.costThru=a.thru?pcs.filter(p=>p.platform==='Instagram').reduce((s,p)=>s+p.s.spendPaid,0)/a.thru:null;
+  return a;
+}
+function agg1(c){return c.pcs.reduce((s,p)=>s+(p.s.orgP||0),0);}
+
+/* weeks, checks */
+const MONDAYS=[];for(let d=di(2026,11,30);d<=R;d+=7)MONDAYS.push(d);
+function weeksOf(c){return MONDAYS.filter(m=>m+6>=c.start&&m<=Math.min(c.end,R)).map(m=>{
+  const st=m+6>=R?'progress':c.unchecked.includes(m)?'open':'checked';return{m,st};});}
+
+/* needs attention */
+function attention(){
+  const L=[];
+  PIECES.forEach(p=>{const c=CMAP[p.mp];if(c.state!=='Live')return;const nm=p.handle+' · '+p.platform+' '+p.format.toLowerCase()+' · '+p.code.slice(-4),T=(t,d)=>({t,d:nm+' · '+d});
+    if(p.flag==='failed')L.push({p,mp:p.mp,who:'KOL Executive',...T('Read failed 2 days','POST_NOT_FOUND_OR_PRIVATE since 18 Jan'),a:'Check link'});
+    if(p.flag==='nolink')L.push({p,mp:p.mp,who:'KOL Executive',...T('Posted with no link','posted '+dl(p.postDay)+', Pieces Y empty'),a:'Add link'});
+    if(p.flag==='sheetlink')L.push({p,mp:p.mp,who:'Workbook owner',...T('Link only in the sheet','not yet recorded in LinkTrace'),a:'Update from the sheet'});
+    if(p.flag==='boostnoad')L.push({p,mp:p.mp,who:'Digital ops',...T('Boosted, no ad found','organic shows "Paid not matched"'),a:'Check ad name'});
+    if(p.flag==='noshot')L.push({p,mp:p.mp,who:'KOL Executive',...T('Day 7 figures not typed','day 7 was '+dl(p.postDay+7)+', Pieces AF and AG'),a:'Type in sheet'});
+    if(p.flag==='likeshidden')L.push({p,mp:p.mp,who:'KOL Executive',...T('Likes hidden on Instagram','daily engagements are comments only'),a:'See piece',info:1});
+  });
+  UNMATCHED.forEach(u=>L.push({mp:u.mp,who:'Digital ops',t:'Unmatched ad',d:u.name+' · no content code in the name · Rp '+u.spend.toLocaleString('en-US')+' spent',a:'Rename ad',camp:1}));
+  CAMPAIGNS.filter(c=>c.state==='Live').forEach(c=>{const a=agg(c.pcs,'campaign');
+    if(a.pace<.9)L.push({mp:c.mp,who:'KOL Planner',t:'Behind plan by '+Math.round((1-a.pace)*100)+'%',d:c.title+' · '+fmtc(a.impr)+' of '+fmtc(Math.round(a.planNow))+' planned to date',a:'Open',camp:1});
+    if(a.cpvB!=null&&a.planCpv&&a.cpvB>a.planCpv*1.1)L.push({mp:c.mp,who:'KOL Planner',t:'Cost per view '+Math.round((a.cpvB/a.planCpv-1)*100)+'% above plan',d:c.title+' · Rp '+Math.round(a.cpvB)+' against Rp '+Math.round(a.planCpv)+' planned to date',a:'Open',camp:1,cost:1});
+    if(a.erO!=null&&a.erO<a.erT)L.push({mp:c.mp,who:'KOL Planner',t:'Organic engagement rate '+(a.erO*100).toFixed(1)+'%, target '+(a.erT*100).toFixed(1)+'%',d:c.title+' · to 18 Jan',a:'Open',camp:1});
+    if(a.share!=null&&a.share<.2)L.push({mp:c.mp,who:'KOL Planner',t:'Organic share '+Math.round(a.share*100)+'%, minimum 20%',d:c.title+' · paid views carry the campaign',a:'Open',camp:1});
+    weeksOf(c).filter(w=>w.st==='open').forEach(w=>L.push({mp:c.mp,who:'KOL operations',t:'Week of '+dl(w.m)+' not checked',d:c.title+' · figures keep the Unchecked mark',a:'Mark checked',camp:1,week:w.m}));});
+  L.push({global:1,who:'Ian',t:'Paid figures for 19 Jan not yet in',d:'Complete to 18 Jan; organic shown to 18 Jan',a:'Load log',info:1});
+  return L;
+}
+function fmtc(n){if(n==null)return'–';const t=(v,u)=>(Math.floor(v*10)/10).toFixed(1).replace(/\.0$/,'')+u;if(n>=1e9)return t(n/1e9,'B');if(n>=1e6)return t(n/1e6,'M');if(n>=1e3)return t(n/1e3,'K');return String(Math.round(n));}
+</script>
+
+<script>
+{
+/* ===================== Formatting ===================== */
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-US');
+const compact=fmtc;
+const rp=(n,c)=>{if(n==null)return'–';if(!c)return'Rp '+fmt(n);if(n>=1e9)return'Rp '+(Math.floor(n/1e8)/10).toFixed(1)+' billion';if(n>=1e6)return'Rp '+Math.floor(n/1e6)+' million';return'Rp '+fmt(n);};
+const pct=(n,d=0)=>n==null?'–':(n>0&&n<.001?'<0.1%':(n*100).toFixed(d)+'%');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ===================== State ===================== */
+const state={view:'dash',viewer:'staff',status:'live',client:'',brand:'',mp:'',platform:'',creator:'',piece:''};
+const CHAIN=['client','brand','mp','platform','creator','piece'];
+const LNAME={client:'Client',brand:'Brand',mp:'Campaign',platform:'Platform',creator:'Creator',piece:'Content'};
+function level(){let l='';CHAIN.forEach(k=>{if(state[k])l=k;});return l;}
+function costsHidden(){if(state.viewer==='staff')return false;return !CLIENTS[BRANDS[state.viewer].client].transparent;}
+function base(p){const c=CMAP[p.mp];
+  if(state.viewer!=='staff'&&(c.brand!==state.viewer||!c.visible))return false;
+  if(!state.mp&&state.status==='live'&&c.state!=='Live')return false; return true;}
+function scoped(upTo){ // pieces in scope using chain keys up to (not including) the given key
+  const keys=upTo?CHAIN.slice(0,CHAIN.indexOf(upTo)):CHAIN;
+  return PIECES.filter(p=>{if(!base(p))return false;const c=CMAP[p.mp];
+    for(const k of keys){if(!state[k])continue;
+      if(k==='client'&&BRANDS[c.brand].client!==state.client)return false;
+      if(k==='brand'&&c.brand!==state.brand)return false;
+      if(k==='mp'&&p.mp!==state.mp)return false;
+      if(k==='platform'&&p.platform!==state.platform)return false;
+      if(k==='creator'&&p.key!==state.creator)return false;
+      if(k==='piece'&&p.code!==state.piece)return false;}
+    return true;});}
+function modeNow(){return state.creator||state.piece?'piece':state.platform?'platform':'campaign';}
+function setKey(k,v){state[k]=v;const i=CHAIN.indexOf(k);
+  // clear lower keys that no longer fit
+  CHAIN.slice(i+1).forEach(x=>{if(!state[x])return;const ok=scoped(x).some(p=>x==='brand'?CMAP[p.mp].brand===state[x]:x==='mp'?p.mp===state[x]:x==='platform'?p.platform===state[x]:x==='creator'?p.key===state[x]:x==='piece'?p.code===state[x]:true);if(!ok)state[x]='';});
+  if(k==='client'&&!v)CHAIN.slice(1).forEach(x=>state[x]='');
+}
+
+/* ===================== Tooltips ===================== */
+const tip=$('tip');
+function showTip(x,y,html){tip.innerHTML=html;tip.classList.add('on');const w=tip.offsetWidth,vw=document.documentElement.clientWidth;
+  let left=x+14;if(left+w>window.scrollX+vw-8)left=x-w-14;if(left<8)left=8;tip.style.left=left+'px';tip.style.top=(y-10)+'px';}
+function hideTip(){tip.classList.remove('on');}
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t)return;const r=t.getBoundingClientRect();showTip(r.right+window.scrollX,r.top+window.scrollY,t.dataset.tip);});
+document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))hideTip();});
+document.addEventListener('focusin',e=>{const t=e.target.closest('[data-tip]');if(!t)return;const r=t.getBoundingClientRect();showTip(r.right+window.scrollX,r.top+window.scrollY,t.dataset.tip);});
+document.addEventListener('focusout',e=>{if(e.target.closest('[data-tip]'))hideTip();});
+const info=t=>`<button type="button" class="info" aria-label="How this is worked out" data-tip="${esc(t)}">i</button>`;
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),3200);};
+
+/* ===================== Level path ===================== */
+function opts(k){const pcs=scoped(k);const m=new Map();
+  pcs.forEach(p=>{const c=CMAP[p.mp],b=BRANDS[c.brand];
+    if(k==='client')m.set(b.client,CLIENTS[b.client].name);
+    if(k==='brand')m.set(c.brand,b.name);
+    if(k==='mp')m.set(p.mp,c.title+(c.state==='Completed'?' (completed)':''));
+    if(k==='platform')m.set(p.platform,p.platform);
+    if(k==='creator')m.set(p.key,p.handle+' · '+p.platform);
+    if(k==='piece')m.set(p.code,p.code.slice(-4)+' · '+p.format+' '+p.dur+'s'+(p.postDay==null?' (scheduled)':''));});
+  return[...m.entries()];}
+function renderPath(){
+  const lv=level(),brandView=state.viewer!=='staff';
+  $('path').innerHTML=CHAIN.map((k,i)=>{const o=opts(k),on=!!state[k],cur=k===lv||(!lv&&i===0);
+    const lock=brandView&&(k==='client'||k==='brand');
+    const all=k==='client'?'All clients':k==='brand'?'All brands':k==='mp'?'All campaigns':k==='platform'?'All platforms':k==='creator'?'All creators':'All pieces';
+    return `<div class="step${on?' on':''}${cur?' cur':''}"><label class="lv" for="lv-${k}"><b>${i+1}</b>${LNAME[k]}</label>
+      <select id="lv-${k}" data-k="${k}" ${lock?'disabled':''}>${lock?'':`<option value="">${all}</option>`}${o.map(([v,t])=>`<option value="${esc(v)}" ${state[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;}).join('');
+  $('path').querySelectorAll('select').forEach(s=>s.onchange=()=>{setKey(s.dataset.k,s.value);renderAll();});
+}
+
+/* ===================== Run strip ===================== */
+function renderRun(){
+  const live=PIECES.filter(p=>CMAP[p.mp].state==='Live'&&p.lastRead!=null||p.flag==='failed');
+  const tt=live.filter(p=>p.platform==='TikTok').length,ig=live.filter(p=>p.platform==='Instagram').length,failed=PIECES.filter(p=>p.flag==='failed').length;
+  const usd=(tt*.003+ig*.0023+.002).toFixed(2),sheets=CAMPAIGNS.filter(c=>c.state==='Live').length;
+  const staff=state.viewer==='staff';$('run').hidden=!staff;
+  $('run').innerHTML=[
+    ['','Sheet reader','05:31',sheets+' sheets read'],
+    ['','Apify','06:04',(tt+ig)+' links, '+(tt+ig-failed)+' answered'+(staff?', USD '+usd:'')],
+    ['','Impressions ready','06:05','to 19 Jan'],
+    ['','Ian\'s ad load','07:12','TikTok and Meta'],
+    ['w','Paid copier','07:15','complete to 18 Jan'],
+    ['','Organic split ready','07:16','to 18 Jan'],
+  ].map(r=>`<div class="r"><i class="${r[0]}" aria-hidden="true"></i><b>${r[1]}</b><span>${r[2]}</span><small>${r[3]}</small></div>`).join('')+
+  `<div class="r go"><button type="button" class="linkbtn" data-goto="how">How it works</button></div>`;
+}
+
+/* ===================== KPI tiles ===================== */
+function renderKpis(pcs,a){
+  const hid=costsHidden(),mode=a.mode,single=state.piece&&pcs.length===1,p0=pcs[0];
+  const behind=a.pace!=null&&a.pace<.9,ahead=a.pace!=null&&a.pace>1.1;
+  const pChip=a.pace==null?'':behind?'<span class="chip warn">Behind plan</span>':ahead?'<span class="chip up">Ahead</span>':'<span class="chip flat">On pace</span>';
+  const unchecked=a.camps.some(c=>weeksOf(c).some(w=>w.st!=='checked'));
+  const mark=unchecked?'<span class="mark" data-tip="Figures from days in a week not yet checked by KOL operations carry this mark until the Monday check" tabindex="0">Unchecked</span>':'';
+  const T=[];
+  if(mode==='piece'){
+    const done=a.target?a.orgP/a.target:0;
+    T.push(`<div class="card-h"><h2>Organic views</h2>${info('Total views from Apify less the paid 1-second views of the ads that carry the piece\'s content code, to 18 Jan. Planned views come from Pieces I.')}<span class="base">${mark||'vs planned'}</span></div>
+      <div class="big"><b>${single&&p0.s.orgP==null?'–':compact(a.orgP)}</b><span class="of">of ${compact(a.target)}</span>${a.pace!=null&&a.pace<.9?'<span class="chip warn">Under plan</span>':''}</div>
+      <div class="tbar ${a.pace!=null&&a.pace<.9?'behind':''}" role="img" aria-label="${pct(done)} of planned views"><span style="width:${Math.min(100,done*100)}%"></span></div>
+      <div class="ctx"><span>total ${compact(a.impr)} · to 18 Jan</span><b>${pct(done)}</b></div>`);
+  }else{
+    const done=a.target?a.impr/a.target:0,markAt=a.target?a.planNow/a.target:0;
+    T.push(`<div class="card-h"><h2>Impressions</h2>${info('The posts\' total views as Apify reads them (TikTok playCount, Instagram videoPlayCount), to 19 Jan. Target: Social plan N8'+(mode==='platform'?', cut to this platform: its pieces\' planned views plus its paid lines\' planned views':'')+'. The tick marks where the plan should be today.')}<span class="base">${mark||'Target'}</span></div>
+      <div class="big"><b>${compact(a.impr)}</b><span class="of">of ${compact(a.target)}</span>${pChip}</div>
+      <div class="tbar ${behind?'behind':''}" role="img" aria-label="${pct(done)} of target; plan for today ${pct(markAt)}"><span style="width:${Math.min(100,done*100)}%"></span><i style="left:${Math.min(100,markAt*100)}%"></i></div>
+      <div class="ctx"><span>plan today ${compact(Math.round(a.planNow))} · pace ${pct(a.pace)}</span><b>${pct(done)}</b></div>`);
+  }
+  const low=a.share!=null&&a.share<.2;
+  T.push(`<div class="card-h"><h2>Organic share</h2>${info('Organic views divided by total views, to 18 Jan, the last day the paid figures are complete. Minimum 20% (Social plan).')}<span class="base">Minimum</span></div>
+    <div class="big"><b>${pct(a.share)}</b><span class="of">min 20%</span>${low?'<span class="chip warn">Under 20%</span>':''}</div>
+    <div class="meter" role="img" aria-label="Organic ${pct(a.share)}"><span style="width:${(a.share||0)*100}%;background:var(--s1)"></span><span style="flex:1;background:var(--soft)"></span><i style="left:20%"></i></div>
+    <div class="ctx"><span>${compact(a.orgP)} organic · ${compact(a.paidP)} paid</span>${a.notSplit?`<b>${compact(a.notSplit)} not split</b>`:''}</div>`);
+  const erLow=a.erO!=null&&a.erT!=null&&a.erO<a.erT;
+  T.push(`<div class="card-h"><h2>Engagement rate</h2>${info('Organic engagements divided by organic views. TikTok counts likes, comments, shares and saves; Instagram daily reads give likes and comments only. Target: Campaign B45.')}<span class="base">Organic</span></div>
+    <div class="big"><b>${pct(a.erO,2)}</b><span class="of">target ${pct(a.erT,1)}</span>${erLow?'<span class="chip warn">Below target</span>':''}</div>
+    <div class="ctx"><span>${compact(a.engOrgP)} organic engagements</span><span>blended ${pct(a.erB,2)}</span></div>`);
+  if(hid){T.push(`<div class="card-h"><h2>Cost per view</h2><span class="base">Blended</span></div><div class="big"><b>–</b></div><div class="ctx"><span>Not shown to the brand team for this client</span></div>`);}
+  else{const above=a.cpvB!=null&&a.planCpv!=null&&a.cpvB>a.planCpv*1.1,up2=a.cpvB!=null&&a.planCpv!=null&&a.cpvB>a.planCpv*1.02,below=a.cpvB!=null&&a.planCpv!=null&&a.cpvB<a.planCpv*.98;
+    const d=a.cpvB!=null&&a.planCpv?(a.cpvB-a.planCpv)/a.planCpv:null;
+    T.push(`<div class="card-h"><h2>Cost per view</h2>${info('Creator spend (client cost, KOL grid, counted on the day each piece posts) plus paid spend, divided by all views, to 18 Jan. Plan to date: the client cost of pieces due by 18 Jan plus the paid budget for the days elapsed, divided by the views planned to 18 Jan. Lower is better.')}<span class="base">Lower is better</span></div>
+      <div class="big"><b>${a.cpvB==null?'–':'Rp '+Math.round(a.cpvB)}</b><span class="of">plan Rp ${a.planCpv==null?'–':Math.round(a.planCpv)}</span>${above?'<span class="chip warn">Above plan</span>':''}</div>
+      <div class="ctx"><span>${rp(a.spendC+a.spendP,true)} spent</span>${d==null?'':`<span class="chip ${up2?'down':below?'up':'flat'}">${d>=0?'▲':'▼'} ${Math.abs(d*100).toFixed(1)}% vs plan</span>`}</div>`);}
+  if(single){const p=p0,st=statusOf(p);
+    T.push(`<div class="card-h"><h2>Latest reading</h2>${info('Each morning at 06:00 the piece\'s link goes to Apify. A reading taken at 06:00 counts for the day before.')}<span class="base">Source</span></div>
+      <div class="big"><b>${p.lastRead!=null?dl(p.lastRead):'–'}</b>${st}</div>
+      <div class="ctx"><span>${p.lastRead!=null?'Fetched, 06:02 WIB next morning':p.flag==='story'?'Stories are never read':p.postDay==null?'Due '+dl(p.due):'No link to read'}</span></div>`);
+  }else{
+    const failed=pcs.filter(p=>p.flag==='failed'||p.flag==='nolink').length;
+    T.push(`<div class="card-h"><h2>Pieces posted</h2>${info('Pieces with a date posted (Pieces X), of all agreed pieces. Stories count as posted but are never read.')}<span class="base">Planned</span></div>
+      <div class="big"><b>${a.posted}</b><span class="of">of ${a.plannedPieces}</span>${failed&&state.viewer==='staff'?`<span class="chip warn">${failed} not read</span>`:''}</div>
+      <div class="tbar" role="img" aria-label="${a.posted} of ${a.plannedPieces} posted"><span style="width:${a.plannedPieces?a.posted/a.plannedPieces*100:0}%"></span></div>
+      <div class="ctx"><span>${a.plannedPieces-a.posted} scheduled${a.stories?' · '+a.stories+' '+(a.stories===1?'story':'stories'):''}</span><b>${a.plannedPieces?pct(a.posted/a.plannedPieces):'–'}</b></div>`);}
+  $('kpis').innerHTML=T.map(t=>`<article class="card"><div class="live">${t}</div><div class="skel"><div class="sk" style="height:14px;width:40%;margin-bottom:14px"></div><div class="sk" style="height:30px;width:60%;margin-bottom:14px"></div><div class="sk" style="height:8px"></div></div><div class="state st-empty"><b>–</b>Nothing in this selection</div><div class="state st-error"><b>–</b>Not available</div></article>`).join('');
+}
+function statusOf(p){
+  if(p.postDay==null)return'<span class="chip flat">Scheduled</span>';
+  if(p.flag==='story')return'<span class="chip info">Story, proof link</span>';
+  if(p.flag==='nolink')return'<span class="chip warn">No link</span>';
+  if(p.flag==='failed')return'<span class="chip warn">Read failed</span>';
+  if(p.flag==='sheetlink')return'<span class="chip warn">Sheet link</span>';
+  if(p.flag==='boostnoad')return'<span class="chip warn">Paid not matched</span>';
+  if(CMAP[p.mp].state==='Completed')return'<span class="chip flat">Closed</span>';
+  return'<span class="chip up">Live</span>';
+}
+
+/* ===================== Main chart ===================== */
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e;}
+function niceStep(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p;}
+let chartCfg=null;
+function seriesFor(pcs,a){
+  const mode=a.mode;let x0,x1;
+  if(mode==='piece'){const ds=pcs.map(p=>p.due);x0=Math.min(...ds)-1;x1=Math.max(R+2,Math.max(...ds)+1);}
+  else{x0=Math.min(...a.camps.map(c=>c.start));x1=Math.max(...a.camps.map(c=>c.end));}
+  const xs=[];for(let d=x0;d<=x1;d++)xs.push(d);
+  const tot=[],org=[],paid=[],ns=[],plan=[];
+  xs.forEach(d=>{let t=0,o=0,pa=0,n=0;
+    pcs.forEach(p=>{if(p.lastRead==null||p.postDay==null||d<p.postDay)return;const at=Math.min(d,p.lastRead);
+      const v=cum(p.org,at)+cum(p.paid,at)+cum(p.hidden,at);t+=v;
+      if(d<=P){if(cum(p.hidden,P)>0)n+=v;else{const pv=cum(p.paid,d);pa+=pv;o+=v-pv;}}});
+    tot.push(d<=R?t:null);org.push(d<=P?o:null);paid.push(d<=P?pa:null);ns.push(d<=P?n:null);
+    let pl=0;if(mode==='piece')pcs.forEach(p=>{if(p.due<=d)pl+=p.planned||0;});
+    else a.camps.forEach(c=>{const t2=mode==='platform'?c.pcs.filter(p=>p.platform===pcs[0].platform).reduce((s,p)=>s+(p.planned||0),0)+c.lines.filter(l=>l[0]===pcs[0].platform).reduce((s,l)=>s+l[3],0):c.target;pl+=t2*tfrac(c,d);});
+    plan.push(Math.round(pl));});
+  return{xs,tot,org,paid,ns,plan,mode};
+}
+function drawMain(){
+  const host=$('c-main');host.innerHTML='';const cfg=chartCfg;if(!cfg)return;
+  const W=host.clientWidth,H=host.clientHeight,phone=W<520;if(W<120||H<80)return;
+  if(!cfg.tot.some(v=>v)){host.innerHTML=`<div class="note"><b>No views to show</b>${cfg.why||'Nothing in this selection has been read yet.'}</div>`;return;}
+  const m={l:52,r:phone?12:110,t:phone?26:12,b:24},iw=W-m.l-m.r,ih=H-m.t-m.b,xs=cfg.xs;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':cfg.label},host);
+  const top=Math.max(1,...cfg.plan,...cfg.tot.filter(v=>v!=null)),stp=niceStep(top,phone?3:4),nt=Math.ceil(top/stp),max=stp*nt;
+  const x=d=>m.l+(d-xs[0])/((xs[xs.length-1]-xs[0])||1)*iw,y=v=>m.t+ih-v/max*ih;
+  for(let i=0;i<=nt;i++){const v=stp*i;el('line',{x1:m.l,x2:m.l+iw,y1:y(v),y2:y(v),class:'grid-l'},svg);el('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',class:'axis'},svg).textContent=compact(v);}
+  const step=Math.max(1,Math.ceil(xs.length/(phone?4:8)));
+  xs.forEach((d,i)=>{const last=i===xs.length-1;if((i%step===0&&x(xs[xs.length-1])-x(d)>=56)||last)el('text',{x:x(d),y:H-4,'text-anchor':i===0?'start':last?'end':'middle',class:'axis'},svg).textContent=dl(d);});
+  // stacked bands to P
+  const idxP=xs.findIndex(d=>d===Math.min(P,xs[xs.length-1]));const upto=xs.filter(d=>d<=P);
+  const band=(lo,hi,color,op)=>{if(!upto.length)return;const top=upto.map((d,i)=>[x(d),y(hi[i])]),bot=upto.map((d,i)=>[x(d),y(lo[i])]).reverse();
+    el('path',{d:'M'+top.map(p=>p.join(',')).join('L')+'L'+bot.map(p=>p.join(',')).join('L')+'Z',style:`fill:${color};fill-opacity:${op}`},svg);};
+  const z=upto.map(()=>0),o=upto.map((d,i)=>cfg.org[i]),op=upto.map((d,i)=>cfg.org[i]+cfg.paid[i]),on=upto.map((d,i)=>cfg.org[i]+cfg.paid[i]+cfg.ns[i]);
+  band(z,o,'var(--s1)',.28);band(o,op,'var(--s2)',.32);if(cfg.ns.some(v=>v))band(op,on,'var(--context)',.35);
+  // total line, solid to P, dashed after
+  const tp=xs.map((d,i)=>cfg.tot[i]==null?null:[x(d),y(cfg.tot[i]),d]).filter(Boolean);
+  const solid=tp.filter(p=>p[2]<=P),dash=tp.filter(p=>p[2]>=P);
+  if(solid.length)el('path',{d:'M'+solid.map(p=>p[0]+','+p[1]).join('L'),fill:'none',style:'stroke:var(--s1)','stroke-width':2,'stroke-linejoin':'round'},svg);
+  if(dash.length>1)el('path',{d:'M'+dash.map(p=>p[0]+','+p[1]).join('L'),fill:'none',style:'stroke:var(--s1)','stroke-width':2,'stroke-dasharray':'4 4'},svg);
+  // plan
+  el('path',{d:'M'+xs.map((d,i)=>x(d)+','+y(cfg.plan[i])).join('L'),fill:'none',style:'stroke:var(--context)','stroke-width':2,'stroke-dasharray':'6 5'},svg);
+  // today marker
+  if(R>=xs[0]&&R<=xs[xs.length-1]){el('line',{x1:x(R),x2:x(R),y1:m.t,y2:m.t+ih,style:'stroke:var(--line-strong)','stroke-width':1},svg);}
+  // direct labels
+  const lab=(txt,val,yy,color)=>{if(phone)return;const t=el('text',{x:m.l+iw+8,y:yy,class:'lbl',style:`fill:${color}`},svg);t.textContent=txt;el('text',{x:m.l+iw+8,y:yy+14,class:'axis'},svg).textContent=val;};
+  const lastT=tp[tp.length-1],lastPlan=cfg.plan[cfg.plan.length-1];
+  const ly1=y(lastPlan)+4,ly2=lastT?Math.max(lastT[1]+4,ly1+34):0;
+  lab(cfg.mode==='piece'?'Planned':'Plan',compact(lastPlan),Math.min(ly1,lastT?lastT[1]-30:ly1),'var(--muted)');
+  if(lastT){const yy=Math.abs(lastT[1]-ly1)<34?ly1+34:lastT[1]+4;lab('Total views',compact(lastT[1]===undefined?0:cfg.tot[xs.indexOf(lastT[2])]),Math.min(yy,m.t+ih-10),'var(--s1)');}
+  if(phone){const items=[['Organic','var(--s1)'],['Paid','var(--s2)'],['Plan','var(--context)']];let lx=m.l;items.forEach(([n,c])=>{el('rect',{x:lx,y:2,width:10,height:10,rx:3,style:`fill:${c}`},svg);el('text',{x:lx+14,y:11,class:'axis'},svg).textContent=n;lx+=14+n.length*6.5+14;});}
+  // hover
+  const cross=el('line',{y1:m.t,y2:m.t+ih,style:'stroke:var(--muted)','stroke-width':1,opacity:0},svg);
+  const hit=el('rect',{x:m.l,y:m.t,width:iw,height:ih,fill:'transparent',tabindex:0,role:'group','aria-label':cfg.label+'. Use arrow keys to read values.'},svg);
+  let idx=xs.indexOf(Math.min(R,xs[xs.length-1]));if(idx<0)idx=xs.length-1;
+  function at(i){idx=Math.max(0,Math.min(xs.length-1,i));const d=xs[idx],cx=x(d);cross.setAttribute('x1',cx);cross.setAttribute('x2',cx);cross.setAttribute('opacity',.5);
+    const row=(c,n,v)=>`<div class="r"><i style="background:${c}"></i>${n}<b>${v}</b></div>`;
+    let h=`<div class="h">${dfull(d)}</div>`+row('var(--context)',cfg.mode==='piece'?'Planned':'Plan',fmt(cfg.plan[idx]));
+    if(cfg.tot[idx]!=null)h+=row('var(--s1)','Total views',fmt(cfg.tot[idx]));
+    if(d<=P){h+=row('var(--s1)','Organic',fmt(cfg.org[idx]))+row('var(--s2)','Paid',fmt(cfg.paid[idx]));if(cfg.ns[idx])h+=row('var(--context)','Not split',fmt(cfg.ns[idx]));}
+    else if(d<=R)h+=`<div class="h" style="margin-top:4px">Paid figures not yet in</div>`;
+    const r=host.getBoundingClientRect();showTip(r.left+window.scrollX+cx,r.top+window.scrollY+m.t+20,h);}
+  hit.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;at(Math.round((px-m.l)/iw*(xs.length-1)));});
+  const off=()=>{hideTip();cross.setAttribute('opacity',0);};
+  hit.addEventListener('mouseleave',off);hit.addEventListener('blur',off);hit.addEventListener('focus',()=>at(idx));
+  hit.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){at(idx-1);e.preventDefault();}if(e.key==='ArrowRight'){at(idx+1);e.preventDefault();}});
+}
+
+/* ===================== Organic, paid, blended ===================== */
+function renderSplit(a){
+  const hid=costsHidden(),T=a.totalP||0,so=T?a.orgP/T:0,sp=T?a.paidP/T:0,sn=T?a.notSplit/T:0;
+  const c=v=>hid?'<span class="muted">–</span>':v;
+  $('split-base').textContent='to 18 Jan';
+  $('c-split').innerHTML=`<div class="big"><b>${compact(T)}</b><span class="of">views to 18 Jan</span></div>
+   <div class="meter" role="img" aria-label="Organic ${pct(so)}, paid ${pct(sp)}${sn?', not split '+pct(sn):''}">${so?`<span style="width:${so*100}%;background:var(--s1)"></span>`:''}${sp?`<span style="width:${sp*100}%;background:var(--s2)"></span>`:''}${sn?`<span style="width:${sn*100}%;background:var(--context)"></span>`:''}<i style="left:20%" title="Organic minimum 20%"></i></div>
+   <ul class="legend"><li><i style="background:var(--s1)"></i>Organic ${pct(so)}</li><li><i style="background:var(--s2)"></i>Paid ${pct(sp)}</li>${sn?`<li><i style="background:var(--context)"></i>Not split ${pct(sn)} ${info('A boosted piece whose ad carries no content code. Its views count in the total, but organic and paid cannot be told apart until the ad is renamed.')}</li>`:''}</ul>
+   <div style="overflow-x:auto" tabindex="0" role="region" aria-label="Organic, paid and blended figures"><table class="split"><thead><tr><th scope="col"><span class="sr">Measure</span></th><th scope="col">Organic</th><th scope="col">Paid</th><th scope="col">Blended</th></tr></thead><tbody>
+    <tr><td>Views</td><td>${fmt(a.orgP)}</td><td>${fmt(a.paidP)}</td><td>${fmt(T)}</td></tr>
+    <tr><td>Engagements</td><td>${fmt(a.engOrgP)}</td><td>${fmt(a.engPaidP)}</td><td>${fmt(a.engP)}</td></tr>
+    <tr><td>Engagement rate</td><td>${pct(a.erO,2)}</td><td>${pct(a.erP,2)}</td><td>${pct(a.erB,2)}</td></tr>
+    <tr><td>Spend</td><td>${c(rp(a.spendC,true))}</td><td>${c(rp(a.spendP,true))}</td><td>${c(rp(a.spendC+a.spendP,true))}</td></tr>
+    <tr><td>Cost per view</td><td>${c(a.cpvO==null?'–':'Rp '+Math.round(a.cpvO))}</td><td>${c(a.cpvP==null?'–':'Rp '+Math.round(a.cpvP))}</td><td>${c(a.cpvB==null?'–':'Rp '+Math.round(a.cpvB))}</td></tr>
+   </tbody></table></div>
+   <div class="buying">
+    <div>TikTok 6-second views<b>${a.tt6?fmt(a.tt6):'–'}</b>${hid||!a.cost6?'':'Rp '+Math.round(a.cost6)+' each'}</div>
+    <div>Meta ThruPlays<b>${a.thru?fmt(a.thru):'–'}</b>${hid||!a.costThru?'':'Rp '+Math.round(a.costThru)+' each'}</div>
+   </div>`;
+}
+
+/* ===================== Next level down ===================== */
+const NEXT={'':'client',client:'brand',brand:'mp',mp:'platform',platform:'creator',creator:'piece'};
+const NNAME={client:'Clients',brand:'Brands',mp:'Campaigns',platform:'Platforms',creator:'Creators',piece:'Pieces'};
+let sortKey='impr',sortDir=-1;
+function renderNext(pcs){
+  const lv=level(),nk=NEXT[lv];
+  if(!nk){$('next-card').hidden=true;return;}
+  $('next-card').hidden=false;$('t-next').textContent=NNAME[nk];
+  const hid=costsHidden(),staff=state.viewer==='staff',att=staff?attention():[];
+  const g=new Map();pcs.forEach(p=>{const c=CMAP[p.mp],b=BRANDS[c.brand];
+    const k=nk==='client'?b.client:nk==='brand'?c.brand:nk==='mp'?p.mp:nk==='platform'?p.platform:nk==='creator'?p.key:p.code;
+    if(!g.has(k))g.set(k,[]);g.get(k).push(p);});
+  const mode=nk==='creator'||nk==='piece'?'piece':nk==='platform'?'platform':'campaign';
+  const rows=[...g.entries()].map(([k,ps])=>{const a=agg(ps,mode),p=ps[0],c=CMAP[p.mp],b=BRANDS[c.brand];
+    let name,sub;
+    if(nk==='client'){name=CLIENTS[k].name;sub=CLIENTS[k].cat+' · '+new Set(ps.map(x=>CMAP[x.mp].brand)).size+' brands · '+a.camps.length+' campaigns';}
+    else if(nk==='brand'){name=b.name;sub=CLIENTS[b.client].name+' · '+a.camps.length+' campaigns';}
+    else if(nk==='mp'){name=c.title;sub=c.mp+' · '+dl(c.start)+' to '+dl(c.end)+' · '+c.state;}
+    else if(nk==='platform'){name=k;sub=new Set(ps.map(x=>x.key)).size+' creator accounts';}
+    else if(nk==='creator'){name=p.handle;sub=tierOf(p.followers)+' · '+p.platform+' · '+compact(p.followers)+' followers';}
+    else{name=p.code.slice(-4)+' · '+p.format+' '+p.dur+'s';sub=(p.postDay!=null?'posted '+dl(p.postDay):'due '+dl(p.due))+(p.boosted?' · boosted':'');}
+    const n=att.filter(x=>(x.p&&ps.includes(x.p))||(x.camp&&ps.some(q=>q.mp===x.mp)&&nk!=='creator'&&nk!=='piece'&&nk!=='platform')).length;
+    return{k,name,sub,a,ps,n,p};});
+  const val=(r,k)=>k==='name'?r.name:k==='impr'?(mode==='piece'?r.a.impr:r.a.impr):k==='pace'?r.a.pace:k==='share'?r.a.share:k==='er'?r.a.erO:k==='cpv'?r.a.cpvB:k==='posted'?r.a.posted:0;
+  rows.sort((x,y)=>{const a=val(x,sortKey),b=val(y,sortKey);if(a==null)return 1;if(b==null)return -1;return(a>b?1:a<b?-1:0)*sortDir;});
+  const vmax=Math.max(1,...rows.map(r=>r.a.impr||0));
+  const heat=(v,ref,word)=>{if(v==null)return'–';const x=v/ref,cls=x>=1.15?'hi2':x>=1?'hi1':x<.85?'lo':'';return`<span class="heat ${cls}">${pct(v,word==='er'?2:0)}</span>`;};
+  const paceChip=a=>{if(a.pace==null)return'<span class="muted">–</span>';if(mode==='piece'){const cls=a.pace<.9?'warn':a.pace>1.1?'up':'flat';return`<span class="chip ${cls}">${pct(a.pace)} of planned</span>`;}
+    const cls=a.pace<.9?'warn':a.pace>1.1?'up':'flat',w=a.pace<.9?'Behind':a.pace>1.1?'Ahead':'On pace';return`<span class="chip ${cls}">${w} ${pct(a.pace)}</span>`;};
+  const cols=[{k:'name',t:NNAME[nk].slice(0,-1)},{k:'impr',t:mode==='piece'?'Total views':'Impressions',n:1},{k:'pace',t:mode==='piece'?'Organic vs planned':'Pace',n:0},{k:'share',t:'Organic share',n:1},{k:'er',t:'Organic eng. rate',n:1}];
+  if(!hid)cols.push({k:'cpv',t:'Cost per view',n:1});
+  cols.push(nk==='piece'?{k:'status',t:'Status',nosort:1}:{k:'posted',t:'Pieces posted',n:1});
+  $('next-base').innerHTML=`${rows.length} · click a row to open <span class="key" aria-hidden="true">· vs reference <i class="heat lo"></i>below <i class="heat hi1"></i><i class="heat hi2"></i>above</span>`;
+  const th=c=>c.nosort?`<th scope="col">${c.t}</th>`:`<th scope="col" class="${c.n?'n':''}" aria-sort="${sortKey===c.k?(sortDir>0?'ascending':'descending'):'none'}"><button type="button" class="linkbtn" style="color:inherit;font-weight:500" data-k="${c.k}">${c.t}${sortKey===c.k?(sortDir>0?' ↑':' ↓'):''}</button></th>`;
+  const erRef=r=>r.a.erT||.04;
+  $('t-wrap').innerHTML=`<div class="phone-sort"><label for="m-sort">Sort by</label><select id="m-sort">${cols.filter(c=>!c.nosort).map(c=>`<option value="${c.k}" ${c.k===sortKey?'selected':''}>${c.t}</option>`).join('')}</select></div>
+   <table class="data"><caption class="sr">${NNAME[nk]} with impressions, pace, organic share, engagement rate${hid?'':', cost per view'} and pieces; click a row to open it</caption><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>
+   ${rows.map(r=>`<tr class="click${r.n||r.a.pace!=null&&r.a.pace<.9?' flag':''}" data-k="${esc(r.k)}" tabindex="0">
+     <td class="who">${esc(r.name)}${r.n?` <span class="chip warn">${r.n} to fix</span>`:''}<span class="sub">${esc(r.sub)}</span></td>
+     <td class="n" data-l="${mode==='piece'?'Total views':'Impressions'}"><span class="cellbar"><span class="v">${r.a.impr?fmt(r.a.impr):'–'}</span><span class="track" aria-hidden="true"><span style="width:${(r.a.impr||0)/vmax*100}%"></span></span></span></td>
+     <td data-l="${mode==='piece'?'Organic vs planned':'Pace'}">${paceChip(r.a)}</td>
+     <td class="n" data-l="Organic share">${r.a.share==null?'–':`<span class="heat ${r.a.share<.2?'lo':''}">${pct(r.a.share)}</span>`}</td>
+     <td class="n" data-l="Organic eng. rate">${heat(r.a.erO,erRef(r),'er')}</td>
+     ${hid?'':`<td class="n" data-l="Cost per view">${r.a.cpvB==null?'–':'Rp '+Math.round(r.a.cpvB)}</td>`}
+     ${nk==='piece'?`<td data-l="Status">${statusOf(r.p)}</td>`:`<td class="n" data-l="Pieces posted">${r.a.posted} of ${r.a.plannedPieces}</td>`}
+   </tr>`).join('')}</tbody></table>`;
+  $('t-wrap').querySelectorAll('tr.click').forEach(tr=>{const go=()=>{setKey(nk,tr.dataset.k);renderAll();window.scrollTo({top:0,behavior:'smooth'});};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+  $('t-wrap').querySelectorAll('th button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sortDir=sortKey===k?-sortDir:(k==='name'?1:-1);sortKey=k;renderNext(scoped());});
+  const ms=$('m-sort');if(ms)ms.onchange=e=>{sortKey=e.target.value;sortDir=sortKey==='name'?1:-1;renderNext(scoped());};
+}
+
+/* ===================== Bottom row ===================== */
+function renderBottom(pcs,a){
+  const staff=state.viewer==='staff';$('attn-card').hidden=!staff;
+  $('bottom').className='grid row '+(staff?'thirds':'halves');
+  if(staff){const L=attention().filter(x=>x.global||(x.p&&pcs.includes(x.p))||(x.camp&&a.camps.includes(CMAP[x.mp])&&modeNow()==='campaign'));
+    const real=L.filter(x=>!x.info).length;$('attn-base').textContent=real+' to fix · '+(L.length-real)+' to know';
+    $('c-attn').innerHTML=`<ul class="attn">${L.map((x,i)=>`<li><i class="${x.info?'inf':''}" aria-hidden="true"></i><span>${esc(x.t)}<small>${esc(x.d)} · ${esc(x.who)}</small></span><button type="button" class="btn sm" data-att="${i}">${esc(x.a)}</button></li>`).join('')}</ul>`;
+    $('c-attn').querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.att];
+      if(x.global){go('how');return;}
+      if(x.week){toast('In the real site this marks the week of '+dl(x.week)+' as checked and saves its figures as they stood.');return;}
+      if(x.a==='Rename ad'){toast('Digital ops renames the ad to KOL_<content code>_<seconds>s_Brand@<n>s; at the next load it is matched with all its earlier days.');}
+      jump(x.p?x.p:null,x.mp);});
+  }
+  // top and weakest
+  const rd=pcs.filter(p=>p.planned&&p.s.orgP!=null&&p.postDay!=null).map(p=>({p,r:p.s.orgP/p.planned})).sort((x,y)=>y.r-x.r);
+  const top=rd.slice(0,3),weak=rd.length>3?rd.slice(-3).reverse():[];
+  const li=o=>`<li data-code="${o.p.code}"><span class="nm">${esc(o.p.handle)}<small>${o.p.platform} ${o.p.format.toLowerCase()} · ${o.p.code.slice(-4)}</small></span><span class="v">${fmt(o.p.s.orgP)}</span><span class="p ${o.r<.85?'':''}" style="color:${o.r<.85?'var(--warn)':'var(--muted)'}">${pct(o.r)}</span><span class="bar ${o.r<.85?'lo':''}" style="width:${Math.min(100,o.r*70)}%"></span></li>`;
+  $('c-top').innerHTML=rd.length?`<div class="rank-h">Top</div><ol class="rank">${top.map(li).join('')}</ol>${weak.length?`<div class="rank-h">Weakest</div><ol class="rank">${weak.map(li).join('')}</ol>`:''}`:'<div class="note"><b>No pieces with organic figures</b>They appear once a piece has a reading and its paid figures are in.</div>';
+  $('c-top').querySelectorAll('[data-code]').forEach(l=>l.onclick=()=>{const p=PIECES.find(q=>q.code===l.dataset.code);jump(p,p.mp);});
+  // weekly
+  const camps=a.camps;
+  $('c-week').innerHTML=camps.map(c=>{const ws=weeksOf(c).slice(-6);const last=[...weeksOf(c)].reverse().find(w=>w.st==='checked');
+    return`<div class="wrow"><div class="t">${esc(c.title)} <span class="muted" style="font-weight:400;font-size:12px">${c.mp}</span></div>
+     <div class="weeks">${ws.map(w=>`<span class="chip wk ${w.st==='checked'?'up':w.st==='open'?'warn':'flat'}" title="Week of ${dfull(w.m)}">${w.st==='checked'?'✓ ':''}${dl(w.m)}${w.st==='open'?', not checked':w.st==='progress'?', running':''}</span>`).join('')}</div>
+     ${camps.length===1&&c.reading[0]?`<div class="reading">${c.reading.filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join('')}<p class="muted" style="font-size:12px">The KOL Planner's reading${last?', week of '+dl(last.m):''}</p></div>`:''}</div>`;}).join('')||'<div class="note"><b>No campaigns</b></div>';
+}
+function jump(p,mp){const c=CMAP[mp];state.client=BRANDS[c.brand].client;state.brand=c.brand;state.mp=mp;state.platform='';state.creator='';state.piece='';
+  if(p){state.platform=p.platform;state.creator=p.key;state.piece=p.code;}renderAll();window.scrollTo({top:0,behavior:'smooth'});}
+
+/* ===================== Content level ===================== */
+function renderContent(p){
+  const c=CMAP[p.mp],s=p.s,hid=costsHidden();
+  const day7=p.postDay!=null?p.postDay+7:null,day14=p.postDay!=null?p.postDay+14:null;
+  const at=d=>cum(p.org,d)+cum(p.paid,d)+cum(p.hidden,d);
+  const shot=(d,label)=>{if(d==null||d>R||p.lastRead==null)return'';if(p.flag==='noshot'&&label==='Day 7')return`<div class="shot"><span>${label}, ${dl(d)}</span><span class="muted">screenshot not typed</span><b style="color:var(--warn)">to type</b></div>`;
+    const f=at(Math.min(d,p.lastRead)),sh=p.platform==='TikTok'?Math.round(f/1000)*1000:Math.round(f*1.004);
+    return`<div class="shot"><span>${label}, ${dl(d)}</span><span>screenshot ${fmt(sh)} · fetched ${fmt(f)}</span><b>${p.platform==='TikTok'?'≈ rounded':'matches'}</b></div>`;};
+  const steps=[];
+  steps.push(['ok','Campaign workbook',`Pieces row ${p.row}: <code>${p.code}</code>, ${p.format} ${p.dur}s, planned ${p.planned?fmt(p.planned):'none (story)'}; date posted ${p.postDay!=null?dl(p.postDay):'not yet, due '+dl(p.due)}${p.boosted?'; Boosted Yes, paid line '+(p.line||'–'):''}`]);
+  const ltOk=p.flag!=='sheetlink'&&p.flag!=='nolink'&&p.postDay!=null;
+  steps.push([p.postDay==null?'n':ltOk?'ok':'w','LinkTrace',p.postDay==null?'Content code recorded; no link yet':p.flag==='nolink'?'Content code recorded; no post link in the sheet or LinkTrace':p.flag==='sheetlink'?'Link read from the sheet with a flag: click Update from the sheet to record and lock it':'Content code and post link recorded and locked']);
+  steps.push([p.lastRead==null?(p.flag==='story'?'n':'w'):p.flag==='failed'?'w':'ok','Apify, 06:00',p.flag==='story'?'A story is never read: no views target and its link dies after a day. Proof link: Pieces AP':p.lastRead==null?'Nothing to read yet':p.flag==='failed'?`Last good reading ${dl(p.lastRead)}; since then POST_NOT_FOUND_OR_PRIVATE`:`Reading for ${dl(p.lastRead)}: ${fmt(s.total)} views${p.platform==='TikTok'?' (playCount)':' (videoPlayCount)'}; post id and handle match${p.flag==='likeshidden'?'; likes hidden (-1), comments only':''}`]);
+  steps.push([!p.boosted?'n':p.ads.length?'ok':'w','Ad match',!p.boosted?'Not boosted: organic equals total':p.ads.length?`${p.ads.length} ad${p.ads.length>1?'s':''}: <code>${esc(p.ads[0].name)}</code> on ${p.ads[0].setup}, ${p.ads[0].platform}; ${fmt(s.paidP)} paid 1-second views to 18 Jan`:'Boosted Yes, but no ad carries this content code. An ad without a code is listed under Unmatched ads']);
+  steps.push([s.orgP!=null?'ok':p.lastRead==null?'n':'w','Merge',s.orgP!=null?`Organic = ${fmt(s.totalP)} total less ${fmt(s.paidP)} paid = ${fmt(s.orgP)} (to 18 Jan)`:p.lastRead==null?'No figures yet':'Paid not matched: organic not shown, never the total']);
+  steps.push(['ok','This screen',`Shown at six levels; the week of 18 Jan carries the Unchecked mark until Monday's check`]);
+  $('c-trace').innerHTML=`<ol class="trace">${steps.map(x=>`<li><i class="${x[0]}" aria-hidden="true"></i><div class="t">${x[1]}</div><div class="d">${x[2]}</div></li>`).join('')}</ol>${shot(day7,'Day 7')}${shot(day14,'Day 14')}`;
+  // daily table
+  const rows=[];if(p.postDay!=null)for(let d=Math.min(R,p.lastRead!=null?Math.max(p.lastRead,R):R);d>=p.postDay;d--)rows.push(d);
+  $('days-base').textContent=rows.length?rows.length+' days':'';
+  const vmax=Math.max(1,...rows.map(d=>p.lastRead!=null&&d<=p.lastRead?at(d):0));
+  $('d-wrap').innerHTML=rows.length&&p.flag!=='story'?`<table class="data"><caption class="sr">Readings of the piece by day</caption><thead><tr><th scope="col">Day</th><th scope="col" class="n">Total views</th><th scope="col" class="n">Paid 1-second</th><th scope="col" class="n">Organic</th><th scope="col" class="n">Engagements</th><th scope="col">Source</th></tr></thead><tbody>
+    ${rows.map(d=>{const read=p.lastRead!=null&&d<=p.lastRead,v=read?at(d):null,pv=d<=P?cum(p.paid,d):null,split=cum(p.hidden,P)===0;
+      let e=null;if(read){e=0;for(let i=0;i<=d;i++)e+=Math.round(p.org[i]*p.erO)+Math.round((p.paid[i]+p.hidden[i])*p.erP);}
+      const wk=d>=di(2027,1,18);
+      return`<tr class="${!read?'flag':''}"><td class="who">${dl(d)}${wk?' <span class="mark">Unchecked</span>':''}<span class="sub">read ${dl(d+1)}, 06:02 WIB</span></td>
+      <td class="n" data-l="Total views"><span class="cellbar"><span class="v">${v==null?'–':fmt(v)}</span><span class="track" aria-hidden="true"><span style="width:${(v||0)/vmax*100}%"></span></span></span></td>
+      <td class="n" data-l="Paid 1-second">${!p.boosted?'<span class="muted">not boosted</span>':!split?'<span class="muted">not matched</span>':pv==null?'<span class="muted">not yet in</span>':fmt(pv)}</td>
+      <td class="n" data-l="Organic">${v==null?'–':!split?'–':!p.boosted?fmt(v):pv==null?'–':fmt(v-pv)}</td>
+      <td class="n" data-l="Engagements">${e==null?'–':fmt(e)}</td>
+      <td data-l="Source">${read?'<span class="chip info">Fetched</span>'+(p.boosted&&split&&d<=P?' <span class="chip flat">Ad account</span>':''):'<span class="chip warn">Read failed</span>'}</td></tr>`;}).join('')}</tbody></table>`
+   :`<div class="note" style="padding:20px"><b>${p.flag==='story'?'Stories are not read':'No readings yet'}</b>${p.flag==='story'?'The story counts as posted. Its proof is the screenshot linked in Pieces AP.':p.postDay==null?'The piece is due '+dfull(p.due)+'. Reads start the morning after its link is typed.':'Type the post link in Pieces Y; reads start the next morning.'}</div>`;
+}
+
+/* ===================== Header text ===================== */
+function renderHead(pcs,a){
+  const lv=level();let title='All clients',period='';
+  const c=state.mp?CMAP[state.mp]:null;
+  if(lv==='client')title=CLIENTS[state.client].name;
+  if(lv==='brand')title=BRANDS[state.brand].name;
+  if(lv==='mp')title=c.title;
+  if(lv==='platform')title=state.platform+(c?' · '+c.title:state.brand?' · '+BRANDS[state.brand].name:state.client?' · '+CLIENTS[state.client].name:'');
+  if(lv==='creator'){const p=pcs[0];title=p?p.handle+' · '+p.platform:'Creator';}
+  if(lv==='piece'){const p=pcs[0];title=p?p.code+' · '+p.handle:'Piece';}
+  if(c)period=`${c.mp} · ${dfull(c.start)} to ${dfull(c.end)} · ${c.state==='Live'?'day '+(R-c.start+1)+' of '+c.len:c.state}`;
+  else period=`${a.camps.length} campaign${a.camps.length===1?'':'s'} · latest reading ${dfull(R)}`;
+  $('title').textContent=title;$('period').textContent=period;
+  $('status').hidden=!!state.mp;
+  $('up').hidden=!lv||(state.viewer!=='staff'&&lv==='brand');
+  $('main-base').textContent=a.mode==='piece'?'organic and paid, against planned views':'cumulative, plan to '+dl(Math.max(...a.camps.map(x=>x.end)));
+  $('t-main').textContent=a.mode==='piece'?'Views against planned':'Impressions against plan';
+}
+
+/* ===================== Render all ===================== */
+function renderAll(){
+  if(state.viewer!=='staff'){const b=BRANDS[state.viewer];state.client=b.client;state.brand=state.viewer;}
+  const pcs=scoped(),mode=modeNow();
+  renderPath();renderRun();
+  document.querySelectorAll('#status button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===state.status));
+  if(!pcs.length){document.body.dataset.state='empty';$('content-row').hidden=true;chartCfg=null;return;}
+  if(document.body.dataset.state==='empty'&&$('f-state').value!=='empty')document.body.dataset.state=$('f-state').value;
+  const a=agg(pcs,mode);
+  renderHead(pcs,a);renderKpis(pcs,a);renderSplit(a);
+  chartCfg=seriesFor(pcs,a);chartCfg.label=(a.mode==='piece'?'Views against planned':'Impressions against plan')+': '+fmt(a.impr)+' total views';
+  if(state.piece&&pcs[0]){const p=pcs[0];chartCfg.why=p.flag==='story'?'A story is never read: it has no views target and its link dies after a day.':p.postDay==null?'This piece is due '+dfull(p.due)+'.':'No reading yet: '+(p.flag==='nolink'?'the post link is missing in the sheet.':'waiting for the next morning.');}
+  drawMain();
+  renderNext(pcs);
+  const one=!!state.piece&&pcs.length===1;$('content-row').hidden=!one;if(one)renderContent(pcs[0]);
+  renderBottom(pcs,a);
+  window.claude?.hot?.snapshot?.(()=>state);
+}
+
+/* ===================== How it works ===================== */
+const NODES=[
+ {id:'people',c:'c-people',t:'The KOL team',d:'KOL Planner, KOL Executive, Digital Planner',w:'Types, as today',col:1,
+  x:{What:'Type the plan, then each date posted and post link, boosts, and the day 7 and day 14 figures',Where:'The campaign workbook and LinkTrace only',New:'Nothing new to type. In the reporting site the team reads, checks and corrects'}},
+ {id:'wb',c:'c-people',t:'Campaign workbook',d:'One Google Sheet per campaign, v0.6.1 or v0.7',w:'Master of the plan',col:2,
+  x:{Holds:'Targets and budgets (Campaign, Social plan), creators (KOL grid), pieces with content codes, dates posted, links, boosts, day 7 and 14 figures',Owner:'Planning lead; KOL Planner and Digital Planner fill it',Rule:'Stays the one master of the plan and of the campaign state'}},
+ {id:'lt',c:'c-lt',t:'LinkTrace',d:'Codes ST, MP, KC, DP; content codes and post links',w:'linktrace.uplink.id',col:3,
+  x:{Does:'Issues the codes, records every content code, set-up code and post link, and locks a link once recorded',Who:'Workbook owner clicks Update from the sheet; KOL Planner marks the campaign live',Rule:'A piece enters reporting only once its content code is recorded here (decision D3)'}},
+ {id:'reader',c:'c-new',t:'Sheet reader',d:'Reads each live sheet, checks every code',w:'05:30 daily',col:4,
+  x:{When:'05:30 every morning, and on a Refresh click',Reads:'LinkTrace\'s view of codes and links; each Google Sheet through a read-only Google service account',Writes:'campaigns, creators, pieces, paid_lines',Fails:'Yesterday\'s plan stays; the campaign shows "Sheet not read today" with the reason',Today:'05:31, 3 sheets read, nothing refused'}},
+ {id:'plan',c:'c-new',t:'Plan tables',d:'campaigns, creators, pieces, paid_lines',w:'kol_report (new)',col:5,
+  x:{Holds:'One row per campaign, creator account, piece and paid line, keyed on the MP code, creator key, content code and set-up code',Never:'Creators\' final rates and contacts are never read, so they cannot leak'}},
+ {id:'posts',c:'c-people',t:'Creators post',d:'The KOL Executive types the date and link in the sheet',w:'Pieces X and Y',col:1,
+  x:{What:'Each creator posts; the KOL Executive types the date posted and the post link',Then:'Read the next morning. Daily reads of that post start'}},
+ {id:'pages',c:'c-out',t:'TikTok and Instagram',d:'Public post pages',w:'Outside',col:2,
+  x:{What:'The public post page shows views, likes, comments, shares and saves',Limit:'No reach, watch time or audience: those exist only in the creator\'s own insights'}},
+ {id:'apify',c:'c-out',t:'Apify',d:'clockworks/tiktok-scraper, apify/instagram-reel-scraper',w:'Bought, Starter plan',col:3,
+  x:{Does:'Reads each public post page we send it',Price:'USD 3.00 per 1,000 TikTok reads and USD 2.30 per 1,000 Instagram reels, plus USD 0.001 per run',Key:'One company key, kept only in the server\'s settings file'}},
+ {id:'fetch',c:'c-new',t:'Apify fetcher',d:'Sends every posted piece\'s link, stores the answer',w:'06:00 daily',col:4,
+  x:{When:'06:00 every morning; the reading counts for the day before',Reads:'Pieces with a checked post link, not dropped, up to the stop date. Stories are never read',Writes:'post_readings, never overwritten; fetch_runs with the cost',Fails:'A run with no answer in 30 minutes starts once more; a post that fails is listed the same morning and tried again the next',Today:'06:04, links answered except one (POST_NOT_FOUND_OR_PRIVATE)'}},
+ {id:'readings',c:'c-new',t:'post_readings',d:'One row per piece, per day, per source',w:'kol_report (new)',col:5,
+  x:{Holds:'Views, likes, comments, shares, saves; post id; the full answer as received',Rule:'Rows are only added, so every day\'s figure can be traced'}},
+ {id:'ops',c:'c-people',t:'Digital ops',d:'Names each boosted ad with the creative name',w:'KOL_<content code>_15s_Brand@3s',col:1,
+  x:{What:'Names the campaign, ad group and ad exactly as the workbook\'s Digital ops tab shows',Why:'The ad\'s name is the only link between an ad and a piece',Fix:'When an ad is listed as unmatched, rename it; at the next load it is matched with all its earlier days'}},
+ {id:'ads',c:'c-out',t:'Ad accounts',d:'TikTok Ads, Meta Ads',w:'Outside',col:2,
+  x:{What:'Where boosts run. Daily figures per ad: spend, impressions, video views, 6-second views, ThruPlays'}},
+ {id:'bq',c:'c-ian',t:'BigQuery and Ian\'s loader',d:'Copies each ad\'s daily figures into Supabase',w:'bq_myr_rpt_creative_daily',col:3,
+  x:{Who:'Ian',When:'Once a day; the load log shows it finishing between 07:00 and 11:50',Owed:'1-second views, ad group, likes, comments, shares, saves and placement per ad, and the same load into public (whiteboard section 11, item 1)'}},
+ {id:'copier',c:'c-new',t:'Paid copier',d:'Keeps our ads, matched by the code in the ad name',w:'After Ian\'s load',col:4,
+  x:{When:'When Ian\'s load is logged as done; checked every 30 minutes',Rule:'Matched by ad: once an ad\'s latest name carries a content code, all its days count. On Meta only Instagram placement is subtracted',Writes:'paid_ad_daily, unmatched ads, and the day paid figures are complete to',Fails:'Paid shows "Not yet in"; organic stays empty, never a guess',Today:'07:15, complete to 18 Jan; one unmatched ad'}},
+ {id:'paidt',c:'c-new',t:'paid_ad_daily',d:'One row per ad per day in our campaigns',w:'kol_report (new)',col:5,
+  x:{Holds:'Spend, impressions, 1-second and 6-second views, ThruPlays, paid engagements, the content code and set-up code read from the names'}},
+ {id:'merge',c:'c-new',t:'Merge',d:'Impressions = the posts\' total views. Organic = total less paid, once paid covers the day. Then spend, cost per view and pace',w:'After each arrival',col:6,tall:1,
+  x:{When:'After each of the three jobs',Writes:'piece_daily (a row per piece per day) and campaign_daily (a row per campaign per day)',Rule:'A figure not yet known stays empty or "Not yet in", never 0. Every figure carries the Unchecked mark until its week is checked',Today:'06:05 impressions and pace; 07:16 the organic and paid split to 18 Jan'}},
+ {id:'dash',c:'c-new',t:'This dashboard',d:'Six levels: client, brand, campaign, platform, creator, piece',w:'kolreport.uplink.id',col:7,tall:1,end:1,
+  x:{Who:'Netlink staff sign in with Google and see every campaign and the work lists. A brand team member gets a 6-digit code by email and sees only their brands',Hidden:'For a client not set as transparent, the brand team sees no cost, spend or cost per view',Also:'Needs attention, unmatched ads, the Monday weekly check, and a download in the Report tab\'s layout'}},
+];
+const WALK=[
+ {n:['people','wb'],h:'The team types the plan',t:'The campaign workbook, one Google Sheet per campaign, holds the creators, pieces, paid lines, targets and budgets. Later the KOL Executive types each date posted and post link there.'},
+ {n:['lt'],h:'LinkTrace records the codes and links',t:'It issues the campaign\'s codes and records every content code and post link. A piece enters reporting only once its content code is recorded.'},
+ {n:['reader','plan'],h:'05:30: the sheet reader',t:'It opens each live campaign\'s sheet and checks every code against LinkTrace. Anything that does not match goes to Needs attention.'},
+ {n:['posts','pages','apify','fetch','readings'],h:'06:00: Apify reads every posted piece',t:'Each posted piece\'s link goes to Apify, which reads the public post: views, likes, comments, shares and saves. A reading taken at 06:00 counts for the day before.'},
+ {n:['ops','ads','bq','copier','paidt'],h:'After Ian\'s load: the paid figures',t:'Digital ops names each boosted ad with the piece\'s creative name. Ian\'s loader brings the ad figures into Supabase; the paid copier keeps our ads, matched by the content code in the ad name.'},
+ {n:['merge'],h:'Merge works out the numbers',t:'Impressions are the posts\' total views. Organic is total less paid, shown only once the paid figures cover that day. Then spend, cost per view and pace against the plan.'},
+ {n:['dash'],h:'The dashboard, at six levels',t:'Client, brand, campaign, platform, creator and piece, the same view at each. Netlink staff see every campaign and the work lists; a brand team member sees only their own brands.'},
+ {n:['people','ops','dash'],h:'The team corrects, Monday checks',t:'Each morning the KOL Executive clears Needs attention by correcting the sheet, and Digital ops fixes ad names. Every Monday KOL operations marks the week as checked and the Unchecked mark goes.'},
+];
+let walkI=-1,selNode='merge';
+function renderFlow(){
+  const heads=['People','Source','Register or service','Morning job','Stored','Worked out','Seen by'];
+  const lanes=['Plan and links','Post figures','Paid figures'];
+  let h=heads.map(x=>`<div class="colh">${x}</div>`).join('');
+  const rows=[NODES.slice(0,5),NODES.slice(5,10),NODES.slice(10,15)];
+  const nb=n=>`<button type="button" class="node ${n.c}${n.tall?' tall':''}${n.end?' end':''}${n.col===5&&!n.tall?'':''}" data-n="${n.id}" aria-pressed="${selNode===n.id}"><span class="t">${esc(n.t)}</span><span class="d">${esc(n.d)}</span><span class="w">${esc(n.w)}</span></button>`;
+  rows.forEach((r,i)=>{h+=`<div class="lane">${lanes[i]}</div>`;h+=r.map(nb).join('');if(i===0)h+=nb(NODES[15])+nb(NODES[16]);});
+  $('flow').innerHTML=h;
+  const fl=$('flow');fl.classList.toggle('dim',walkI>=0);
+  if(walkI>=0)WALK[walkI].n.forEach(id=>{const e=fl.querySelector(`[data-n="${id}"]`);e&&e.classList.add('hl');});
+  fl.querySelectorAll('.node').forEach(b=>b.onclick=()=>{selNode=b.dataset.n;renderFlow();renderDetail();});
+}
+function renderDetail(){const n=NODES.find(x=>x.id===selNode);
+  $('detail').innerHTML=`<div><h3>${esc(n.t)}</h3><p class="muted" style="margin:0;font-size:13px">${esc(n.d)}</p></div><dl>${Object.entries(n.x).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;}
+function renderWalk(){
+  $('walkcap').hidden=walkI<0;$('w-prev').disabled=walkI<=0;$('w-stop').hidden=walkI<0;
+  $('w-next').textContent=walkI<0?'Walk me through':walkI===WALK.length-1?'Finish':'Next';
+  if(walkI>=0){$('w-n').textContent=walkI+1;$('w-text').innerHTML=`<strong>${esc(WALK[walkI].h)}</strong>${esc(WALK[walkI].t)}`;selNode=WALK[walkI].n[WALK[walkI].n.length-1];renderDetail();}
+  renderFlow();
+}
+$('w-next').onclick=()=>{walkI=walkI===WALK.length-1?-1:walkI+1;renderWalk();};
+$('w-prev').onclick=()=>{if(walkI>0)walkI--;renderWalk();};
+$('w-stop').onclick=()=>{walkI=-1;renderWalk();};
+function renderHowStatic(){
+  const T=[['Sheet reader','reads 3 sheets',5.5,5.52,'var(--s3)','05:30 to 05:31'],['Apify fetcher','one run per platform',6,6.07,'var(--s3)','06:00 to 06:04'],['Merge','impressions and pace ready',6.08,6.1,'var(--s3)','06:05'],
+    ['Ian\'s loader','ad figures into Supabase',6.9,7.2,'var(--s4)','07:00 to 07:12'],['Paid copier','our ads, complete to 18 Jan',7.24,7.27,'var(--s3)','07:15'],['Merge','organic and paid split ready',7.27,7.3,'var(--s3)','07:16']];
+  const pos=h=>((h-5)/4*100);
+  $('timeline').innerHTML=`<div class="ax"><span>05:00</span><span>06:00</span><span>07:00</span><span>08:00</span></div>`+T.map(r=>`<div class="ln"><div class="nm">${r[0]}<small>${r[1]}</small></div><div class="tr"><span style="left:${pos(r[2])}%;width:${Math.max(1,pos(r[3])-pos(r[2]))}%;--c:${r[4]}"></span><em style="left:${pos(r[3])+1}%">${r[5]}</em></div></div>`).join('');
+  const LV=[['Client','Sari Rasa Group','From LinkTrace'],['Brand','Kopi Senja','From LinkTrace'],['Campaign','MP-2701-021','Key: media plan code'],['Platform','TikTok','From the creator key'],['Creator','@sample_creator_01 | TikTok','Key: handle | platform'],['Content','KC-2701-014-C001','Key: content code']];
+  $('levels').innerHTML=LV.map((l,i)=>`<div class="lvl"><b>${i+1}. ${l[0]}</b><span>${l[2]}</span><code class="mono">${esc(l[1])}</code></div>`).join('');
+  const S=[['Impressions','Sum of every piece\'s total views from Apify. Needs no paid data, so it shows from the first post','Fetched'],
+    ['Organic views','Total less paid 1-second views of the ads that carry the piece\'s code, per piece and per day, once paid covers that day','Worked out'],
+    ['Paid views','Sum of 1-second views over the matched ads','Ad account'],
+    ['Organic share','Organic views divided by total views; minimum 20%','Worked out'],
+    ['Engagement rate','Engagements divided by 1-second views of the same kind; Instagram daily reads give likes and comments only','Worked out'],
+    ['Cost per view','Creator spend divided by organic views; paid spend by paid views; both by all views (blended)','Worked out'],
+    ['Pace','Goal elapsed (impressions / target) divided by time elapsed; on pace within 10%','Worked out'],
+    ['TikTok 6-second views, ThruPlays','The buying measures, shown apart and never added to impressions','Ad account'],
+    ['Day 7 and 14 screenshots','Shown beside the fetched figure as a check; used only where no fetched figure exists','Creator screenshot'],
+    ['A figure not yet known','Left empty or "Not yet in", never 0','']];
+  $('sums').innerHTML=`<table class="plain"><thead><tr><th>Number</th><th>How</th><th>Label</th></tr></thead><tbody>${S.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<span class="chip ${r[2]==='Fetched'?'info':r[2]==='Ad account'?'warn':'flat'}" style="${r[2]==='Ad account'?'color:var(--s2);background:color-mix(in srgb,var(--s2) 12%,transparent)':''}">${r[2]}</span>`:''}</td></tr>`).join('')}</tbody></table>`;
+  const W=[['KOL Planner','Workbook, LinkTrace','Fills the plan; marks the campaign live; writes the three-line reading each week; sets Completed at the end'],
+    ['KOL Executive','Workbook, this site','Types date posted and post link; types day 7 and day 14 figures; clears Needs attention each morning'],
+    ['Digital Planner','Workbook','Types Boosted, the boost code and the paid line'],
+    ['Digital ops','Ad accounts, this site','Names each ad with the creative name; fixes unmatched ads'],
+    ['Workbook owner','LinkTrace','Clicks Update from the sheet so links are recorded and locked'],
+    ['KOL operations','This site','Marks each week as checked on Monday'],
+    ['Ian','Supabase','Runs the daily ad load'],
+    ['Brand team','This site','Opens the dashboard for their own brands']];
+  $('who').innerHTML=`<table class="plain"><thead><tr><th>Who</th><th>Where</th><th>What</th></tr></thead><tbody>${W.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ===================== Views, wiring ===================== */
+function go(v){state.view=v==='how'?'how':'dash';
+  $('v-dash').hidden=state.view!=='dash';$('v-how').hidden=state.view!=='how';
+  $('tab-dash').setAttribute('aria-selected',state.view==='dash');$('tab-how').setAttribute('aria-selected',state.view==='how');
+  const want=state.view==='how'?'#how-it-works':'';if(location.hash!==want){if(want)location.hash=want;else history.replaceState(null,'',location.pathname+location.search);}
+  if(state.view==='dash')drawMain();window.scrollTo({top:0});}
+$('tab-dash').onclick=()=>go('dash');$('tab-how').onclick=()=>go('how');
+document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)go(g.dataset.goto);});
+addEventListener('hashchange',()=>go(location.hash==='#how-it-works'?'how':'dash'));
+$('viewer').onchange=e=>{state.viewer=e.target.value;if(state.viewer==='staff'){CHAIN.forEach(k=>state[k]='');}else{state.mp='';state.platform='';state.creator='';state.piece='';}renderAll();};
+document.querySelectorAll('#status button').forEach(b=>b.onclick=()=>{state.status=b.dataset.s;renderAll();});
+$('up').onclick=()=>{const lv=level();if(lv){state[lv]='';CHAIN.slice(CHAIN.indexOf(lv)).forEach(k=>state[k]='');}renderAll();};
+$('f-state').onchange=e=>{document.body.dataset.state=e.target.value;renderAll();};
+$('dl').onclick=()=>toast('In the real site this downloads an Excel file in the layout of the workbook\'s Report tab, for this selection.');
+document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{if(state.viewer==='staff')CHAIN.forEach(k=>state[k]='');else{state.mp=state.platform=state.creator=state.piece='';}$('f-state').value='done';document.body.dataset.state='done';renderAll();});
+document.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>{$('f-state').value='done';document.body.dataset.state='done';renderAll();});
+let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(drawMain,80);});ro.observe($('c-main'));
+
+function start(saved){
+  if(saved&&typeof saved==='object')Object.keys(state).forEach(k=>{if(typeof saved[k]==='string')state[k]=saved[k];});
+  const qs=new URLSearchParams(location.search);
+  if(qs.get('state')){document.body.dataset.state=qs.get('state');$('f-state').value=qs.get('state');}
+  $('viewer').value=state.viewer;
+  renderHowStatic();renderWalk();renderAll();
+  go(location.hash==='#how-it-works'?'how':state.view);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

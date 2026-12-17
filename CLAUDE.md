@@ -5,18 +5,32 @@ DRAFT 0.1, 17 December 2026, by the build manager; to be refined. Say so at the 
 ## What this is
 KOL Reporting reads each KOL campaign's Google Sheet, the post figures through Apify and the paid ad figures loaded
 by the data team, and shows them on a dashboard for Netlink staff and the brand team. Design: the approved whiteboard
-"KOL reporting system: data flow and design v0.3" and the demo dashboard v0.1. Build plan: `docs/CHECKLIST.md`;
+"KOL reporting system: data flow and design v0.3" (as text: `docs/design/WHITEBOARD-v0.3.md`) and the demo
+dashboard v0.1 (`context/build/reporting-dashboard/`). The whole KOL build pack (KoLINKS specifications, the build
+manager's files, the workbook template v0.7, the data team's package) is in `context/`: start at `context/README.md`.
+Never edit `context/`: the build manager refreshes it. Build plan: `docs/CHECKLIST.md`;
 steps: `docs/GUIDE.md`; specification of the jobs: `docs/SPEC-DATA-JOBS.md` (once written). The specification wins
 over this file and the guide; if it is silent or seems wrong, stop and ask.
 
 ## The team
-The operator (Abhishek): approvals, every merge into `main`, Google admin, the dashboard screens. Thalia: the data
+Abhishek: approvals, every merge into `main`, Google admin, the dashboard screens. Thalia: the data
 jobs and the figure checks. Asfa: Supabase and the settings files. Ian: the VPS, DNS, Nginx, timers, deploys and the
-paid-data loader. Claude: specifications, code, checks.
+paid-data loader. Kristian: ad names. Each builder works with their own Claude; Abhishek's Claude is also the build
+manager (specifications, checks, known totals, and the copy in `context/`).
+
+## Other repositories a session may need
+This repository holds everything for the reporting build. Enable another repository only for these steps:
+
+| Who | Also enable | For |
+|---|---|---|
+| Thalia | nothing else | All data-job steps work from this repository |
+| Asfa | nothing else (optionally `Netlink-IT-Team/db-migrations`, read only) | The set-up scripts are in `db/` here; the KoLINKS schema is described in `context/received/` |
+| Ian | `Netlink-IT-Team/netlink-code-site` | 4e-4 (deploy LinkTrace's changes) and 4f-1 (follow LinkTrace's deploy set-up) |
+| Abhishek (dashboard session) | `Netlink-IT-Team/netlink-code-site` | 4e-1 to 4e-3 (the LinkTrace changes) |
 
 ## Rules
 1. When asked "give me the steps for step <n>", follow "How to use it" at the top of `docs/GUIDE.md`.
-2. Code only on a branch, one branch per checklist step. Merge into `main` only on the operator's word. Never
+2. Code only on a branch, one branch per checklist step. Merge into `main` only on Abhishek's word. Never
    force-push. Never push to the personal backup repository. Keep `.github/workflows/copy-to-personal.yml`.
 3. No secret in any file, message or log: no password, key, token or database address with a password. Values are
    typed into the settings file on the VPS by the person who holds them. `scripts/vps/env.example` holds names only.

@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FFFFFF">
+<title>KoLINKS interface demo</title>
+<style>
+/* VOICE    work: a shipped internal tool, calm and dense, in the manner of Linear or the Stripe dashboard
+   IDEA     a campaign is a journey: set-up, grid, pipeline, content, results, report, shown as a stepper on every campaign page
+   PICTURE  the working screens themselves: needs-you list, journey stepper, creator funnel, 10-step progress bars
+   COLOUR   Netlink house look v1.0: white and one surface, navy ink, red for the one primary action, blue links, teal/amber/purple status
+   TYPE     Inter stack, falling back to system sans and Arial; 12, 14, 16, 18, 24, 32
+   LAYOUT   240px sidebar, breadcrumb, page up to 1280px; below 900px the sidebar becomes a drawer and tables scroll inside their box */
+:root{color-scheme:light;--ink:#102033;--text:#34465A;--muted:#5E6E82;--bg:#FFFFFF;--surface:#F4F7FA;--border:#DCE4EC;
+--primary:#E41B37;--primary-h:#D01A34;--primary-p:#B31734;--link:#1667D9;--link-t:#EAF2FD;
+--ok:#087F7B;--ok-t:#E8F6F4;--warn:#A3560E;--warn-t:#FFF1E4;--info:#6E4DA8;--info-t:#F1ECFA;--err:#B42318;--err-t:#FEF3F2;
+--amber:#C86A12;--focus:0 0 0 3px rgba(22,103,217,.35);--shadow:0 8px 24px rgba(16,32,51,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{font:14px/20px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* shell */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:16px;overscroll-behavior:contain}
+.brand{display:flex;align-items:baseline;gap:8px;padding:4px 8px 0}
+.wm{font-size:18px;line-height:26px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.by{font-size:12px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;color:var(--text);text-decoration:none;font-weight:500;min-height:36px;transition:background-color .15s,color .15s}
+.nav a:hover{background:#E9EEF3;color:var(--ink)}
+.nav a.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--border)}
+.nav a.on .ic{color:var(--primary)}
+.nav .cnt{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.me{display:flex;align-items:center;gap:12px;padding:8px;border-radius:6px;text-decoration:none;color:var(--text)}
+.me:hover{background:#E9EEF3}
+.av{width:32px;height:32px;border-radius:50%;background:var(--info-t);color:#5B3D91;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.me b{display:block;color:var(--ink);font-weight:600}.me>span>span{font-size:12px;line-height:16px;color:var(--muted)}
+.demo{margin-top:auto;border:1px dashed var(--amber);background:var(--warn-t);border-radius:10px;padding:12px;display:grid;gap:8px}
+.demo h2{margin:0;font-size:12px;line-height:16px;font-weight:600;color:var(--warn)}
+.demo p{margin:0;font-size:12px;line-height:16px;color:var(--warn)}
+.demo label{font-size:12px;line-height:16px;color:var(--text);font-weight:500;margin:0}
+.demo select{height:32px;padding:4px 8px;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--muted);padding:4px 12px;min-height:32px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.topm{display:none}
+.main{min-width:0;display:flex;flex-direction:column}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 32px 0;font-size:12px;line-height:16px;color:var(--muted);max-width:1344px}
+.crumbs a{color:var(--muted)}.crumbs a:hover{color:var(--link)}
+.crumbs span[aria-current]{color:var(--ink);font-weight:500}
+main{padding:16px 32px 96px;max-width:1344px;width:100%}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;z-index:90;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:8px 12px;font:inherit}
+.skip:focus{left:8px}
+.scrim{display:none}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;left:0;top:0;bottom:0;width:280px;z-index:70;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--shadow)}
+ .app.open .side{transform:none}
+ .app.open .scrim{display:block;position:fixed;inset:0;background:rgba(16,32,51,.4);z-index:60}
+ .topm{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:30}
+ .topm .wm{font-size:16px}
+ .crumbs{padding:12px 16px 0}
+ main{padding:12px 16px 112px}
+}
+</style>
+<style>
+/* type, links, buttons, inputs */
+a{color:var(--link);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:6px}
+::selection{background:#FDEDEF}
+h1{font-size:24px;line-height:32px;font-weight:600;color:var(--ink);margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:18px;line-height:26px;font-weight:600;color:var(--ink);margin:0}
+h3{font-size:14px;line-height:20px;font-weight:600;color:var(--ink);margin:0}
+p{margin:0}
+.take{font-size:16px;line-height:24px;color:var(--text);max-width:72ch;margin-top:4px;text-wrap:pretty}
+.sm{font-size:12px;line-height:16px}.mut{color:var(--muted)}.b{font-weight:600;color:var(--ink)}.nw{white-space:nowrap}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--ink);white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s,color .15s}
+.btn:hover{border-color:#B8C6D4;background:var(--surface);text-decoration:none}
+.btn.p{background:var(--primary);border-color:var(--primary);color:#fff}.btn.p:hover{background:var(--primary-h);border-color:var(--primary-h)}.btn.p:active{background:var(--primary-p)}
+.btn.sm{height:32px;padding:0 12px;font-size:12px}
+.btn[disabled]{opacity:.4;cursor:not-allowed;pointer-events:none}
+.btn .ic{color:currentColor}
+.gh{background:none;border:0;color:var(--link);font:inherit;font-weight:500;cursor:pointer;padding:4px 0;min-height:32px}.gh:hover{text-decoration:underline}
+label{display:block;font-size:12px;line-height:16px;font-weight:500;color:var(--text);margin:0 0 4px}
+input,select,textarea{font:inherit;font-size:16px;line-height:24px;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:8px 12px;width:100%;background:var(--bg)}
+input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--link);flex:none}
+input:disabled,select:disabled,textarea:disabled{background:var(--surface);color:var(--muted)}
+textarea{min-height:88px;resize:vertical}
+.f{margin:0 0 16px}.help{font-size:12px;line-height:16px;color:var(--muted);margin-top:4px}
+.req::after{content:" *";color:var(--primary)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:400;color:var(--text);margin:0;min-height:32px;cursor:pointer}
+</style>
+<style>
+/* page parts */
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:0 0 24px}
+.ph .acts{padding-top:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spec{font-size:12px;line-height:16px;color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.mod{font-size:12px;line-height:16px;font-weight:600;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.panel{border:1px solid var(--border);border-radius:10px;padding:24px;background:var(--bg)}
+.panel.flat{padding:0;overflow:hidden}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.sec{margin-top:32px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.g21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack{display:grid;gap:16px;align-content:start}
+.chip{display:inline-flex;align-items:center;font-size:12px;line-height:16px;font-weight:500;border-radius:6px;padding:2px 8px;white-space:nowrap;background:var(--surface);color:var(--text)}
+.c-ok{background:var(--ok-t);color:#067370}.c-done{background:var(--ok);color:#fff}.c-warn{background:var(--warn-t);color:var(--warn)}
+.c-late{background:var(--warn);color:#fff}.c-link{background:var(--link-t);color:var(--link)}.c-info{background:var(--info-t);color:var(--info)}
+.c-err{background:var(--err-t);color:var(--err)}.c-line{background:var(--bg);box-shadow:inset 0 0 0 1px var(--border);color:var(--text)}
+.c-demo{background:var(--warn-t);color:var(--warn);box-shadow:inset 0 0 0 1px #F3D2AE}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.msg{border-radius:10px;padding:12px 16px;background:var(--warn-t);color:var(--ink);display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}
+.msg.l{background:var(--link-t)}.msg.k{background:var(--info-t)}.msg.e{background:var(--err-t)}.msg.ok{background:var(--ok-t)}
+.msg>span{flex:1 1 280px}
+.mb{margin-bottom:16px}.mt{margin-top:16px}
+.rules{margin-top:32px;border-top:1px solid var(--border);padding-top:16px}
+.rules summary{cursor:pointer;color:var(--link);font-weight:500;min-height:32px;display:flex;align-items:center;gap:8px;list-style:none}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.rules[open] summary::before{transform:rotate(45deg)}
+.rules ul{margin:8px 0 0;padding-left:20px;color:var(--text);max-width:80ch}.rules li{margin:4px 0}
+.meter{display:inline-block;width:100%;max-width:160px;height:6px;border-radius:6px;background:#E6ECF2;overflow:hidden;vertical-align:middle}
+.meter>span{display:block;height:100%;background:var(--link);border-radius:6px}
+.steps10{display:inline-flex;gap:2px;width:120px;vertical-align:middle}
+.steps10 i{flex:1;height:6px;border-radius:2px;background:#E6ECF2}
+.steps10 i.on{background:var(--link)}.steps10 i.nx{background:var(--link-t);box-shadow:inset 0 0 0 1px var(--link)}
+.steps10.out i.on{background:#B8C6D4}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}
+.kpi{border:1px solid var(--border);border-radius:10px;padding:16px}
+.kpi span{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.kpi b{display:block;font-size:24px;line-height:32px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{display:block;font-size:12px;line-height:16px;color:var(--muted);margin-top:4px}
+.empty{border:1px dashed var(--border);border-radius:10px;padding:32px 24px;text-align:center;display:grid;gap:12px;justify-items:center;color:var(--text)}
+.errbox{border-radius:10px;padding:16px;background:var(--err-t);color:var(--ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.errbox b{color:var(--err)}
+.sk{display:grid;gap:12px;padding:16px}.sk i{display:block;height:16px;border-radius:6px;background:linear-gradient(90deg,#EEF2F6,#F7F9FB,#EEF2F6);background-size:200% 100%;animation:sk 1.2s linear infinite}
+.sk i:nth-child(odd){width:92%}.sk i:nth-child(3n){width:78%}
+@keyframes sk{to{background-position:-200% 0}}
+@media(max-width:1100px){.g21{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}h1{font-size:22px;line-height:28px}.take{font-size:14px;line-height:20px}}
+</style>
+<style>
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+.panel .scroll{margin:0 -24px -24px;border:0;border-top:1px solid var(--border);border-radius:0 0 10px 10px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:20px}
+th{font-size:12px;line-height:16px;font-weight:500;color:var(--muted);text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);white-space:nowrap;position:sticky;top:0}
+td{padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:middle;height:48px}
+tr:last-child td{border-bottom:0}
+tbody tr.click{cursor:pointer}tbody tr:hover td{background:var(--surface)}
+tr.out td{color:var(--muted)}
+tr.tot td{font-weight:600;color:var(--ink);border-top:1px solid var(--border)}
+td a.b{color:var(--ink)}td a.b:hover{color:var(--link)}
+.cell2{display:grid;gap:2px}.cell2 .sm{color:var(--muted)}
+@media(max-width:700px){th,td{padding:8px 12px}.panel .scroll{margin:0 -16px -16px}}
+</style>
+<style>
+/* campaign header and journey */
+.ch{margin:0 0 24px}
+.ch-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 24px;margin:16px 0 0;padding:16px 0 0;border-top:1px solid var(--border)}
+.facts div{display:grid;gap:2px}.facts dt{font-size:12px;line-height:16px;color:var(--muted)}.facts dd{margin:0;color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.journey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:24px 0 0;padding:0;list-style:none;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.journey li{position:relative}
+.journey li+li{border-left:1px solid var(--border)}
+.journey a{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;color:var(--text);text-decoration:none;height:100%;border-bottom:2px solid transparent;transition:background-color .15s}
+.journey a:hover{background:var(--surface)}
+.journey a.on{background:var(--surface);border-bottom-color:var(--primary)}
+.journey .lbl{display:grid;gap:2px}.journey .lbl b{color:var(--ink);font-weight:600}.journey .lbl span{font-size:12px;line-height:16px;color:var(--muted)}
+.dot{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1px var(--border)}
+.dot.done{background:var(--ok);color:#fff;box-shadow:none}
+.dot.now{background:var(--bg);color:var(--link);box-shadow:inset 0 0 0 2px var(--link)}
+.dot svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.stage-h{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:0 0 16px}
+@media(max-width:1100px){.journey{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.journey li{flex:0 0 190px;scroll-snap-align:start}}
+</style>
+<style>
+/* home */
+.todo{list-style:none;margin:0;padding:0}
+.todo li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--border)}
+.todo li:first-child{border-top:0;padding-top:0}
+.todo .tx{display:grid;gap:4px}.todo .tx .chips{margin-bottom:2px}
+.clist{list-style:none;margin:0;padding:0}
+.clist li{padding:12px 0;border-top:1px solid var(--border);display:grid;gap:8px}.clist li:first-child{border-top:0;padding-top:0}
+.clist a{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--ink);font-weight:600}
+.mrow{display:flex;gap:12px;align-items:center}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.flow li+li{border-left:1px solid var(--border)}
+.flow a{display:grid;gap:8px;padding:16px;height:100%;color:var(--text);text-decoration:none;align-content:start}
+.flow a:hover{background:var(--surface)}
+.flow .grp{font-size:12px;line-height:16px;font-weight:600}
+.flow b{color:var(--ink);font-weight:600}
+.flow p{font-size:12px;line-height:16px}
+.mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.mods>*{border:1px solid var(--border);border-radius:10px;padding:16px;display:grid;gap:4px;color:var(--text);text-decoration:none;align-content:start}
+.mods a:hover{border-color:var(--link);text-decoration:none}
+.mods .soon{background:var(--surface)}
+@media(max-width:1100px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}.flow li:nth-child(4){border-left:0}.flow li:nth-child(n+4){border-top:1px solid var(--border)}.mods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr)}.flow li+li{border-left:0;border-top:1px solid var(--border)}.mods{grid-template-columns:minmax(0,1fr)}.todo li{flex-wrap:wrap}}
+</style>
+<style>
+/* toolbars, funnel, ladders, tabs, bars */
+.tb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.tb select{width:auto;height:36px;padding:4px 8px;font-size:14px}
+.tb .sp{flex:1}
+.stabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--border)}
+.stabs button{border:0;background:none;font:inherit;font-weight:500;color:var(--muted);padding:8px 12px;border-bottom:2px solid transparent;cursor:pointer;min-height:40px}
+.stabs button.on{color:var(--ink);border-bottom-color:var(--primary)}
+.stabs button span{font-size:12px;color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
+.funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:0 0 24px}
+.funnel div{display:grid;gap:4px}
+.funnel b{font-size:24px;line-height:32px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.funnel span{font-size:12px;line-height:16px;color:var(--muted)}
+.funnel .fbar{height:8px;border-radius:6px;background:#E6ECF2;overflow:hidden;display:block}.funnel .fbar i{display:block;height:100%;background:var(--link)}
+@media(max-width:700px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ladder{list-style:none;margin:0;padding:0}
+.ladder li{display:flex;gap:12px;padding:8px 0;align-items:flex-start;position:relative}
+.ladder li:not(:last-child)::after{content:"";position:absolute;left:11px;top:36px;bottom:-4px;width:2px;background:var(--border)}
+.ladder li.d:not(:last-child)::after{background:var(--ok)}
+.ladder .t{display:grid;gap:2px;flex:1}
+.ladder .t span{font-size:12px;line-height:16px;color:var(--muted)}
+.next{border:1px solid var(--link);border-radius:10px;padding:16px 24px;background:var(--link-t);display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.next.ok{border-color:var(--ok);background:var(--ok-t)}.next.out{border-color:var(--border);background:var(--surface)}
+.next .t{display:grid;gap:4px;flex:1 1 320px}
+.next .t small{font-size:12px;line-height:16px;color:var(--muted);font-weight:500}
+.next .t b{font-size:18px;line-height:26px;color:var(--ink);font-weight:600}
+.track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.track li{display:grid;gap:8px;align-content:start;padding:12px;border-radius:10px;border:1px solid var(--border)}
+.track li.now{border-color:var(--link);background:var(--link-t)}
+.track .top{display:flex;gap:8px;align-items:center}
+@media(max-width:1100px){.track{grid-template-columns:minmax(0,1fr)}.track li{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}}
+.stackbar{display:flex;height:24px;border-radius:6px;overflow:hidden;gap:2px;margin:8px 0 12px}
+.stackbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:12px;line-height:16px;color:var(--text)}
+.legend span{display:inline-flex;align-items:center;gap:8px}.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.hbar{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.hbar .tr{height:20px;position:relative;background:#F0F3F7;border-radius:4px}
+.hbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.hbar .tr em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.vtab{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.vtab nav{display:grid;gap:4px}
+.vtab nav button{text-align:left;border:0;background:none;font:inherit;font-weight:500;color:var(--text);padding:8px 12px;border-radius:6px;cursor:pointer;min-height:36px}
+.vtab nav button:hover{background:var(--surface)}
+.vtab nav button.on{background:var(--surface);color:var(--ink);box-shadow:inset 2px 0 0 var(--primary)}
+@media(max-width:900px){.vtab{grid-template-columns:minmax(0,1fr)}.vtab nav{display:flex;overflow-x:auto}.vtab nav button{white-space:nowrap}}
+.frame{background:#E9EEF3;border-radius:10px;aspect-ratio:9/14;max-height:440px;display:flex;align-items:center;justify-content:center;color:var(--text);text-align:center;padding:16px}
+.three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.three{grid-template-columns:minmax(0,1fr)}}
+.lines{list-style:none;margin:0;padding:0}.lines li{padding:12px 0;border-top:1px solid var(--border);display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.lines li:first-child{border-top:0;padding-top:0}
+.drop{border:1px dashed #B8C6D4;border-radius:10px;padding:24px;text-align:center;background:var(--surface);display:grid;gap:12px;justify-items:center}
+.bar{position:fixed;left:240px;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);z-index:20}
+.bar .in{max-width:1344px;padding:12px 32px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+@media(max-width:900px){.bar{left:0}.bar .in{padding:12px 16px}}
+</style>
+<style>
+/* dialog, toast, sign-in */
+.ov{position:fixed;inset:0;background:rgba(16,32,51,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:80;overscroll-behavior:contain}
+.ov.open{display:flex}
+.dlg{background:var(--bg);border-radius:10px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:24px;box-shadow:var(--shadow);overscroll-behavior:contain}
+.dlg h2{margin:0 0 16px}
+.dlg .acts{justify-content:flex-end;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:12px 16px;border-radius:6px;opacity:0;transition:opacity .2s,transform .2s;z-index:90;max-width:min(560px,92vw);pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.sign{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--surface);padding:16px}
+.sign .panel{max-width:400px;width:100%;padding:32px;display:grid;gap:16px}
+.sign .wm{font-size:32px;line-height:40px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ---------- state ---------- */
+const S={role:'kol_lead',lang:'en',st:'done',camp:'c1',cr:'sample_creator_02',piece:'p3',cpiece:'p2',stab:'days',cst:'active',fig:false};
+try{const k=JSON.parse(localStorage.getItem('kolinks-demo')||'{}');if(k.role)S.role=k.role;if(k.lang)S.lang=k.lang}catch(e){}
+const keep=()=>{try{localStorage.setItem('kolinks-demo',JSON.stringify({role:S.role,lang:S.lang}))}catch(e){}};
+
+/* ---------- roles ---------- */
+const ROLES=[['kol_executive','KOL Executive'],['senior_kol_executive','Senior KOL Executive'],['kol_admin','KOL Admin'],['kol_lead','KOL Operations Lead'],['kol_planner','KOL Planner'],['strategy_lead','Strategy lead'],['planning_lead','Planning lead'],['client_lead','Client lead'],['finance_admin','Finance team'],['client','Client reviewer'],['admin','Admin']];
+const roleName=r=>(ROLES.find(x=>x[0]===r)||['',''])[1];
+const OPS=['kol_executive','senior_kol_executive','kol_lead','admin'];
+const can=p=>{const r=S.role;return{
+ ops:OPS.includes(r),lead:['kol_lead','admin'].includes(r),senior:['senior_kol_executive','kol_lead','admin'].includes(r),
+ planner:['kol_planner','kol_lead','admin'].includes(r),create:['kol_planner','admin'].concat(OPS).includes(r),
+ upload:['kol_planner','admin'].concat(OPS).includes(r),cl:r==='client_lead',pl:r==='planning_lead',
+ days:['kol_lead','admin'].includes(r),bands:['kol_lead','admin','strategy_lead'].includes(r),admin:r==='admin',
+ name:['kol_lead','strategy_lead'].includes(r),content:!['finance_admin','client'].includes(r),team:['kol_lead','admin'].includes(r),
+ writeReading:r==='kol_planner'}[p]};
+
+/* ---------- words (Bahasa Indonesia draft, to be checked by the KOL Operations Lead) ---------- */
+const ID={'Home':'Beranda','Campaigns':'Kampanye','Content queue':'Antrean konten','Client review':'Tinjauan klien','Team summary':'Ringkasan tim','Settings':'Pengaturan','Reporting':'Pelaporan',
+'Needs you today':'Perlu Anda hari ini','Active campaigns':'Kampanye aktif','How a campaign moves through KoLINKS':'Alur kampanye di KoLINKS','Modules':'Modul',
+'Create new campaign':'Buat kampanye baru','Set-up':'Pengaturan','Grid and briefs':'Grid dan brief','Pipeline':'Pipeline','Content':'Konten','Results':'Hasil','Report':'Laporan',
+'Add creator':'Tambah kreator','Raise an issue':'Laporkan masalah','Export':'Ekspor','Approve':'Setujui','Ask for revision':'Minta revisi','Send to client':'Kirim ke klien','Record posted':'Catat sudah tayang',
+'Log final rate':'Catat tarif final','Share brief':'Bagikan brief','Did you send the message?':'Apakah pesan sudah Anda kirim?','Yes, sent':'Ya, terkirim','No':'Tidak','Cancel':'Batal','Save':'Simpan','Close':'Tutup',
+'Sign out':'Keluar','On track':'Sesuai jadwal','At risk':'Berisiko','Late':'Terlambat','Follow up due':'Perlu tindak lanjut','Done':'Selesai','Out':'Gugur','Live date slips':'Tanggal tayang mundur',
+'Steps':'Langkah','Vetting':'Vetting','Log and notes':'Log dan catatan','Next step':'Langkah berikutnya','Rates and deliverables':'Tarif dan deliverable','Log a direct activation':'Catat aktivasi langsung',
+'Profile':'Profil','Open':'Buka','Coming':'Segera','Handled directly, Mega+ and above':'Ditangani langsung, Mega+ ke atas','Timeline':'Linimasa','Ways out':'Jalan keluar',
+'Log results':'Catat hasil','Grid approvals':'Persetujuan grid','Briefs':'Brief','Price check and back-up names':'Cek harga dan nama cadangan','Upload grid':'Unggah grid',
+'Waiting for your review':'Menunggu tinjauan Anda','Already answered':'Sudah dijawab','Ask for a fresh reading':'Minta pembacaan baru','Type figures':'Ketik angka','Mark the report checked':'Tandai laporan sudah dicek',
+'Language':'Bahasa','Screen language':'Bahasa layar','Message language':'Bahasa pesan','Introduction message':'Pesan perkenalan','Name':'Nama','Role':'Peran',
+'Sign in with your company Google account':'Masuk dengan akun Google perusahaan','View as':'Lihat sebagai','Creator':'Kreator','Piece':'Konten','Campaign':'Kampanye','Due':'Jatuh tempo',
+'Flag':'Penanda','Stage':'Tahap','Round':'Putaran','Platform':'Platform','Tier':'Tier','Priority':'Prioritas','Owner':'Pemilik','Progress':'Progres',
+'Rules on this screen':'Aturan di layar ini','Demo controls':'Kontrol demo','Sample state':'Keadaan contoh','Sample data, nothing is saved.':'Data contoh, tidak ada yang disimpan.',
+'Menu':'Menu','Close menu':'Tutup menu','Try again':'Coba lagi','Show figures':'Tampilkan angka','Hide figures':'Sembunyikan angka','Mine':'Milik saya','Waiting for me':'Menunggu saya'};
+const t=s=>S.lang==='id'&&ID[s]?ID[s]:s;
+
+/* ---------- sample data (fictional) ---------- */
+const CAMPS=[
+ {id:'c1',code:'FD.KPC.IGTT.4501.0007',mp:'MP-27-0112',ind:'FMCG',client:'Contoh Foods',brand:'Kopi Contoh',plat:'IG+TT',mon:'Jan 2027',title:'January push',dates:'6 Jan to 31 Jan 2027',gd:5,cr:7,posted:1,lr:2,flag:'At risk',owner:'KOL Executive 1',status:'active',badges:[]},
+ {id:'c2',code:'FD.BSC.TT.4502.0008',mp:'MP-27-0140',ind:'FMCG',client:'Contoh Foods',brand:'Biskuit Contoh',plat:'TT',mon:'Feb 2027',title:'Ramadan teaser',dates:'1 Feb to 28 Feb 2027',gd:2,cr:12,posted:0,lr:0,flag:'On track',owner:'KOL Executive 2',status:'active',badges:[]},
+ {id:'c3',code:'AU.MTC.IGTTYT.7710.0002',mp:'MP-27-0201',ind:'Automotive',client:'Contoh Motors',brand:'Motor Contoh',plat:'IG+TT+YT',mon:'Mar 2027',title:'New model launch',dates:'1 Mar to 31 Mar 2027',gd:1,cr:9,posted:0,lr:1,flag:'Live date slips',owner:'KOL Executive 1',status:'active',badges:['Large budget']},
+ {id:'c4',code:'EL.TVC.TTX.8820.0004',mp:'',ind:'Electronics',client:'Contoh Electronics',brand:'TV Contoh',plat:'TT+X',mon:'Jan 2027',title:'Year-end sale',dates:'20 Dec 2026 to 10 Jan 2027',gd:4,cr:6,posted:2,lr:3,flag:'Late',owner:'KOL Executive 3',status:'active',badges:['No media plan number']},
+ {id:'c5',code:'FD.SSC.IGYT.4503.0009',mp:'',ind:'FMCG',client:'Contoh Foods',brand:'Susu Contoh',plat:'IG+YT',mon:'Feb 2027',title:'Back to school',dates:'2 Feb to 27 Feb 2027',gd:0,cr:0,posted:0,lr:0,flag:'On track',owner:'KOL Planner 1',status:'draft',badges:['Brief incomplete: client approvers']},
+ {id:'c6',code:'FD.KPC.IG.4488.0005',mp:'MP-26-0977',ind:'FMCG',client:'Contoh Foods',brand:'Kopi Contoh',plat:'IG',mon:'Dec 2026',title:'December close',dates:'1 Dec to 20 Dec 2026',gd:5,cr:6,posted:6,lr:0,flag:'On track',owner:'KOL Executive 2',status:'completed',badges:[]}];
+const GRIDST=['Vetted by KOL operations','Approved by the client lead','Approved by the planning lead','Client: approved names only','Client: approved final'];
+const cname=c=>[c.ind,c.client,c.brand,c.plat,c.mon,c.title].join(' | ');
+const camp=()=>CAMPS.find(c=>c.id===S.camp)||CAMPS[0];
+const STEPS=['Contact initiated','Reply received','Rates received','Brief shared','Final rates logged','Contract signed','Content under production','Sent to client','Client approved','Content posted'];
+const LOCK=['Open a contact button and confirm the message was sent','Needs step 1','Saving a quoted rate ticks it','Needs step 2 and an approved brief pair','Needs steps 3 and 4, a final rate, its proof, a deliverable, and no vetting line at Fail or Not checked','Needs step 5, the grid approved final, the full brief shared and the contract file','Ticked by the system once step 6 is ticked','Ticked by the system when every final that needs client review is sent','Ticked by the system when every such piece is approved','Ticked by the system when every piece has a posted link and date'];
+const CR=[
+ {h:'sample_creator_05',tier:'Micro',plat:'TikTok',pri:'P1',step:1,flag:'Late',days:6,wa:false,em:true,b:[],fol:'64,000',avg:'21,000',est:'18,000',pc:'Rp 2,222,000',fr:''},
+ {h:'sample_creator_02',tier:'Macro',band:'Band B',plat:'Instagram',pri:'P1',step:8,cnt:'1 of 3',flag:'At risk',days:2,wa:true,em:true,b:[],fol:'412,000',avg:'96,000',est:'90,000',pc:'Rp 5,555,000',fr:'Rp 5,555,000'},
+ {h:'sample_creator_07',tier:'Micro',plat:'Instagram',pri:'P1',step:1,flag:'Follow up due',days:2,wa:true,em:true,b:['Other: Street food'],fol:'48,000',avg:'14,000',est:'12,000',pc:'Rp 2,222,000',fr:''},
+ {h:'sample_creator_03',tier:'Macro',band:'Band B',plat:'TikTok',pri:'P1',step:5,flag:'On track',days:1,wa:true,em:false,b:[],fol:'230,000',avg:'70,000',est:'65,000',pc:'Rp 5,555,000',fr:'Rp 5,555,000'},
+ {h:'sample_creator_09',tier:'Nano',plat:'TikTok',pri:'P1',step:7,flag:'On track',days:1,wa:true,em:true,b:[],fol:'8,200',avg:'3,100',est:'3,000',pc:'Rp 333,000',fr:'Rp 333,000'},
+ {h:'sample_creator_12',tier:'Micro',plat:'Instagram',pri:'P1',step:2,flag:'On track',days:1,wa:true,em:true,b:['Awaiting approval'],fol:'27,000',avg:'8,000',est:'7,500',pc:'Rp 2,222,000',fr:''},
+ {h:'sample_creator_01',tier:'Mega',band:'Band A',plat:'Instagram',pri:'P1',step:10,flag:'Done',days:3,wa:true,em:true,b:['Under-performing'],fol:'1,300,000',avg:'410,000',est:'380,000',pc:'Rp 9,999,000',fr:'Rp 9,999,000'},
+ {h:'sample_creator_11',tier:'Micro',plat:'TikTok',pri:'P2',step:0,flag:'On track',days:0,wa:true,em:true,b:[],fol:'30,000',avg:'9,000',est:'8,000',pc:'Rp 2,222,000',fr:''},
+ {h:'sample_creator_32',tier:'Below Nano',plat:'TikTok',pri:'P1',step:2,flag:'Out',out:'Declined',days:9,wa:true,em:false,b:['Below Nano'],fol:'640',avg:'300',est:'250',pc:'Rp 111,000',fr:''}];
+const DIRECT=[{h:'sample_creator_30',tier:'Mega+',plat:'Instagram',del:'1 Reel; 1 Story',state:'2 of 2 pieces posted'}];
+const PIECES=[
+ {id:'p3',c:'c1',h:'sample_creator_02',tier:'Macro',piece:'Story 1 of 2',stage:'Draft',state:'In review',round:3,cr:true,due:'12 Jan 2027',flag:'At risk',wait:2,on:'team'},
+ {id:'p4',c:'c1',h:'sample_creator_02',tier:'Macro',piece:'Story 2 of 2',stage:'Storyline',state:'Ready for client',round:1,cr:true,due:'14 Jan 2027',flag:'On track',wait:1,on:'team'},
+ {id:'p2',c:'c1',h:'sample_creator_02',tier:'Macro',piece:'Reel 1 of 1',stage:'Final',state:'With client',round:1,cr:true,due:'15 Jan 2027',flag:'On track',wait:1,on:'client'},
+ {id:'p5',c:'c1',h:'sample_creator_09',tier:'Nano',piece:'TikTok video 1 of 1',stage:'Final',state:'Ready for Lead approval',round:1,cr:false,due:'16 Jan 2027',flag:'On track',wait:1,on:'team'},
+ {id:'p8',c:'c2',h:'sample_creator_15',tier:'Micro',piece:'TikTok video 1 of 2',stage:'Draft',state:'Client revision to pass on',round:1,cr:true,due:'13 Jan 2027',flag:'On track',wait:0,on:'team'},
+ {id:'p10',c:'c4',h:'sample_creator_21',tier:'Micro',piece:'TikTok video 2 of 2',stage:'Final',state:'In review',round:1,cr:true,due:'5 Jan 2027',flag:'Late',wait:4,on:'team'},
+ {id:'p11',c:'c2',h:'sample_creator_16',tier:'Micro',piece:'TikTok video 1 of 1',stage:'Storyline',state:'With client',round:1,cr:true,due:'14 Jan 2027',flag:'On track',wait:1,on:'client'},
+ {id:'p1',c:'c1',h:'sample_creator_01',tier:'Mega',piece:'Reel 1 of 1',stage:'Posted',state:'',round:2,cr:true,due:'9 Jan 2027',flag:'Done',boost:true},
+ {id:'p6',c:'c1',h:'sample_creator_01',tier:'Mega',piece:'Story 1 of 1',stage:'Posted',state:'',round:1,cr:true,due:'9 Jan 2027',flag:'Done'},
+ {id:'p7',c:'c1',h:'sample_creator_30',tier:'Mega+',piece:'Reel 1 of 1',stage:'Posted',state:'',round:1,cr:false,due:'8 Jan 2027',flag:'Done',direct:true},
+ {id:'p9',c:'c1',h:'sample_creator_30',tier:'Mega+',piece:'Story 1 of 1',stage:'Posted',state:'',round:1,cr:false,due:'8 Jan 2027',flag:'Done',direct:true}];
+const piece=id=>PIECES.find(p=>p.id===id)||PIECES[0];
+const VET=[['Brand safety','Brand safe over the last 12 months','KOL operations'],['Competitor conflict','No conflict on the creator\'s page, checked at shortlist','KOL Planner'],['Competitor conflict','No conflict in current or unposted work, checked when speaking to the creator','KOL operations'],['Audience fit','At least 60% of the audience in Indonesia','KOL Planner'],['Authenticity','Over 3 months, the posts that went viral were not paid posts','KOL Planner'],['Performance','Engagement rate within the tier\'s range','KOL Planner'],['Performance','Average views at or above the tier\'s lowest expected views','KOL Planner'],['Rate','The rate is not up by the set share or more against the creator\'s last rate on record','KOL operations'],['Reliability','Never posted late for Netlink','KOL operations']];
+const COMP=[['Brief match','Key message, product visibility, call to action, hashtags and link as in the KOL brief'],['Disclosure','Paid partnership label or #ad in place, where required'],['Claims','Only claims the client approved in writing'],['Competitors','No competitor product, logo or mention in frame or caption'],['Music','Commercially licensed audio for branded posts'],['Sensitive content','No SARA (ethnicity, religion, race and inter-group matters), alcohol or tobacco, unsafe acts, or minors without a guardian\'s consent'],['Technical','Right aspect ratio and length, readable captions, no other platform\'s watermark']];
+const RES=[{p:'p1',h:'sample_creator_01',piece:'Reel 1 of 1',tier:'Mega',band:'Band A',v:182000,o:121000,pd:61000,l:'9,400',c:'610',s:'1,200',sv:'2,050',e:'13,260',cpv:'Rp 27',fl:['Boosted'],mk:''},
+ {p:'p6',h:'sample_creator_01',piece:'Story 1 of 1',tier:'Mega',band:'Band A',v:64000,o:64000,pd:0,l:'1,900',c:'85',s:'',sv:'',e:'incomplete',cpv:'Rp 78',fl:['Insights late'],mk:''},
+ {p:'p7',h:'sample_creator_30',piece:'Reel 1 of 1',tier:'Mega+',band:'',v:1200000,o:1200000,pd:0,l:'48,000',c:'2,300',s:'5,100',sv:'7,700',e:'63,100',cpv:'Rp 21',fl:[],mk:'r'},
+ {p:'p9',h:'sample_creator_30',piece:'Story 1 of 1',tier:'Mega+',band:'',v:210000,o:210000,pd:0,l:'6,100',c:'240',s:'',sv:'',e:'incomplete',cpv:'Rp 119',fl:['Post not reachable'],mk:''}];
+const NEEDS={
+ kol_executive:[{f:'Late',who:'@sample_creator_05',what:'No reply after two follow-ups. Consider replacing with an approved back-up.',go:'#creator',cr:'sample_creator_05',cta:'Open creator'},
+  {f:'At risk',who:'@sample_creator_02, Story 1 of 2',what:'Review the draft, round 3.',go:'#piece',piece:'p3',cta:'Review draft'},
+  {f:'Follow up due',who:'@sample_creator_07',what:'Follow-up due today.',go:'#creator',cr:'sample_creator_07',cta:'Follow up'}],
+ kol_lead:[{f:'Late',who:'@sample_creator_05',what:'No reply after two follow-ups. Consider replacing with an approved back-up.',go:'#creator',cr:'sample_creator_05',cta:'Open creator'},
+  {f:'Under-performing',who:'@sample_creator_01',what:'2 posts in a row under 50% of estimated views. Record a decision.',go:'#creator',cr:'sample_creator_01',cta:'Decide'},
+  {f:'',who:'@sample_creator_09, TikTok video 1 of 1',what:'Ready for Lead approval, no client review needed.',go:'#piece',piece:'p5',cta:'Review'},
+  {f:'',who:'Motor Contoh, New model launch',what:'Grid to vet: 9 P1 creators.',go:'#grid',camp:'c3',cta:'Vet grid'},
+  {f:'',who:'@sample_creator_14, Year-end sale',what:'Drop to confirm, asked after step 6.',go:'#team',cta:'Confirm drop'}],
+ kol_planner:[{f:'Under-performing',who:'@sample_creator_01',what:'Decision by the KOL Operations Lead pending.',go:'#creator',cr:'sample_creator_01',cta:'Open creator'},
+  {f:'',who:'@sample_creator_12',what:'Replacement to approve: outside the back-up names.',go:'#creator',cr:'sample_creator_12',cta:'Review name'},
+  {f:'',who:'TV Contoh, Year-end sale',what:'Client approval of the final grid to record.',go:'#grid',camp:'c4',cta:'Record approval'}],
+ client_lead:[{f:'',who:'Motor Contoh, New model launch',what:'Grid waiting for your approval.',go:'#grid',camp:'c3',cta:'Review grid'},
+  {f:'',who:'Kopi Contoh, January push',what:'Nano brief pair waiting for your approval.',go:'#grid',camp:'c1',cta:'Review briefs'}],
+ planning_lead:[{f:'',who:'Biskuit Contoh, Ramadan teaser',what:'Grid waiting for your approval.',go:'#grid',camp:'c2',cta:'Review grid'},
+  {f:'',who:'Kopi Contoh, January push',what:'Nano brief pair waiting for your approval.',go:'#grid',camp:'c1',cta:'Review briefs'}]};
+NEEDS.senior_kol_executive=NEEDS.kol_executive.concat([{f:'',who:'@sample_creator_02, Story 2 of 2',what:'Check before it goes to the client.',go:'#piece',piece:'p4',cta:'Check'}]);NEEDS.admin=NEEDS.kol_lead;
+
+/* ---------- helpers ---------- */
+const fmt=n=>n.toLocaleString('en-US');
+const IC={home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',camp:'<path d="M3 7h7l2 2h9v10H3z"/>',queue:'<path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+ rep:'<path d="M5 20V11M12 20V4M19 20v-7"/>',team:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .6 3 2.4 3 5"/>',
+ client:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',set:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',wa:'<path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',dm:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+ check:'<path d="m5 12 4 4 10-10"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const FK={'On track':'ok','Done':'done','At risk':'warn','Late':'late','Follow up due':'link','Out':'line','Live date slips':'late'};
+const flag=f=>`<span class="chip c-${FK[f]||'line'}">${t(f)}</span>`;
+const BK={'Under-performing':'warn','Awaiting approval':'link','Below Nano':'line','Large budget':'info','No media plan number':'warn','Boosted':'info','Third round':'warn','Insights late':'warn','Post not reachable':'late','incomplete':'line'};
+const badge=b=>`<span class="chip c-${BK[b]||'line'}">${b}</span>`;
+const tag=f=>f?(FK[f]?flag(f):badge(f)):'';
+const at=h=>'@'+h;
+const DEMO='<span class="chip c-demo">Demo data</span>';
+const dataAttrs=o=>['cr','piece','camp','cpiece'].filter(k=>o[k]).map(k=>`data-${k}="${o[k]}"`).join(' ');
+const btn=(l,a,o={})=>`<button type="button" class="btn${o.p?' p':''}${o.sm?' sm':''}" ${a.startsWith('#')?`data-go="${a}"`:`data-act="${a}"`} ${o.d?'disabled':''} ${o.x||''}>${o.ic?ic(o.ic):''}${t(l)}</button>`;
+const lnk=(l,go,o={},cls='')=>`<a href="${go}" data-go="${go}" ${dataAttrs(o)} class="${cls}">${t(l)}</a>`;
+const meter=(v,m)=>`<span class="meter" role="img" aria-label="${v} of ${m}"><span style="width:${m?Math.round(v/m*100):0}%"></span></span>`;
+const steps10=(n,out)=>`<span class="steps10${out?' out':''}" role="img" aria-label="${n} of 10 steps">${Array.from({length:10},(_,i)=>`<i class="${i<n?'on':i===n&&!out?'nx':''}"></i>`).join('')}</span>`;
+const stepName=c=>c.out?c.out:c.step===0?'Not started':c.step===10?'All steps done':`Step ${c.step}: ${STEPS[c.step-1]}`+(c.cnt&&c.step===8?' '+c.cnt:'');
+const contacts=c=>`<span class="acts">${btn('WhatsApp','contact-wa',{sm:1,d:!c.wa,ic:'wa'})}${btn('Email','contact-em',{sm:1,d:!c.em,ic:'mail'})}${btn('Message','contact-pl',{sm:1,ic:'dm'})}</span>`;
+const MODC={cm:'var(--link)',ct:'var(--warn)',rp:'var(--info)',mu:'var(--muted)'};
+const MODN={cm:'Campaign management',ct:'Content management',rp:'Reporting',mu:''};
+const head=o=>`<div class="ph"><div>${o.mod?`<div class="mod" style="color:${MODC[o.mod]}">${MODN[o.mod]}${o.ref?`<span class="spec">Spec ${o.ref}</span>`:''}</div>`:''}<h1>${o.title}</h1>${o.take?`<p class="take">${o.take}</p>`:''}</div><div class="acts">${o.acts||''}</div></div>`;
+const shead=o=>`<div class="stage-h"><div><div class="mod" style="color:${MODC[o.mod]}">${MODN[o.mod]}${o.ref?`<span class="spec">Spec ${o.ref}</span>`:''}</div><h2>${o.title}</h2>${o.take?`<p class="take">${o.take}</p>`:''}</div><div class="acts">${o.acts||''}</div></div>`;
+const rules=l=>`<details class="rules"><summary>${t('Rules on this screen')} (${l.length})</summary><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+const skel=n=>`<div class="sk" aria-busy="true" aria-label="Loading…">${'<i></i>'.repeat(n)}</div>`;
+/* every table and chart goes through ST so its loading, empty and error states can be shown */
+const ST=(html,o={})=>S.st==='done'?html:S.st==='loading'?`<div class="scroll" tabindex="0">${skel(o.rows||5)}<p class="sm mut" style="padding:0 16px 16px">Loading…</p></div>`
+ :S.st==='empty'?`<div class="empty"><p>${o.empty||'Nothing here yet.'}</p>${o.act||''}</div>`
+ :`<div class="errbox" role="alert"><span><b>Error:</b> ${o.err||'This list could not load. Check your connection, then try again.'}</span>${btn('Try again','retry',{sm:1})}</div>`;
+const only1=()=>`<div class="empty"><p>This demo holds full sample detail for one campaign only.</p>${btn('Open Kopi Contoh, January push','#'+(location.hash.slice(1)||'pipeline'),{p:1,x:'data-camp="c1"'})}</div>`;
+
+/* ---------- campaign header and journey ---------- */
+const stages=c=>{const pcs=PIECES.filter(p=>p.c===c.id),draft=c.status==='draft',comp=c.status==='completed';
+ return [
+ {id:'setup',l:'Set-up',m:draft?'Brief incomplete':'Brief complete',s:draft?'now':'done'},
+ {id:'grid',l:'Grid and briefs',m:`${c.gd} of 5 approvals`,s:c.gd===5?'done':draft?'next':'now'},
+ {id:'pipeline',l:'Pipeline',m:c.cr?`${c.posted} of ${c.cr} posted`:'No creators yet',s:comp?'done':c.cr?'now':'next'},
+ {id:'board',l:'Content',m:comp?'All posted':pcs.length?`${pcs.filter(p=>p.stage!=='Posted').length} in progress`:'No pieces yet',s:comp?'done':pcs.length?'now':'next'},
+ {id:'results',l:'Results',m:c.id==='c1'?'1,656,000 views':comp?'All posts read':c.posted?`${c.posted} posts read`:'After the first post',s:comp?'done':c.posted?'now':'next'},
+ {id:'report',l:'Report',m:c.id==='c1'?'Due 10 Feb 2027':comp?'Checked':'After the last post',s:comp?'done':'next'}].filter(x=>x.id!=='board'||can('content'))};
+const STAGEOF={setup:'setup',grid:'grid',pipeline:'pipeline',creator:'pipeline',direct:'pipeline',board:'board',piece:'board',results:'results',report:'report'};
+const campHeader=r=>{const c=camp();const on=STAGEOF[r];
+ return `<section class="ch" aria-label="Campaign"><div class="ch-top"><div><h1>${c.brand}, ${c.title}</h1><p class="sm mut" style="margin-top:4px">${cname(c)}</p></div><div class="chips">${flag(c.flag)}<span class="chip c-line">Buffer: 2 working days</span>${c.badges.map(badge).join('')}</div></div>
+<dl class="facts"><div><dt>Dates</dt><dd>${c.dates}</dd></div><div><dt>Campaign code</dt><dd>${c.code}</dd></div><div><dt>Media plan</dt><dd>${c.mp||'<span class="mut">None yet</span>'}</dd></div><div><dt>Owner</dt><dd>${c.owner}</dd></div><div><dt>Status</dt><dd>${c.status[0].toUpperCase()+c.status.slice(1)}</dd></div></dl>
+<ol class="journey" aria-label="Campaign stages">${stages(c).map((s,i)=>`<li><a href="#${s.id}" data-go="#${s.id}" class="${s.id===on?'on':''}" ${s.id===on?'aria-current="step"':''}><span class="dot ${s.s==="next"?"":s.s}">${s.s==='done'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>':i+1}</span><span class="lbl"><b>${t(s.l)}</b><span>${s.m}</span></span></a></li>`).join('')}</ol></section>`};
+
+/* ---------- screens ---------- */
+const V={};
+V.signin=()=>`<div class="sign"><main class="panel" id="main" tabindex="-1"><div><div class="wm">KoLINKS</div><p class="mut">KOL operations system, by Netlink</p></div>
+${btn('Sign in with your company Google account','#home',{p:1,x:'style="width:100%;height:44px;white-space:normal"'})}
+<div><p class="sm b" style="margin-bottom:4px">Client reviewers</p><p class="sm mut">Sign-in method not chosen yet: a one-time link or the reviewer's own Google account.</p></div>
+<div class="msg e"><span>Shown to anyone not listed or not active: <b>You do not have access. Ask the Admin.</b></span></div>
+<p class="sm mut">Interface demo. ${t('Sample data, nothing is saved.')}</p></main></div>`;
+
+V.noaccess=()=>`<div class="empty" style="margin-top:48px"><h1>You do not have access. Ask the Admin.</h1><p class="mut">The ${roleName(S.role)} role cannot open this screen. Switch the role in the demo controls to see it.</p>${btn('Go to Home','#home')}</div>`;
+
+const FLOW=[['setup','Set up the campaign','Brief checklist, dates, budget and creators needed.','cm'],['grid','Build and approve the grid','Upload names, check prices, collect five approvals.','cm'],['pipeline','Work each creator','Ten steps from first contact to the posted link.','cm'],
+ ['board','Review the content','Storyline, draft and final, checked, then sent to the client.','ct'],['results','Read the results','Views and engagement for every post, typed figures with proof.','rp'],['report','Check the report','Costs per view and per engagement, kept as of the day checked.','rp']];
+V.home=()=>{const n=NEEDS[S.role]||[];const late=n.filter(x=>x.f==='Late').length;const act=CAMPS.filter(c=>c.status==='active');
+return head({title:t('Needs you today'),take:`Signed in as ${roleName(S.role)}. ${n.length?`${n.length} ${n.length===1?'item waits':'items wait'} for you${late?`, ${late} late`:''}.`:'Nothing waits for you today.'}`,acts:can('ops')?btn('Log a direct activation','direct-start'):''})+
+`<div class="g21"><section class="panel" aria-label="${t('Needs you today')}">${ST(n.length?`<ul class="todo">${n.map(x=>`<li><div class="tx">${x.f?`<div class="chips">${tag(x.f)}</div>`:''}<span class="b">${x.who}</span><span class="mut">${x.what}</span></div><a class="btn sm${x.f==='Late'?' p':''}" href="${x.go}" data-go="${x.go}" ${dataAttrs(x)}>${x.cta}</a></li>`).join('')}</ul>`
+ :`<div class="empty"><p>Nothing waits for you today. New approvals and late creators appear here.</p>${btn('Open campaigns','#campaigns',{sm:1})}</div>`,{empty:'Nothing waits for you today. New approvals and late creators appear here.',act:btn('Open campaigns','#campaigns',{sm:1}),rows:4})}</section>
+<section class="panel"><div class="sh"><h2>${t('Active campaigns')}</h2>${DEMO}</div>${ST(`<ul class="clist">${act.map(c=>`<li><a href="#pipeline" data-go="#pipeline" data-camp="${c.id}"><span>${c.brand}, ${c.title}</span>${flag(c.flag)}</a><div class="mrow">${meter(c.posted,c.cr)}<span class="sm mut nw">${c.posted} of ${c.cr} posted</span></div></li>`).join('')}</ul>`,{empty:'No active campaigns.',act:can('create')?btn('Create new campaign','#campaign-new',{sm:1}):'',rows:4})}</section></div>
+<section class="sec" aria-labelledby="h-flow"><div class="sh"><h2 id="h-flow">${t('How a campaign moves through KoLINKS')}</h2><span class="sm mut">Each stage opens on the sample campaign.</span></div>
+<ol class="flow">${FLOW.filter(f=>f[0]!=='board'||can('content')).map((f,i)=>`<li><a href="#${f[0]}" data-go="#${f[0]}" data-camp="c1"><span class="grp" style="color:${MODC[f[3]]}">${MODN[f[3]]}</span><span style="display:flex;gap:8px;align-items:center"><span class="dot">${i+1}</span><b>${f[1]}</b></span><p>${f[2]}</p></a></li>`).join('')}</ol></section>
+<section class="sec" aria-labelledby="h-mods"><div class="sh"><h2 id="h-mods">${t('Modules')}</h2></div><div class="mods">
+<a href="#campaigns" data-go="#campaigns"><b class="b">Campaign management</b><span class="sm mut">Campaigns, grids, briefs, the creator pipeline and approvals.</span></a>
+${can('content')?`<a href="#queue" data-go="#queue"><b class="b">Content management</b><span class="sm mut">Storyline, draft and final, compliance checks and client review.</span></a>`:''}
+<a href="#results" data-go="#results" data-camp="c1"><b class="b">Reporting</b><span class="sm mut">Post readings, typed figures, boosted posts and the report.</span></a>
+<div class="soon" aria-disabled="true"><b class="b">Finance and billing</b><span class="sm mut">Coming in January 2027.</span></div>
+<div class="soon" aria-disabled="true"><b class="b">KOL database</b><span class="sm mut">Coming. Screens not yet in the specification.</span></div></div></section>`};
+
+V.profile=()=>head({title:t('Profile'),take:'Your name, languages and the introduction message the contact buttons fill in.',acts:btn('Sign out','#signin')})+
+`<section class="panel" style="max-width:720px"><div class="g2"><div class="f"><label for="pf-name">${t('Name')}</label><input id="pf-name" name="name" autocomplete="name" value="Sample user"></div><div class="f"><label for="pf-role">${t('Role')}</label><input id="pf-role" value="${roleName(S.role)}" disabled></div>
+<div class="f"><label for="pf-sl">${t('Screen language')}</label><select id="pf-sl"><option>English</option><option ${S.lang==='id'?'selected':''}>Bahasa Indonesia</option></select></div><div class="f"><label for="pf-ml">${t('Message language')}</label><select id="pf-ml"><option>Bahasa Indonesia</option><option>English</option></select></div></div>
+<div class="f"><label for="pf-intro">${t('Introduction message')}</label><textarea id="pf-intro">Hi {creator}, I am {user} from Netlink. We are working on a campaign for {brand} and would like to collaborate with you. May I share the details?</textarea><p class="help">{creator}, {user} and {brand} are filled in when a contact button opens.</p></div>
+${btn('Save profile','save',{p:1})}</section>`;
+
+V.campaigns=()=>{const cnt=s=>CAMPS.filter(c=>s==='all'||c.status===s).length;const cs=CAMPS.filter(c=>S.cst==='all'||c.status===S.cst);
+return head({mod:'cm',ref:'1.0',title:t('Campaigns'),take:'Every campaign you can see, newest first. Open one to work through its stages.',acts:btn('Create new campaign','#campaign-new',{p:1,d:!can('create'),ic:'plus'})})+
+`<div class="stabs" role="tablist" aria-label="Status">${[['active','Active'],['draft','Draft'],['completed','Completed'],['all','All']].map(x=>`<button type="button" role="tab" aria-selected="${S.cst===x[0]}" class="${S.cst===x[0]?'on':''}" data-cst="${x[0]}">${x[1]}<span>${cnt(x[0])}</span></button>`).join('')}</div>
+<div class="tb">${['Client','Brand','Month'].map(x=>`<select aria-label="${x}"><option>${x}: all</option></select>`).join('')}<label class="chk"><input type="checkbox"> ${t('Mine')}</label><span class="sp"></span>${DEMO}</div>
+${ST(cs.length?`<div class="scroll" tabindex="0"><table><thead><tr><th>${t('Campaign')}</th><th>Month</th><th>${t('Grid approvals')}</th><th>Posted</th><th class="num">Late or at risk</th><th>${t('Flag')}</th><th>${t('Owner')}</th></tr></thead><tbody>
+${cs.map(c=>`<tr class="click" data-go="#pipeline" data-camp="${c.id}"><td><div class="cell2"><a class="b" href="#pipeline" data-go="#pipeline" data-camp="${c.id}">${c.brand}, ${c.title}</a><span class="sm">${c.code}${c.mp?' | '+c.mp:' | no media plan number'}</span>${c.badges.length?`<div class="chips">${c.badges.map(badge).join('')}</div>`:''}</div></td><td class="nw">${c.mon}</td><td><div class="mrow">${meter(c.gd,5)}<span class="sm nw">${c.gd} of 5</span></div></td><td><div class="mrow">${meter(c.posted,c.cr)}<span class="sm nw">${c.posted} of ${c.cr}</span></div></td><td class="num">${c.lr}</td><td>${flag(c.flag)}</td><td class="nw">${c.owner}</td></tr>`).join('')}
+</tbody></table></div>`:`<div class="empty"><p>No campaigns with this status.</p>${btn('Show all','set-cst-all',{sm:1})}</div>`,{empty:'No campaigns yet. A campaign starts from its brief.',act:can('create')?btn('Create new campaign','#campaign-new',{sm:1,p:1}):''})}
+${rules(['The campaign code format is not agreed yet; the codes shown are placeholders.','No campaign can be deleted. It can only be set to completed.','Grid approvals counts the five approval stages: vetted, client lead, planning lead, client names only, client final.'])}`};
+
+const setupForm=inWs=>{const items=[['Objective','Business and communication objective in one line',1],['KPI and target','The measure and the number',1],['Budget','Total; whether it includes creator fees, agency fee, tax, paid boosting',1],['Dates','Live date and campaign end date',1],['Platforms and formats','Platforms; posts per creator',1],['Mandatories','Key messages, product shots, hashtags, links, call to action',1],['Dos and don\'ts','Claims to avoid, competitor rules, sensitive topics',1],['Usage rights, exclusivity','Paid usage, duration, category exclusivity',1],['Client approvers','Names for the grid, the drafts and the report',1],['Target audience','Age, gender, city',0],['Creator preferences','Creators the client wants or rules out',0]];
+const done=8;const sel=(id,l,o)=>`<div class="f"><label class="req" for="${id}">${l}</label><select id="${id}" data-nm>${o.map(x=>`<option>${x}</option>`).join('')}</select></div>`;
+const acts=btn('Cancel',inWs?'#pipeline':'#campaigns')+btn(inWs?'Save changes':'Save as draft','save-camp',{p:1,d:!can('create')});
+return (inWs?shead({mod:'cm',ref:'1.1',title:'Set-up',take:'The campaign code and name are made by the system from the fields below.',acts}):head({mod:'cm',ref:'1.1',title:'Create new campaign',take:'Fill in the set-up and tick the brief checklist. Saving creates a draft and opens grid and briefs.',acts}))+
+`<div class="g21"><div class="stack">
+<section class="panel"><h2 class="mb">Basics</h2><div class="g3">${sel('su-ind','Industry',['FMCG','Automotive','Electronics'])}${sel('su-cl','Client',['Contoh Foods','Contoh Motors','Contoh Electronics'])}${sel('su-br','Brand',['Kopi Contoh','Biskuit Contoh','Susu Contoh'])}</div>
+<div class="f"><label class="req" for="ctitle">Campaign title</label><input id="ctitle" name="title" autocomplete="off" maxlength="60" value="January push"><p class="help">Up to 60 characters.</p></div>
+<fieldset class="f" style="border:0;padding:0;margin:0 0 16px"><legend class="req" style="font-size:12px;font-weight:500;margin-bottom:4px">Platforms</legend><div class="acts">${['Instagram','TikTok','YouTube','X','Threads'].map((p,i)=>`<label class="chk"><input type="checkbox" class="pl" value="${['IG','TT','YT','X','TH'][i]}" ${i<2?'checked':''}> ${p}</label>`).join('')}</div></fieldset>
+<div class="g2"><div class="f"><label class="req" for="cmon">Month</label><select id="cmon"><option>Jan 2027</option><option>Feb 2027</option><option>Mar 2027</option></select></div><div class="f"><label for="su-mp">Media plan number</label><input id="su-mp" autocomplete="off" value="MP-27-0112"></div></div></section>
+<section class="panel"><h2 class="mb">Dates and budget</h2><div class="g2"><div class="f"><label class="req" for="su-d1">Date the brief reached the team</label><input id="su-d1" type="date" value="2026-12-01"></div><div class="f"><label class="req" for="su-d2">Planned live date</label><input id="su-d2" type="date" value="2027-01-06"></div>
+<div class="f"><label class="req" for="su-d3">Start date</label><input id="su-d3" type="date" value="2027-01-06"></div><div class="f"><label class="req" for="su-d4">End date</label><input id="su-d4" type="date" value="2027-01-31"></div>
+<div class="f"><label class="req" for="su-bud">Budget, Rp</label><input id="su-bud" inputmode="numeric" autocomplete="off" value="99,000,000"></div><div class="f"><label for="su-po">PO numbers</label><input id="su-po" autocomplete="off" value="PO-4501"></div>
+<div class="f"><label for="su-cd">Contract due date</label><input id="su-cd" type="date"></div></div><div class="msg"><span>Planned live date is closer than 17 working days. This is a warning; it does not block saving.</span></div></section>
+<section class="panel"><h2 class="mb">Goal and creators needed</h2><div class="g3">${sel('su-obj','Objective',['Awareness','Consideration','Conversion','Other'])}${sel('su-kpi','KPI',['Views','Engagement','Reach','Clicks','Sales','Other'])}<div class="f"><label class="req" for="su-tg">Target</label><input id="su-tg" inputmode="numeric" autocomplete="off" value="2,000,000"></div></div>
+<div class="g4">${['Nano','Micro','Macro','Mega'].map(x=>`<div class="f"><label for="su-n-${x}">${x} needed</label><input id="su-n-${x}" inputmode="numeric" autocomplete="off" value="${{Nano:4,Micro:2,Macro:2,Mega:1}[x]}"></div>`).join('')}</div><p class="sm mut">You become the owner. ${DEMO}</p></section></div>
+<div class="stack" style="position:sticky;top:16px"><section class="panel"><p class="sm mut" style="margin-bottom:4px">Campaign name, made by the system</p><p class="b" id="cn" style="overflow-wrap:anywhere">FMCG | Contoh Foods | Kopi Contoh | IG+TT | Jan 2027 | January push</p></section>
+<section class="panel"><div class="sh"><h2>Brief checklist</h2><span class="sm mut nw">${done} of ${items.length}</span></div>${meter(done,items.length)}<div class="msg mt mb"><span>Brief incomplete: client approvers</span></div>
+<ul class="lines">${items.map((x,i)=>`<li><label class="chk" style="align-items:flex-start;flex:1"><input type="checkbox" style="margin-top:2px" ${i<done?'checked':''}><span><span class="b">${x[0]}</span>${x[2]?'':' <span class="mut">(optional)</span>'}<br><span class="sm mut">${x[1]}</span></span></label><button type="button" class="gh sm" data-act="attach">Note or file</button></li>`).join('')}</ul></section></div></div>`};
+V['campaign-new']=()=>setupForm(false);
+V.setup=()=>setupForm(true);
+
+V.grid=()=>{const c=camp();const done=c.gd;const who=[can('lead')||S.role==='senior_kol_executive',can('cl'),can('pl'),can('planner'),can('planner')];
+const whoL=['KOL operations','Client lead','Planning lead','KOL Planner records it','KOL Planner records it'];
+const pp=CR.filter(x=>!x.out);
+return shead({mod:'cm',ref:'1.2',title:t('Grid and briefs'),take:'Upload the grid, check prices against the budget, and collect the five grid approvals and the brief approvals.'})+
+`<section class="panel"><div class="sh"><h2>${t('Grid approvals')}</h2><span class="sm mut">${done} of 5 given</span></div>
+<ol class="track">${GRIDST.map((s,i)=>`<li class="${i===done?'now':''}"><div class="top"><span class="dot ${i<done?'done':i===done?'now':''}">${i<done?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>':i+1}</span><span class="b">${s}</span></div><span class="sm mut">${i<done?`Given ${5+i} Dec 2026`:i===done?`Waiting: ${whoL[i]}`:whoL[i]}</span>${i===done?btn(i<3?'Approve':'Record client approval','approve-grid',{sm:1,p:1,d:!who[i]}):i<done&&can('admin')?btn('Withdraw','withdraw',{sm:1}):''}</li>`).join('')}</ol>
+${done>0&&done<5?'<div class="msg mt"><span>Changed since vetting: 1 row</span></div>':''}</section>
+<div class="g2 mt"><section class="panel"><h2 class="mb">${t('Upload grid')}</h2><div class="drop"><p>Drop an Excel or CSV file here</p>${btn('Choose file','upload',{d:!can('upload')})}</div>
+<h3 class="mt" style="margin-bottom:8px">Last upload, ready to confirm</h3><table><tbody><tr><td>Rows to be added</td><td class="num b">9 (8 P1, 1 P2)</td></tr><tr><td>Skipped as duplicates</td><td class="num">1</td></tr><tr><td>Rejected</td><td class="num">2</td></tr><tr><td>New to the KOL database</td><td class="num">6</td></tr></tbody></table>
+<p class="sm mut" style="margin:8px 0 12px">Row 10: no handle. Row 11: platform “Facebook” is not on the list.</p><div class="acts">${btn('Confirm upload','confirm-grid',{p:1,sm:1,d:!can('upload')})}${btn('Discard','cancel',{sm:1})}</div></section>
+<section class="panel"><div class="sh"><h2>${t('Briefs')}</h2>${btn('Upload brief pair','upload',{sm:1,d:!can('planner')})}</div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>Brief pair</th><th>Files</th><th>Client lead</th><th>Planning lead</th><th>Client</th></tr></thead><tbody>
+<tr><td class="b">Whole campaign</td><td class="nw"><a data-act="file" href="#grid">Short</a> | <a data-act="file" href="#grid">Full</a></td><td><span class="chip c-ok">Approved</span></td><td><span class="chip c-ok">Approved</span></td><td><span class="chip c-ok">Recorded</span></td></tr>
+<tr><td class="b">Nano</td><td class="nw"><a data-act="file" href="#grid">Short</a> | <a data-act="file" href="#grid">Full</a></td><td><span class="chip c-ok">Approved</span></td><td>${can('pl')?btn('Approve','approve-brief',{sm:1,p:1}):'<span class="chip c-warn">Waiting</span>'}</td><td><span class="sm mut nw">After planning lead</span></td></tr></tbody></table></div>`,{empty:'No brief pairs yet. Upload the short and full brief together.',rows:3})}</section></div>
+<section class="panel mt"><div class="sh"><h2>${t('Price check and back-up names')}</h2><span class="acts">${DEMO}${btn('Export','export',{sm:1})}</span></div>
+<div class="kpis mb"><div class="kpi"><span>Planned total, P1</span><b>Rp 28,108,000</b><small>28% of budget</small></div><div class="kpi"><span>Final total, P1</span><b>Rp 21,442,000</b><small>22% of budget</small></div><div class="kpi"><span>Budget</span><b>Rp 99,000,000</b></div><div class="kpi"><span>Price pending</span><b>3</b><small>P1 creators without a final rate</small></div></div>
+<div class="msg mb"><span>Macro: 2 names proposed, 3 wanted.</span></div>
+${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>${t('Creator')}</th><th>${t('Tier')}</th><th>${t('Priority')}</th><th class="num">Planned cost</th><th class="num">Final rate</th><th class="num">Difference</th><th><span class="vh">Price status</span></th></tr></thead><tbody>
+${pp.map(x=>`<tr><td>${at(x.h)}</td><td>${x.tier}</td><td>${x.pri}</td><td class="num">${x.pc}</td><td class="num">${x.fr||'<span class="mut">None</span>'}</td><td class="num">${x.fr?'Rp 0':''}</td><td>${!x.fr&&x.pri==='P1'&&x.step<3?'<span class="chip c-warn">Price pending</span>':''}</td></tr>`).join('')}
+<tr class="tot"><td>P1 total</td><td></td><td></td><td class="num">Rp 28,108,000</td><td class="num">Rp 21,442,000</td><td></td><td></td></tr></tbody></table></div>`,{empty:'No creators yet. Upload a grid to check prices.',rows:6})}</section>
+${rules(['Before the last approval, creators can reach pipeline step 5; step 6 cannot be ticked.','The client never approves the grid in the system; the KOL Planner records the client\'s approval.','P2 creators are approved back-ups and are not counted in the totals.','Until a brief pair has all three approvals, “Share brief” is locked for the creators who would get it.','Replacing a brief file withdraws that pair\'s approvals.'])}`};
+
+V.pipeline=()=>{const c=camp();if(c.id!=='c1')return shead({mod:'cm',ref:'1.3',title:'Creator pipeline'})+only1();
+const ord=['Late','At risk','Follow up due','On track','Done','Out'];const rows=CR.slice().sort((a,b)=>ord.indexOf(a.flag)-ord.indexOf(b.flag));
+const p1=CR.filter(x=>x.pri==='P1'&&!x.out);const ge=n=>p1.filter(x=>x.step>=n).length;
+const fun=[['In the pipeline',0],['Replied',2],['Rates in',3],['Contracted',6],['Posted',10]];
+return shead({mod:'cm',ref:'1.3',title:'Creator pipeline',take:'One row per creator, ten steps each. Late and at-risk creators come first.',acts:btn('Raise an issue','issue',{sm:1})+btn('Export','export',{sm:1})+btn('Add creator','add-creator',{p:1,sm:1,d:!can('upload'),ic:'plus'})})+
+`<section class="panel mb"><div class="sh"><h2>Where the P1 creators are</h2><span class="chips"><span class="chip c-warn">${p1.filter(x=>x.flag==='Late'||x.flag==='At risk').length} late or at risk</span>${DEMO}</span></div>
+${ST(`<div class="funnel" style="margin:0">${fun.map(f=>`<div><b>${ge(f[1])}</b><span>${f[0]}</span><span class="fbar"><i style="width:${Math.round(ge(f[1])/p1.length*100)}%"></i></span></div>`).join('')}</div>`,{rows:2,empty:'No P1 creators yet.'})}</section>
+<div class="tb">${['Tier','Priority','Step','Flag','Assigned user'].map(x=>`<select aria-label="${x}"><option>${x}: all</option></select>`).join('')}<label class="chk"><input type="checkbox"> ${t('Mine')}</label><span class="sp"></span>
+<label class="chk" for="cdd" style="gap:8px">Client delay days <input id="cdd" inputmode="numeric" autocomplete="off" value="0" style="width:64px;padding:4px 8px" ${can('ops')?'':'disabled'}></label><button type="button" class="gh" data-act="fold">${t(S.fig?'Hide figures':'Show figures')}</button></div>
+${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>${t('Creator')}</th><th>${t('Priority')}</th><th>${t('Progress')}</th><th>${t('Flag')}</th><th class="num">Days since last log</th>${S.fig?'<th class="num">Followers</th><th class="num">Avg views</th><th class="num">Est. views</th><th class="num">Planned cost</th><th class="num">Final rate</th>':''}<th>Contact</th></tr></thead><tbody>
+${rows.map(x=>`<tr class="click ${x.out?'out':''}" data-go="#creator" data-cr="${x.h}"><td><div class="cell2"><a class="b" href="#creator" data-go="#creator" data-cr="${x.h}">${at(x.h)}</a><span class="sm">${x.tier}${x.band?' ('+x.band+')':''} | ${x.plat}</span>${x.b.length?`<div class="chips">${x.b.map(badge).join('')}</div>`:''}</div></td><td>${x.pri}</td><td><div class="cell2">${steps10(x.step,x.out)}<span class="sm">${stepName(x)}</span></div></td><td>${flag(x.flag)}</td><td class="num">${x.days}</td>
+${S.fig?`<td class="num">${x.fol}</td><td class="num">${x.avg}</td><td class="num">${x.est}</td><td class="num">${x.pc}</td><td class="num">${x.fr||''}</td>`:''}<td data-stop>${x.out?'':contacts(x)}</td></tr>`).join('')}</tbody></table></div>`,{empty:'No creators in this campaign yet. Upload a grid or add a creator.',act:btn('Add creator','add-creator',{sm:1,p:1})})}
+<div class="g21 mt"><section class="panel"><div class="sh"><h2>${t('Timeline')}</h2><span class="sm mut">Working days, from settings</span></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>Step</th><th class="num">Days</th><th>Planned</th><th>Actual</th><th>${t('Flag')}</th></tr></thead><tbody>
+${[['Grid vetted',1,'7 Dec 2026','7 Dec 2026','Done'],['Client approval of the grid',2,'9 Dec 2026','9 Dec 2026','Done'],['Contracts and briefs',3,'14 Dec 2026','','At risk'],['Drafts',3,'17 Dec 2026','','On track'],['Draft review',2,'21 Dec 2026','','On track'],['Client approval of drafts',2,'23 Dec 2026','','On track'],['Posting',1,'6 Jan 2027','','On track'],['Report sign-off',1,'5 Feb 2027','','On track'],['Client approval of the report',2,'9 Feb 2027','','On track'],['Close-out to finance',5,'16 Feb 2027','','On track']].map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="nw">${r[2]}</td><td class="nw">${r[3]||'<span class="mut">Not yet</span>'}</td><td>${flag(r[4])}</td></tr>`).join('')}</tbody></table></div>`,{rows:6})}</section>
+<section class="panel"><h2 class="mb">${t('Handled directly, Mega+ and above')}</h2>${DIRECT.map(x=>`<div class="cell2" style="gap:4px"><span class="b">${at(x.h)}</span><span class="sm mut">${x.tier} | ${x.plat} | ${x.del}</span><span class="chip c-ok" style="justify-self:start">${x.state}</span></div><div class="mt">${btn('Log results','#direct',{sm:1,d:!can('ops')})}</div>`).join('')}</section></div>
+${rules(['Counters count P1 creators only. Out creators keep their data and leave the counters.','Progress shows the highest step reached; the next step is outlined.','A row opens the creator. Contact buttons open WhatsApp, email or a direct message with the introduction message filled in.','Remove and replace a creator from the creator page, under Ways out.'])}`};
+
+V.creator=()=>{const x=CR.find(c=>c.h===S.cr)||CR[1];const pass=x.step>=5;const vals=VET.map((v,i)=>pass?(i===7?'No record':'Pass'):([1,3,4,5,6].includes(i)?'Pass':i>=7?'No record':'Not checked'));
+const vk=v=>v==='Pass'||v==='No record'?'ok':v==='Fail'?'err':'warn';const pcs=PIECES.filter(p=>p.h===x.h);const nx=x.step;
+const nbtn=nx===4?btn('Log final rate','final-rate',{p:1,d:!pass||!can('ops')}):nx===3?btn('Share brief','share-brief',{p:1,d:!can('ops')}):nx<3||nx===5?btn(nx===0?'Contact creator':'Tick step '+(nx+1),nx===0?'contact-wa':'tick',{p:1,d:!can('ops')}):'';
+const next=x.out?`<div class="next out"><div class="t"><small>Out</small><b>${x.out}</b><span class="mut">The creator keeps their data and leaves the counters.</span></div>${btn('Reopen','reopen',{d:!can('lead')})}</div>`
+ :nx>=10?`<div class="next ok"><div class="t"><small>All ten steps done</small><b>Every piece is posted</b><span class="mut">Results arrive from the weekly fetch.</span></div>${btn('See results','#results')}</div>`
+ :`<div class="next"><div class="t"><small>${t('Next step')}: ${nx+1} of 10</small><b>${STEPS[nx]}${nx===7&&x.cnt?' '+x.cnt:''}</b><span>${LOCK[nx]}</span></div>${nbtn}</div>`;
+const vc={};vals.forEach(v=>vc[v]=(vc[v]||0)+1);
+return shead({mod:'cm',ref:'1.4',title:at(x.h),take:`${x.tier}${x.band?' ('+x.band+')':''} | ${x.plat} | ${x.pri} | ${stepName(x)}`,acts:`<span class="chips">${flag(x.flag)}${x.b.map(badge).join('')}</span>`+contacts(x)})+next+
+(x.flag==='Late'?'<div class="msg mb"><span>No reply after two follow-ups. Consider replacing with an approved back-up.</span>'+btn('Replace','replace',{sm:1,d:!can('ops')})+'</div>':'')+
+(x.b.includes('Under-performing')?`<div class="msg k mb"><span><b>Under-performing.</b> 2 posts in a row under 50% of estimated views, read 14 days after posting. The KOL Operations Lead records one decision with a reason.</span><span class="acts">${['Continue','Change the brief','Replace from back-ups'].map(l=>btn(l,'perf-decision',{sm:1,d:!can('lead')})).join('')}</span></div>`:'')+
+`<div class="g2"><section class="panel"><div class="sh"><h2>${t('Steps')}</h2><span class="sm mut">${Math.min(x.step,10)} of 10</span></div><ol class="ladder">${STEPS.map((s,i)=>{const on=i<x.step,n=i===x.step&&!x.out;
+ return `<li class="${on?'d':''}"><span class="dot ${on?'done':n?'now':''}">${on?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>':i+1}</span><span class="t"><span class="${on||n?'b':''}" style="font-size:14px;line-height:20px;color:${on||n?'var(--ink)':'var(--text)'}">${s}${i===7&&x.cnt?' '+x.cnt:''}</span><span>${on?`${['4','5','5','6','7','8','8','9','10','11'][i]} Dec 2026`:LOCK[i]}</span></span></li>`}).join('')}</ol>
+${!pass&&!x.out&&x.step>=1?'<p class="sm mut mt">Log final rate is locked while a vetting line is Fail or Not checked. The KOL Operations Lead may override with a written reason.</p>':''}</section>
+<div class="stack"><section class="panel"><div class="sh"><h2>${t('Rates and deliverables')}</h2>${DEMO}</div><div class="g2"><div class="f"><label for="cr-q">Quoted rate, Rp</label><input id="cr-q" inputmode="numeric" autocomplete="off" value="${x.step>=3?x.pc.replace('Rp ',''):''}" ${can('ops')?'':'disabled'}></div><div class="f"><label for="cr-f">Final rate, Rp</label><input id="cr-f" inputmode="numeric" autocomplete="off" value="${x.fr.replace('Rp ','')}" ${can('ops')?'':'disabled'}></div></div>
+<table><tbody><tr><td>Last paid by Netlink</td><td class="num">Rp 4,444,000</td></tr><tr><td>Benchmark cost per view, ${x.tier}, ${x.plat}</td><td class="num">Rp 66</td></tr><tr><td>Planned cost per view of this rate</td><td class="num">Rp 62</td></tr><tr><td>Rate check</td><td class="num"><span class="chip c-ok">Inside the band</span></td></tr></tbody></table>
+<div class="g2 mt"><div class="f"><label for="cr-d">Deliverables</label><input id="cr-d" autocomplete="off" value="1 Reel; 2 Story" ${can('ops')?'':'disabled'}></div><div class="f"><label for="cr-pd">Posting due date</label><input id="cr-pd" type="date" value="2027-01-31"></div></div>${btn('Attach proof of agreed rate','attach',{sm:1})}</section>
+<section class="panel"><h2 class="mb">${t('Content')}</h2>${pcs.length?`<ul class="lines">${pcs.map(p=>`<li><span><span class="b">${p.piece}</span><br><span class="sm mut">${p.stage}${p.state?', '+p.state.toLowerCase():''}</span></span>${lnk('Open','#piece',{piece:p.id},'btn sm')}</li>`).join('')}</ul>`:'<p class="mut">Pieces are created at step 7, one per unit of the deliverables.</p>'}</section>
+<section class="panel"><h2 class="mb">${t('Ways out')}</h2><p class="mut mb">No reply, Declined, Dropped before step 6, Dropped after step 6 (confirmed by the KOL Operations Lead), or Replaced.</p><div class="acts">${btn('Choose a way out','way-out',{sm:1,d:!can('ops')||!!x.out})}${btn('Replace','replace',{sm:1,d:!can('ops')})}${btn('Raise an issue','issue',{sm:1})}</div></section></div></div>
+<section class="panel mt"><div class="sh"><h2>${t('Vetting')}</h2><span class="chips">${Object.entries(vc).map(([k,n])=>`<span class="chip c-${vk(k)}">${n} ${k}</span>`).join('')}</span></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th class="num">#</th><th>Heading</th><th>Line</th><th>Who ticks</th><th>Value</th><th>Evidence</th></tr></thead><tbody>${VET.map((v,i)=>`<tr><td class="num">${i+1}</td><td class="nw">${v[0]}</td><td style="min-width:240px">${v[1]}</td><td class="nw">${v[2]}</td><td><span class="chip c-${vk(vals[i])}">${vals[i]}</span></td><td>${vals[i]==='Not checked'?btn('Check','vet',{sm:1,d:!(v[2]==='KOL Planner'?can('planner'):can('ops'))}):'<a data-act="file" href="#creator">Evidence</a>'}</td></tr>`).join('')}</tbody></table></div>`,{rows:6})}</section>
+<section class="panel mt"><h2 class="mb">${t('Log and notes')}</h2><div class="g2"><ul class="lines">${[['4 Dec 2026','Contact initiated by WhatsApp','KOL Executive 1'],['5 Dec 2026','Reply received','KOL Executive 1'],['5 Dec 2026','Quoted rate saved','KOL Executive 1']].slice(0,Math.max(1,Math.min(3,x.step))).reverse().map(l=>`<li><span>${l[1]}<br><span class="sm mut">${l[0]} | ${l[2]}</span></span></li>`).join('')}</ul>
+<div><div class="f"><label for="cr-note">Note</label><textarea id="cr-note" placeholder="Add a note, with an optional file…"></textarea></div><div class="acts">${btn('Add note','note',{sm:1})}${x.step===1?btn('Log follow-up','follow-up',{sm:1}):''}</div></div></div></section>
+${rules(['Ten steps in order; steps 7 to 10 are ticked by the system.','Saving a quoted rate ticks step 3.','The rate check compares the planned cost per view with the benchmark for the tier and platform, within the band set in settings.','A replacement outside the back-up names shows “Awaiting approval”; step 5 stays locked until the KOL Planner approves the name and records the client\'s approval.'])}`};
+
+V.direct=()=>shead({mod:'cm',ref:'1.5',title:'Direct activation: @sample_creator_30',take:'Mega+ and above are handled directly. Steps 1 to 9 stay empty; step 10 is ticked when every piece has a link. It can be saved in part.',acts:btn('Cancel','#pipeline')+btn('Save','save',{p:1,d:!can('ops')})})+
+`<div class="g2"><section class="panel"><div class="sh"><h2>Agreement</h2>${DEMO}</div><div class="g2"><div class="f"><label for="da-del">Deliverables</label><input id="da-del" autocomplete="off" value="1 Reel; 1 Story"></div><div class="f"><label for="da-fr">Final rate, Rp</label><input id="da-fr" inputmode="numeric" autocomplete="off" value="49,999,000"></div><div class="f"><label for="da-by">Handled by</label><select id="da-by"><option>KOL Executive 1</option></select></div><div class="f"><label>Contract file</label>${btn('Attach file','attach',{sm:1})}</div></div><div class="f"><label for="da-n">Notes</label><textarea id="da-n"></textarea></div></section>
+<section class="panel"><h2 class="mb">Posted pieces</h2>${['Reel 1 of 1','Story 1 of 1'].map((p,i)=>`<div class="g2"><div class="f"><label for="da-l${i}">${p}: posted link</label><input id="da-l${i}" type="url" autocomplete="off" value="https://www.instagram.com/p/sample"></div><div class="f"><label for="da-d${i}">Posted date</label><input id="da-d${i}" type="date" value="2027-01-08"></div></div>`).join('')}</section></div>`;
+
+V.team=()=>{const T=[['Campaigns at risk, late or slipping',[['Year-end sale','Late','Next: contracts for 3 creators | KOL Executive 3','#pipeline','c4'],['New model launch','Live date slips','Next: grid approval by the client lead | KOL Executive 1','#grid','c3'],['January push','At risk','Next: contracts and briefs | KOL Executive 1','#pipeline','c1']]],
+['Client approvals due in the next 5 working days',[['Biskuit Contoh grid, planning lead','','Due 9 Dec 2026','#grid','c2'],['Kopi Contoh, Reel 1 of 1, final','','Due 10 Dec 2026','#piece','',{piece:'p2'}]]],
+['Creators flagged under-performing',[['@sample_creator_01, January push','Under-performing','Decision pending','#creator','',{cr:'sample_creator_01'}]]],
+['Drops waiting for confirmation',[['@sample_creator_14, Year-end sale','','Asked by KOL Executive 3: creator withdrew','#pipeline','c4']]],
+['Open issues',[['January push: post removed by the platform','','High | reported after the set time','#pipeline','c1']]],
+['Insights late',[['@sample_creator_01, Story 1 of 1','Insights late','Due 22 Jan 2027','#results','c1']]],
+['Report due dates',[['January push','','10 Feb 2027','#report','c1'],['Year-end sale','','24 Jan 2027','#report','c4']]]];
+return head({mod:'cm',ref:'1.6',title:t('Team summary'),take:'For the KOL Operations Lead and the Admin: what is slipping, what is due, and what waits for a decision.',acts:btn('Export','export')})+
+`<div class="g2">${T.map(s=>`<section class="panel"><div class="sh"><h2>${s[0]}</h2><span class="chip c-line">${s[1].length}</span></div>${ST(`<ul class="lines">${s[1].map(r=>`<li><span><span class="b">${r[0]}</span> ${tag(r[1])}<br><span class="sm mut">${r[2]}</span></span>${lnk('Open',r[3],Object.assign({camp:r[4]},r[5]||{}),'btn sm')}</li>`).join('')}</ul>`,{rows:3,empty:'Nothing here this week.'})}</section>`).join('')}</div><p class="sm mut mt">${DEMO}</p>`};
+
+const qline=p=>({'In review':`Review ${p.stage.toLowerCase()}, round ${p.round}`,'Ready for client':S.role==='senior_kol_executive'?'Check before client':'Send to client','Client revision to pass on':'Pass the client revision on','Ready for Lead approval':'Approve without client'}[p.state]||'');
+V.queue=()=>{const q=PIECES.filter(p=>['In review','Ready for client','Client revision to pass on','Ready for Lead approval'].includes(p.state)&&(p.state!=='Ready for Lead approval'||can('lead')));
+const groups=[['In review','Review'],['Ready for client','Send to the client'],['Client revision to pass on','Pass the client revision on'],['Ready for Lead approval','Lead approval, no client review']];
+const cn=p=>{const c=CAMPS.find(x=>x.id===p.c)||CAMPS[0];return c.brand+', '+c.title};
+return head({mod:'ct',ref:'2.0',title:t('Content queue'),take:`${q.length} pieces wait for the team, grouped by what they need. Late first, then longest waiting.`})+
+ST(groups.map(g=>{const rows=q.filter(p=>p.state===g[0]).sort((a,b)=>(b.flag==='Late')-(a.flag==='Late')||b.wait-a.wait);return rows.length?`<section class="panel mb"><div class="sh"><h2>${g[1]}</h2><span class="chip c-line">${rows.length}</span></div><div class="scroll" tabindex="0"><table><thead><tr><th>${t('Creator')}</th><th>${t('Piece')}</th><th>${t('Campaign')}</th><th>${t('Flag')}</th><th class="num">Working days waiting</th><th><span class="vh">Action</span></th></tr></thead><tbody>
+${rows.map(p=>`<tr class="click" data-go="#piece" data-piece="${p.id}"><td class="nw">${at(p.h)}</td><td class="nw">${p.piece}</td><td>${cn(p)}</td><td>${flag(p.flag)}</td><td class="num">${p.wait}</td><td class="num">${lnk(qline(p),'#piece',{piece:p.id},'btn sm')}</td></tr>`).join('')}</tbody></table></div></section>`:''}).join(''),{empty:'The queue is empty. New drafts appear here when a creator sends them.'})+
+(can('lead')?`<section class="panel"><div class="sh"><h2>This month's spot-check</h2><span class="sm mut">10% of last month's pieces, chosen at random</span></div><ul class="lines">${['@sample_creator_04, Reel 1 of 1, December close','@sample_creator_06, Story 2 of 2, December close','@sample_creator_08, Feed post 1 of 1, December close'].map(l=>`<li><span>${l}</span>${btn('Mark checked','spot',{sm:1})}</li>`).join('')}</ul></section>`:'')+`<p class="sm mut mt">${DEMO}</p>`};
+
+V.board=()=>{if(camp().id!=='c1')return shead({mod:'ct',ref:'2.1',title:'Content board'})+only1();
+const ps=PIECES.filter(p=>p.c==='c1');const g={};ps.forEach(p=>(g[p.h]=g[p.h]||[]).push(p));
+const B=[['With creator',ps.filter(p=>p.state==='Waiting for creator').length,'#B8C6D4'],['With team',ps.filter(p=>p.on==='team').length,'var(--amber)'],['With client',ps.filter(p=>p.on==='client').length,'var(--link)'],['Approved',ps.filter(p=>/^Approved|^Asked/.test(p.stage)).length,'var(--info)'],['Posted',ps.filter(p=>p.stage==='Posted').length,'var(--ok)']];
+return shead({mod:'ct',ref:'2.1',title:'Content board',take:'Every piece of the campaign, grouped by creator. The report is due 10 Feb 2027.',acts:btn('Export','export',{sm:1})+btn('Send selected to client','send-bulk',{sm:1,p:1,d:!can('ops')})})+
+`<section class="panel mb"><div class="sh"><h2>Where the ${ps.length} pieces are</h2>${DEMO}</div>${ST(`<div class="stackbar" role="img" aria-label="${B.map(x=>x[1]+' '+x[0]).join(', ')}">${B.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]};background:${x[2]}"></i>`).join('')}</div><div class="legend">${B.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>`,{rows:2})}</section>
+<div class="tb">${['Creator','Stage','Waiting on','Flag'].map(x=>`<select aria-label="${x}"><option>${x}: all</option></select>`).join('')}<label class="chk"><input type="checkbox"> ${t('Waiting for me')}</label><span class="sp"></span><span class="chip c-line">Nano sample: 0 chosen of 1 wanted</span></div>
+${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th><span class="vh">Select</span></th><th>${t('Creator')}</th><th>${t('Piece')}</th><th>${t('Stage')}</th><th class="num">${t('Round')}</th><th>Client review</th><th>${t('Due')}</th><th>Waiting on</th><th>${t('Flag')}</th></tr></thead><tbody>
+${Object.values(g).map(arr=>arr.map((p,i)=>`<tr class="click" data-go="#piece" data-piece="${p.id}"><td data-stop><input type="checkbox" aria-label="Select ${p.piece} by ${at(p.h)}" ${p.state==='Ready for client'?'':'disabled'}></td><td class="nw">${i===0?`<span class="b">${at(p.h)}</span><br><span class="sm mut">${p.tier}</span>`:''}</td><td class="nw"><a href="#piece" data-go="#piece" data-piece="${p.id}">${p.piece}</a></td><td><div class="cell2"><span>${p.stage}</span><span class="sm">${p.state||(p.direct?'Handled directly':'')}</span></div></td><td class="num">${p.round}</td><td>${p.cr?'Yes':'No'}</td><td class="nw">${p.due}</td><td class="nw">${p.on?p.on[0].toUpperCase()+p.on.slice(1)+', '+p.wait+' days':''}</td><td><span class="chips">${flag(p.flag)}${p.round>=3?badge('Third round'):''}${p.boost?badge('Boosted'):''}</span></td></tr>`).join('')).join('')}</tbody></table></div>`,{empty:'No pieces yet. Pieces are made when a creator reaches step 7.'})}
+${rules(['Pieces are made at pipeline step 7, one per unit of the deliverables.','Only pieces ready for the client can be selected and sent together.','Insights are due 14 calendar days after a post.'])}`};
+
+const pieceActs=p=>{const st=p.state,A=[];const ap={Storyline:'Approve storyline',Draft:'Approve draft',Final:'Approve final'}[p.stage];
+ if(st==='Waiting for creator'){A.push(['Add version','add-version',1,'ops']);if(p.stage!=='Final')A.push(['Skip this stage','skip',0,'ops'])}
+ if(st==='In review')A.push(['Ask for revision','revise',0,'ops'],['Approve with a failed line','approve-failed',0,'lead'],[ap,'approve-piece',1,'ops',p.id==='p3']);
+ if(st==='Ready for client')A.push(['Mark checked','checked',0,'senior'],['Send to client','send-client',1,'ops',true]);
+ if(st==='With client')A.push(['Record the client\'s reply','client-reply',1,'ops']);
+ if(st==='Client revision to pass on')A.push(['Pass the client\'s revision on','pass-on',1,'ops']);
+ if(st==='Ready for Lead approval')A.push(['Approve without client','approve-noclient',1,'lead']);
+ if(p.stage==='Posted')A.push(['Correct the posted link','correct-link',0,'lead'],['Mark boosted','boost',0,'ops']);
+ const r=A.filter(a=>can(a[3])).map(a=>btn(a[0],a[1],{p:a[2],d:a[4]})).join('');return r||'<span class="sm mut">No action for your role at this stage.</span>'};
+V.piece=()=>{const p=piece(S.piece);const x=CR.find(c=>c.h===p.h)||{plat:'Instagram',wa:1,em:1};const rev=p.state==='In review';const fail=p.id==='p3';const cv=['Pass','Pass','Not applicable','Pass',fail?'Fail':'Pass','Pass','Pass'];
+const vers=p.stage==='Draft'&&p.round===3?[['Storyline','1','Revision asked'],['Storyline','2','Approved, client approved'],['Draft','1','Revision asked'],['Draft','2','Revision asked'],['Draft','3','In review']]:[['Storyline','1','Approved'],['Draft','1','Approved'],[p.stage,String(p.round),p.state||p.stage]];
+return shead({mod:'ct',ref:'2.2',title:`${at(p.h)}, ${p.piece}`,take:`${p.stage}${p.state?', '+p.state.toLowerCase():''} | round ${p.round} | due ${p.due}`,acts:`<span class="chips">${flag(p.flag)}${p.round>=3?badge('Third round'):''}${p.boost?badge('Boosted'):''}</span>`+contacts(x)})+
+(fail?'<div class="msg e mb"><span><b>Line 5, music, is Fail</b>, so “Approve draft” is locked. Ask for a revision, or the KOL Operations Lead may approve with a failed line and a reason.</span></div>':'')+
+`<div class="three"><section class="panel"><h2 class="mb">Newest version</h2><div class="frame">${p.stage}${p.round>1?', round '+p.round:''}<br>The version opens here from its link.</div><h3 class="mt" style="margin-bottom:8px">All versions</h3><ul class="lines">${vers.slice().reverse().map(v=>`<li><span>${v[0]}, round ${v[1]}</span><span class="sm mut">${v[2]}</span></li>`).join('')}</ul></section>
+<section class="panel"><div class="sh"><h2>Compliance checklist</h2>${rev?`<span class="chip ${fail?'c-err':'c-ok'}">${fail?'1 Fail':'All pass'}</span>`:''}</div>${rev?'':'<p class="sm mut mb">Shown for the version in review. Results of earlier reviews are kept.</p>'}
+<ol class="lines" style="list-style:none">${COMP.map((c,i)=>`<li style="align-items:flex-start"><span style="flex:1 1 200px"><span class="b">${i+1}. ${c[0]}</span><br><span class="sm mut">${c[1]}</span>${fail&&i===4?'<br><span class="sm" style="color:var(--err)">Track not on the licensed list</span>':''}</span>${rev?`<select aria-label="${c[0]}" style="width:auto;font-size:14px;padding:4px 8px" ${can('ops')?'':'disabled'}>${['Pass','Fail','Not applicable'].map(o=>`<option ${o===cv[i]?'selected':''}>${o}</option>`).join('')}</select>`:'<span class="chip c-ok">Pass</span>'}</li>`).join('')}</ol></section>
+<section class="panel"><h2 class="mb">History</h2><ul class="lines">${[['Draft round 3 added','8 Jan 2027'],['Revision asked: music, round 2','6 Jan 2027'],['Draft round 2 added','5 Jan 2027'],['Storyline approved by the client','30 Dec 2026']].map(h=>`<li><span>${h[0]}<br><span class="sm mut">${h[1]} | KOL Executive 1</span></span></li>`).join('')}</ul>
+<div class="f mt"><label for="pc-c">Internal comment</label><textarea id="pc-c" placeholder="Seen by the team only, never by the client…"></textarea></div>${btn('Add comment','note',{sm:1})}</section></div>
+<div class="g3 mt"><div class="panel"><h3>Client review needed</h3><p class="mut" style="margin-top:4px">${p.cr?'Yes':'No. A “no client review” setting needs a screenshot.'}</p></div><div class="panel"><h3>Posted link and date</h3><p class="mut" style="margin-top:4px">${p.stage==='Posted'?'<a href="#piece">instagram.com/p/sample</a>, 8 Jan 2027':'After “Record posted”'}</p></div><div class="panel"><h3>Insights due</h3><p class="mut" style="margin-top:4px">${p.stage==='Posted'?'22 Jan 2027':'14 calendar days after posting'}</p></div></div>
+${p.round>=3?`<section class="panel mt"><div class="sh"><h2>Third round: extra cost and proof</h2>${DEMO}</div><div class="g2"><div class="f"><label for="pc-x">Extra cost, Rp</label><input id="pc-x" inputmode="numeric" autocomplete="off" value="555,000"></div><div class="f"><label>Proof</label>${btn('Attach file','attach',{sm:1})}</div></div></section>`:''}
+<div class="bar"><div class="in"><span class="sm mut">${can('lead')?'<button type="button" class="gh" data-act="hand-correct">Correct the stage and state by hand</button>':'Actions that do not apply to your role are hidden.'}</span><div class="acts">${pieceActs(p)}</div></div></div>`};
+
+V.client=()=>{const p=piece(S.cpiece);const wait=PIECES.filter(q=>q.state==='With client').map(q=>{const c=CAMPS.find(x=>x.id===q.c);return [q.id,c.brand,c.title,q.h,q.c==='c1'?'Instagram':'TikTok',q.piece,q.stage,'8 Jan 2027','12 Jan 2027']});const isC=S.role==='client';
+return head({mod:'ct',ref:'2.3',title:t('Client review'),take:'Pieces sent to you for approval. Approve, or ask for a revision with a comment.'})+
+(isC?'':'<div class="msg l mb"><span>Staff preview. In the system only client reviewers reach this screen. Switch the role to Client reviewer to press the buttons.</span></div>')+
+`<section class="panel"><div class="sh"><h2>${t('Waiting for your review')}</h2><span class="chip c-line">${wait.length}</span></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>Brand and campaign</th><th>${t('Creator')}</th><th>${t('Piece')}</th><th>${t('Stage')}</th><th>Sent</th><th>Reply due</th><th><span class="vh">Action</span></th></tr></thead><tbody>
+${wait.map(w=>`<tr class="click" data-cpiece="${w[0]}" data-go="#client"><td><div class="cell2"><span class="b">${w[1]}</span><span class="sm">${w[2]}</span></div></td><td class="nw">${at(w[3])}<br><span class="sm mut">${w[4]}</span></td><td class="nw">${w[5]}</td><td>${w[6]}</td><td class="nw">${w[7]}</td><td class="nw">${w[8]}</td><td>${btn(w[0]===p.id?'Showing':'Open','#client',{sm:1,x:`data-cpiece="${w[0]}"`,d:w[0]===p.id})}</td></tr>`).join('')}</tbody></table></div>`,{empty:'Nothing waits for your review. You get an email when a piece is sent.'})}</section>
+<section class="panel mt"><h2 class="mb">${at(p.h)}, ${p.piece}, ${p.stage.toLowerCase()}</h2><div class="g2"><div class="frame">The version sent to you opens here.</div><div><h3 style="margin-bottom:8px">History with you</h3><ul class="lines"><li><span>Storyline approved by you<br><span class="sm mut">30 Dec 2026</span></span></li><li><span>Draft: you asked for a revision, “Show the product label earlier”<br><span class="sm mut">4 Jan 2027</span></span></li><li><span>Draft approved by you<br><span class="sm mut">6 Jan 2027</span></span></li><li><span>${p.stage} sent to you<br><span class="sm mut">8 Jan 2027</span></span></li></ul>
+<div class="f mt"><label for="ccom">Comment</label><textarea id="ccom" placeholder="Needed to ask for a revision…"></textarea><p class="help">Required when you ask for a revision.</p></div><div class="acts">${btn('Ask for revision','client-revise',{d:!isC})}${btn('Approve','client-approve',{p:1,d:!isC})}</div></div></div></section>
+<section class="panel mt"><h2 class="mb">${t('Already answered')}</h2><ul class="lines"><li><span>@sample_creator_01, Reel 1 of 1</span><span class="chip c-ok">Final approved 5 Jan 2027</span></li><li><span>@sample_creator_01, Story 1 of 1</span><span class="chip c-ok">Final approved 5 Jan 2027</span></li></ul></section>
+<p class="sm mut mt">A client never sees rates, costs, budgets, contact details, internal comments, vetting, or any other screen. ${DEMO}</p>`};
+
+V.results=()=>{if(camp().id!=='c1')return shead({mod:'rp',title:'Results'})+only1();
+const sum=k=>RES.reduce((a,r)=>a+r[k],0);const V_=sum('v'),O=sum('o'),P=sum('pd'),TG=2000000;
+return shead({mod:'rp',title:'Results',take:'One reading per post per date. The newest reading is shown; earlier readings are kept. Weekly fetch on Mondays at 06:00 WIB.',acts:btn('Type figures','type-figs',{sm:1,d:!can('ops')})+btn('Export','export',{sm:1})+btn('Ask for a fresh reading','fresh',{sm:1,p:1,d:!can('ops')})})+
+`<section class="panel mb"><div class="sh"><h2>${fmt(V_)} views, ${Math.round(V_/TG*1000)/10}% of the 2,000,000 target</h2><span class="chips"><span class="sm mut">Last fetch: Monday 25 Jan 2027, 06:00 WIB</span>${DEMO}</span></div>
+${ST(`<div class="stackbar" role="img" aria-label="Organic ${fmt(O)}, paid ${fmt(P)}, still to reach ${fmt(TG-V_)}"><i style="flex:${O};background:var(--link)"></i><i style="flex:${P};background:var(--info)"></i><i style="flex:${TG-V_};background:#E6ECF2"></i></div>
+<div class="legend"><span><i style="background:var(--link)"></i>Organic <b>${fmt(O)}</b></span><span><i style="background:var(--info)"></i>Paid <b>${fmt(P)}</b></span><span><i style="background:#E6ECF2;box-shadow:inset 0 0 0 1px var(--border)"></i>Still to reach <b>${fmt(TG-V_)}</b></span></div>`,{rows:2})}</section>
+${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>${t('Creator')}</th><th>${t('Piece')}</th><th>Tier (client band)</th><th class="num">Views</th><th class="num">Organic</th><th class="num">Paid</th><th class="num">Likes</th><th class="num">Comments</th><th class="num">Shares</th><th class="num">Saves</th><th class="num">Engagements</th><th class="num">Cost per view</th><th>Flags</th></tr></thead><tbody>
+${RES.map(r=>`<tr class="click" data-go="#piece" data-piece="${r.p}"><td class="nw">${at(r.h)}</td><td class="nw">${r.piece}</td><td class="nw">${r.tier}${r.band?' ('+r.band+')':''}</td><td class="num">${fmt(r.v)}${r.mk?' <span class="chip c-line" title="Rounded by the service">rounded</span>':''}</td><td class="num">${fmt(r.o)}</td><td class="num">${r.pd?fmt(r.pd):'<span class="mut">empty</span>'}</td><td class="num">${r.l}</td><td class="num">${r.c}</td><td class="num">${r.s||'<span class="mut">empty</span>'}</td><td class="num">${r.sv||'<span class="mut">empty</span>'}</td><td class="num">${r.e==='incomplete'?badge('incomplete'):r.e}</td><td class="num">${r.cpv}</td><td data-stop><span class="chips">${r.fl.map(badge).join('')}${r.fl.includes('Post not reachable')?btn('Raise an issue','issue',{sm:1}):''}</span></td></tr>`).join('')}
+<tr class="tot"><td>All posts</td><td></td><td></td><td class="num">${fmt(V_)}</td><td class="num">${fmt(O)}</td><td class="num">${fmt(P)}</td><td colspan="7"></td></tr></tbody></table></div>`,{empty:'No readings yet. The first reading arrives at the next Monday fetch after a post.',act:btn('Ask for a fresh reading','fresh',{sm:1})})}
+${rules(['Empty figures stay empty, never zero. Where a part of a sum is missing, engagements and the rates built on them read “incomplete”.','Instagram shares and saves, 6-second views, and organic and paid views apart are typed with a proof.','“Post not reachable”: the last good reading stays on screen with its date (11 Jan 2027); a failed fetch never marks a post removed.','Cost per view here uses all views.'])}`};
+
+V.report=()=>{if(camp().id!=='c1')return shead({mod:'rp',title:'Report'})+only1();
+const FA=[['sample_creator_01',380000,246000],['sample_creator_30',1000000,1410000],['sample_creator_02',90000,null],['sample_creator_09',3000,null]];const mx=1500000;
+return shead({mod:'rp',title:'Report',take:'Both costs per view and the cost per engagement, each under its own name. When checked, the figures are kept as they stood that day.',acts:btn('Export','export',{sm:1})+btn('Mark the report checked','check-report',{p:1,sm:1,d:!can('ops')})})+
+`<div class="chips mb"><span class="chip c-line">Report due: 10 Feb 2027 (planned)</span><span class="chip c-warn">Not yet checked</span><span class="chip c-line">Rounded figures still in this report: 1</span>${DEMO}</div>
+<div class="kpis mb"><div class="kpi"><span>Cost per organic view</span><b>Rp 38</b><small>Rp 59,998,000 over 1,595,000 organic views</small></div><div class="kpi"><span>Cost per view, all views</span><b>Rp 36</b><small>Rp 59,998,000 over 1,656,000 views</small></div><div class="kpi"><span>Cost per engagement</span><b>Incomplete</b><small>Shares and saves are missing on two posts.</small></div></div>
+<div class="g2"><section class="panel"><div class="sh"><h2>Forecast accuracy</h2><span class="legend"><span><i style="background:var(--link)"></i>Actual views</span><span><i style="background:var(--ink);width:2px"></i>Estimate</span></span></div>
+${ST(`<div class="hbar">${FA.map(r=>`<span class="nw">${at(r[0])}</span><span class="tr" role="img" aria-label="Estimate ${fmt(r[1])}${r[2]!=null?', actual '+fmt(r[2]):', not posted'}">${r[2]!=null?`<i style="width:${r[2]/mx*100}%;background:var(--link)"></i>`:''}<em style="left:${r[1]/mx*100}%"></em></span><span class="num sm">${r[2]!=null?(Math.round(r[2]/r[1]*1000)/10).toFixed(1)+'%':'<span class="mut">Not posted</span>'}</span>`).join('')}</div>
+<p class="sm mut mt">@sample_creator_01: 246,000 of 380,000 estimated. @sample_creator_30: 1,410,000 of 1,000,000 estimated.</p>`,{rows:4})}</section>
+<section class="panel"><h2 class="mb">The written reading</h2><div class="f"><label for="rp-w">Written by the KOL Planner</label><textarea id="rp-w" style="min-height:160px" ${can('writeReading')?'':'disabled'}>The direct activation brought most of the views so far: 1,410,000 of 1,656,000. Both posts of the Mega creator fell under half their estimate, and the decision on the remaining posts is with the KOL Operations Lead.</textarea></div>${btn('Save reading','save',{sm:1,d:!can('writeReading')})}</section></div>
+${rules(['Costs per view use the final rates of the creators who have posted: Rp 59,998,000.','Accuracy is actual views over estimated views, per creator.','Marking the report checked keeps its figures as of that day.'])}`};
+
+const SET=[['Days between follow-ups','2 working days',''],['“At risk” window','2 working days',''],['Days to build the grid','5 working days',''],['Days for the price check','5 working days',''],['Client reply time, for each approval','2 working days',''],['Insights due after a post','14 calendar days',''],['Report due after the last post\'s insights','5 working days',''],['Names proposed, lowest share of names needed','130%',''],['Names approved, lowest share of names needed','120%',''],['Rate check band, either side of the benchmark','25%',''],['Rate rise that fails the rate line','30% in 6 months',''],['Posts in the last-posts block','10','Contoh Foods: 5'],['Window for the last-posts block','6 months',''],['Saves counted in engagements','Yes','Contoh Foods: No'],['Performance flag','2 posts in a row under 50% of estimated views, read 14 days after posting',''],['Monthly spot-check of content','10% of the month\'s pieces',''],['Nano pieces sent to the client','10%',''],['Issue reported to the client within','1 hour',''],['Takedown after the client\'s decision within','24 hours',''],['Budget at which the KOL Operations Lead joins a campaign','Rp 1,000,000,000',''],['Shortest notice before a live date','17 working days',''],['Most campaigns in execution for one KOL Executive','3','']];
+V['kol-settings']=()=>{const tb=[['days','Day counts and thresholds'],['bands','Client bands and benchmarks'],['house','House benchmarks'],['lists','Holidays, lists and lines'],['other','Entries waiting to be named']];
+const body={days:()=>`<div class="sh"><h2>Day counts and thresholds</h2><span class="sm mut">Changed by the KOL Operations Lead and the Admin</span></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>Setting</th><th>Default</th><th>Client's own value</th><th><span class="vh">Action</span></th></tr></thead><tbody>${SET.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]||'<span class="mut">None</span>'}</td><td class="num">${btn('Change','change-setting',{sm:1,d:!can('days')})}</td></tr>`).join('')}</tbody></table></div>`)}<p class="sm mut mt">Every change keeps the earlier value and its date.</p>`,
+ bands:()=>`<div class="sh"><h2>Client bands and benchmarks</h2>${btn('Add band','add',{sm:1,d:!can('bands')})}</div><div class="msg l mb"><span>A client's own size bands and benchmark prices, shown beside the tier and the cost per view. Empty until the client supplies them.</span></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>Client</th><th>Band</th><th>Basis</th><th class="num">Lowest</th><th class="num">Highest</th><th>Changed</th></tr></thead><tbody><tr><td>Contoh Foods</td><td>Band A</td><td>Followers</td><td class="num">1,000,000</td><td class="num">4,999,999</td><td class="nw">1 Dec 2026</td></tr><tr><td>Contoh Foods</td><td>Band B</td><td>Followers</td><td class="num">100,000</td><td class="num">999,999</td><td class="nw">1 Dec 2026</td></tr></tbody></table></div>`)}<p class="sm mut mt">Typed by the Admin, the KOL Operations Lead and the Strategy lead. ${DEMO}</p>`,
+ house:()=>`<div class="sh"><h2>House benchmarks</h2>${btn('Type benchmarks','add',{sm:1,d:!can('bands')})}</div><div class="msg mb"><span>No house benchmark figures are typed yet, so the rate check reads “no benchmark” until they are.</span></div><div class="scroll" tabindex="0"><table><thead><tr><th>Tier</th><th>Platform</th><th>Cost per view</th><th>Cost per 6-second view</th><th>Engagement rate range</th><th>Lowest expected views</th><th>Median content engagement rate</th></tr></thead><tbody>${['Nano','Micro','Macro','Mega'].map(x=>`<tr><td>${x}</td><td>Instagram</td>${'<td class="mut">Not typed</td>'.repeat(5)}</tr>`).join('')}</tbody></table></div>`,
+ lists:()=>`<div class="sh"><h2>Holidays, lists and lines</h2>${btn('Edit','edit',{sm:1,d:!can('admin')})}</div><div class="g2"><div class="panel"><h3 class="mb">Holidays</h3><ul class="lines"><li><span>25 Dec 2026</span><span class="sm mut">Christmas Day</span></li><li><span>1 Jan 2027</span><span class="sm mut">New Year's Day</span></li></ul></div><div class="panel"><h3 class="mb">Look-up lists</h3><ul class="lines">${['Industries: FMCG, Automotive, Electronics','Platforms: Instagram, TikTok, YouTube, X, Threads','Communities: school students, gamers, mothers, food, sport, music','Categories, roles (persona), clients, brands, client contacts','Tier bands: Nano to Mega+++'].map(l=>`<li><span>${l}</span></li>`).join('')}</ul></div><div class="panel"><h3>Vetting lines</h3><p class="mut" style="margin-top:4px">Nine lines: heading, line, who ticks, values allowed.</p></div><div class="panel"><h3>Compliance lines</h3><p class="mut" style="margin-top:4px">Seven lines: line, pass rule, whether the client is needed when it fails.</p></div><div class="panel"><h3>Stand-ins for vetting a grid</h3><p class="mut" style="margin-top:4px">Senior KOL Executives who may vet a grid they did not upload or edit.</p></div></div><p class="sm mut mt">Admin only.</p>`,
+ other:()=>`<div class="sh"><h2>Entries waiting to be named</h2></div>${ST(`<div class="scroll" tabindex="0"><table><thead><tr><th>List</th><th>Entry typed</th><th>From</th><th><span class="vh">Action</span></th></tr></thead><tbody><tr><td>Category</td><td>Other: Street food</td><td>January push grid</td><td class="num">${btn('Name it','name-other',{sm:1,d:!can('name')})}</td></tr><tr><td>Community</td><td>Other: Runners</td><td>New model launch grid</td><td class="num">${btn('Name it','name-other',{sm:1,d:!can('name')})}</td></tr></tbody></table></div>`,{empty:'No entries wait to be named.'})}<p class="sm mut mt">Named by the KOL Operations Lead or the Strategy lead, by picking an existing value or adding a new one.</p>`};
+return head({title:t('Settings'),take:'Every number the rules use lives here, with a default and a client\'s own value where it differs. Nothing is fixed in code.'})+
+`<div class="vtab"><nav aria-label="Settings sections">${tb.map(x=>`<button type="button" data-stab="${x[0]}" class="${S.stab===x[0]?'on':''}" ${S.stab===x[0]?'aria-current="true"':''}>${x[1]}</button>`).join('')}</nav><div>${body[S.stab]()}</div></div>`};
+
+/* ---------- shell ---------- */
+const NAV=()=>S.role==='client'?[['client','Client review','client']]:[['home','Home','home'],['campaigns','Campaigns','camp']].concat(can('content')?[['queue','Content queue','queue']]:[]).concat([['results','Reporting','rep']]).concat(can('team')?[['team','Team summary','team']]:[]).concat([['client','Client review','client'],['kol-settings','Settings','set']]);
+const NAVON={'campaign-new':'campaigns',setup:'campaigns',grid:'campaigns',pipeline:'campaigns',creator:'campaigns',direct:'campaigns',board:'campaigns',piece:'queue',report:'results',profile:''};
+const WS=['setup','grid','pipeline','creator','direct','board','piece','results','report'];
+const ALLOW=r=>{if(r==='signin')return true;if(S.role==='client')return r==='client';if(['queue','board','piece'].includes(r))return can('content');if(r==='team')return can('team');return !!V[r]};
+const QN=()=>PIECES.filter(p=>['In review','Ready for client','Client revision to pass on','Ready for Lead approval'].includes(p.state)&&(p.state!=='Ready for Lead approval'||can('lead'))).length;
+const crumbs=r=>{const c=camp();const L=[];const home=S.role==='client'?['client','Client review']:['home','Home'];L.push(home);
+ if(WS.includes(r)||r==='campaign-new')L.push(['campaigns','Campaigns']);
+ if(WS.includes(r)){L.push([STAGEOF[r]==='board'&&!can('content')?'pipeline':'pipeline',c.brand+', '+c.title]);const st=stages(c).find(s=>s.id===STAGEOF[r]);if(st&&!['creator','direct','piece'].includes(r))L.push([r,st.l]);
+  if(r==='creator'||r==='direct')L.push(['pipeline','Pipeline'],[r,r==='creator'?at(S.cr):'Direct activation']);
+  if(r==='piece'){const p=piece(S.piece);L.push(['board','Content'],[r,at(p.h)+', '+p.piece])}}
+ else if(r==='campaign-new')L.push([r,'Create new campaign']);
+ else if(r!==home[0]){const n=NAV().find(x=>x[0]===r);L.push([r,n?n[1]:r==='profile'?'Profile':r])}
+ return `<nav class="crumbs" aria-label="Breadcrumb">${L.map((x,i)=>i===L.length-1?`<span aria-current="page">${t(x[1])}</span>`:`<a href="#${x[0]}" data-go="#${x[0]}">${t(x[1])}</a><span aria-hidden="true">/</span>`).join('')}</nav>`};
+function render(){closeDlg(true);let r=(location.hash||'').slice(1)||(S.role==='client'?'client':'home');if(!V[r])r='home';const root=document.getElementById('root');
+ document.documentElement.lang=S.lang==='id'?'id':'en';
+ if(r==='piece')S.camp=piece(S.piece).c;if(r==='creator'||r==='direct')S.camp='c1';
+ if(r==='signin'){root.innerHTML=V.signin();window.scrollTo(0,0);return}
+ const ok=ALLOW(r);const on=NAVON[r]!==undefined?NAVON[r]:r;
+ const body=ok?(WS.includes(r)?campHeader(r)+V[r]():V[r]()):V.noaccess();
+ root.innerHTML=`<button type="button" class="skip" data-act="skip">Skip to content</button><div class="app" id="app">
+<aside class="side" aria-label="Main"><div class="brand"><span class="wm" translate="no">KoLINKS</span><span class="by">by Netlink</span></div>
+<nav class="nav">${NAV().map(n=>`<a href="#${n[0]}" data-go="#${n[0]}" class="${n[0]===on?'on':''}" ${n[0]===on?'aria-current="page"':''}>${ic(n[2])}${t(n[1])}${n[0]==='queue'?`<span class="cnt">${QN()}</span>`:''}</a>`).join('')}</nav>
+<a class="me" href="#profile" data-go="#profile"><span class="av" aria-hidden="true">SU</span><span><b>Sample user</b><span>${roleName(S.role)}</span></span></a>
+<section class="demo" aria-labelledby="demo-h"><h2 id="demo-h">${t('Demo controls')}</h2><p>${t('Sample data, nothing is saved.')} Not part of the product.</p>
+<div><label for="role">${t('View as')}</label><select id="role">${ROLES.map(x=>`<option value="${x[0]}" ${x[0]===S.role?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+<div><label for="stsel">${t('Sample state')} of tables</label><select id="stsel">${[['done','Loaded'],['loading','Loading'],['empty','Empty'],['error','Error']].map(x=>`<option value="${x[0]}" ${S.st===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div>
+<div><span class="vh" id="lang-l">${t('Language')}</span><span class="seg" role="group" aria-labelledby="lang-l"><button type="button" data-lang="en" class="${S.lang==='en'?'on':''}" aria-pressed="${S.lang==='en'}">English</button><button type="button" data-lang="id" class="${S.lang==='id'?'on':''}" aria-pressed="${S.lang==='id'}">Bahasa</button></span></div>
+${S.lang==='id'?'<p>Label Bahasa Indonesia adalah draf, untuk dicek KOL Operations Lead.</p>':''}</section></aside>
+<div class="scrim" data-act="menu-close"></div>
+<div class="main"><header class="topm"><button type="button" class="btn sm" data-act="menu" aria-label="${t('Menu')}" aria-expanded="false">${ic('menu')}</button><span class="wm" translate="no">KoLINKS</span><span class="chip c-demo">Demo</span><span style="flex:1"></span><a class="av" href="#profile" data-go="#profile" aria-label="SU, open profile">SU</a></header>
+${crumbs(r)}<main id="main" tabindex="-1">${body}</main></div></div>`;
+ window.scrollTo(0,0)}
+
+/* ---------- dialogs and actions ---------- */
+const ov=document.getElementById('ov'),dlg=document.getElementById('dlg');let lastFocus=null;
+const modal=(title,body,btns)=>{lastFocus=document.activeElement;dlg.innerHTML=`<h2 id="dlg-t">${title}</h2>${body}<div class="acts">${btns||`<button type="button" class="btn p" data-close>${t('Close')}</button>`}</div>`;ov.classList.add('open');const f=dlg.querySelector('textarea,input,select,button');f&&f.focus()};
+function closeDlg(quiet){if(!ov.classList.contains('open'))return;ov.classList.remove('open');if(!quiet&&lastFocus&&lastFocus.focus)lastFocus.focus()}
+let tt;const toast=m=>{const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),3200)};
+const sent=after=>modal(t('Did you send the message?'),'<p>Yes records it in the log. No records nothing.</p>',`<button type="button" class="btn" data-close>${t('No')}</button><button type="button" class="btn p" data-done="${after}">${t('Yes, sent')}</button>`);
+const intro=()=>`Hi ${at(S.cr)}, I am Sample user from Netlink. We are working on a campaign for Kopi Contoh and would like to collaborate with you. May I share the details?`;
+const cancel=()=>`<button type="button" class="btn" data-close>${t('Cancel')}</button>`;
+const ACT={
+ 'contact-wa':()=>modal('WhatsApp',`<p class="mut mb">Opens the conversation with the creator's number, the introduction message filled in.</p><div class="msg l"><span>${intro()}</span></div>`,cancel()+`<button type="button" class="btn p" data-act="sent-contact">Open WhatsApp</button>`),
+ 'contact-em':()=>modal('Email',`<p class="mb"><b>Subject:</b> Collaboration: Kopi Contoh x Netlink</p><div class="msg l"><span>${intro()}</span></div>`,cancel()+`<button type="button" class="btn p" data-act="sent-contact">Open email</button>`),
+ 'contact-pl':()=>modal('Direct message',`<p class="mut mb">Opens the creator's profile. The introduction message is copied, ready to paste.</p><div class="msg l"><span>${intro()}</span></div>`,cancel()+`<button type="button" class="btn p" data-act="sent-contact">Open profile</button>`),
+ 'sent-contact':()=>sent('Step 1 ticked and the channel logged.'),
+ issue:()=>modal(t('Raise an issue'),`${['What happened','Impact','Options','Recommendation'].map((l,i)=>`<div class="f"><label class="req" for="is-${i}">${l}</label><textarea id="is-${i}" style="min-height:56px"></textarea></div>`).join('')}<div class="g2"><div class="f"><label class="req" for="is-r">Rating</label><select id="is-r"><option>Low</option><option>High</option></select></div><div class="f"><label for="is-t">Time reported to the client, WIB</label><input id="is-t" type="datetime-local"></div></div><p class="sm mut">The log shows whether it was reported within 1 hour, and a takedown done within 24 hours. The system cannot pause or remove a post.</p>`,cancel()+`<button type="button" class="btn p" data-done="Issue raised.">Raise issue</button>`),
+ 'way-out':()=>modal('Choose a way out',`<div class="f"><label class="req" for="wo">Way out</label><select id="wo"><option>No reply</option><option>Declined</option><option>Dropped, before step 6</option><option>Dropped, after step 6 (needs the KOL Operations Lead)</option></select></div><div class="f"><label class="req" for="wo-r">Reason</label><textarea id="wo-r"></textarea></div>`,cancel()+`<button type="button" class="btn p" data-done="Marked out. The data stays.">Mark out</button>`),
+ replace:()=>modal('Replace creator','<p class="mut mb">Approved back-ups first. Choosing one makes it P1 at once.</p><ul class="lines"><li><span>@sample_creator_11<br><span class="sm mut">Micro | TikTok | P2</span></span><button type="button" class="btn sm p" data-done="@sample_creator_11 is now P1. The KOL Planner gets a note.">Choose</button></li></ul><div class="f mt"><label for="rp-h">Or a creator outside the back-up names</label><input id="rp-h" autocomplete="off" spellcheck="false" placeholder="Handle, for example @name…"></div><p class="sm mut">An outside creator shows “Awaiting approval”; step 5 stays locked until the KOL Planner approves the name and records the client\'s approval.</p>',cancel()),
+ 'direct-start':()=>modal(t('Log a direct activation'),`<div class="f"><label for="ds-c">Campaign</label><select id="ds-c"><option>Kopi Contoh, January push</option></select></div><div class="f"><label for="ds-k">Creator</label><select id="ds-k"><option>@sample_creator_30 (Mega+)</option><option>@sample_creator_02 (Macro)</option></select></div><p class="sm mut">A creator below Mega+ is refused: “Use the pipeline for this creator.”</p>`,cancel()+`<button type="button" class="btn p" data-go="#direct">Continue</button>`),
+ revise:()=>modal(t('Ask for revision'),`<div class="f"><label class="req" for="rc">Comment</label><textarea id="rc"></textarea><p class="help" id="rc-e" style="color:var(--err)" hidden>Error: write what should change, then continue.</p></div><div class="f"><label for="rc-t">Topic</label><select id="rc-t"><option>Music</option><option>Brief match</option><option>Technical</option></select></div>`,cancel()+`<button type="button" class="btn p" data-act="revise-go">Write the message</button>`),
+ 'revise-go':()=>{const v=(document.getElementById('rc')||{}).value||'';if(!v.trim()){const e=document.getElementById('rc-e');if(e)e.hidden=false;document.getElementById('rc').focus();return}modal('Message ready to send',`<div class="msg l mb"><span>Hi @sample_creator_02, thank you for the draft. One change please: ${v.replace(/[<>&"']/g,'')}</span></div><div class="acts">${btn('Open WhatsApp','sent-revise',{sm:1,ic:'wa'})}${btn('Open email','sent-revise',{sm:1,ic:'mail'})}</div>`,`<button type="button" class="btn" data-close>${t('Close')}</button>`)},
+ 'sent-revise':()=>sent('Revision asked. Round 4, waiting for the creator.'),
+ 'send-client':()=>modal(t('Send to client'),'<p class="mb"><b>Subject:</b> Kopi Contoh, January push: content for approval</p><div class="msg l"><span>Creator @sample_creator_02, Story 2 of 2, storyline. Review it on the client review screen.</span></div>',cancel()+`<button type="button" class="btn p" data-done="Sent to the client. The date sent is recorded.">Confirm sent</button>`),
+ 'record-posted':()=>modal(t('Record posted'),'<div class="f"><label class="req" for="rp-l">Posted link</label><input id="rp-l" type="url" autocomplete="off" spellcheck="false"></div><div class="f"><label class="req" for="rp-d">Posted date</label><input id="rp-d" type="date"></div><p class="sm mut">Refused when the link is missing, is not on the creator\'s platform, or is used on another piece.</p>',cancel()+`<button type="button" class="btn p" data-done="Posted. The insights due date is set.">Record posted</button>`),
+ 'type-figs':()=>modal(t('Type figures'),`<div class="g2">${['Shares','Saves','6-second views','Organic views','Paid views'].map((l,i)=>`<div class="f"><label for="tf-${i}">${l}</label><input id="tf-${i}" inputmode="numeric" autocomplete="off"></div>`).join('')}</div><div class="f"><label class="req" for="tf-p">Proof: insight screenshot or platform export</label><input id="tf-p" type="file"></div><p class="sm mut">Refused without the proof. Each figure is saved as typed, with the user and the time.</p>`,cancel()+`<button type="button" class="btn p" data-done="Figures typed, with proof.">Save figures</button>`),
+ 'approve-failed':()=>modal(t('Approve with a failed line'),'<div class="f"><label class="req" for="af-r">Reason</label><textarea id="af-r"></textarea></div><div class="f"><label for="af-p">Proof of the client\'s approval (lines 2, 3 and 6)</label><input id="af-p" type="file"></div>',cancel()+`<button type="button" class="btn p" data-done="Approved with the reason kept.">Approve with reason</button>`),
+ 'client-revise':()=>{const v=(document.getElementById('ccom')||{}).value||'';toast(v.trim()?'Revision asked. The team sees it in its queue.':'Error: a comment is required to ask for a revision.');if(!v.trim())document.getElementById('ccom').focus()},
+ 'client-approve':()=>toast('Approved. The piece moves to the next stage. (Demo: nothing is saved.)'),
+ fold:()=>{S.fig=!S.fig;render()},
+ retry:()=>{S.st='done';render()},
+ 'set-cst-all':()=>{S.cst='all';render()},
+ 'save-camp':()=>{toast('Saved as a draft. Grid and briefs opens next. (Demo: nothing is saved.)');location.hash='#grid'},
+ 'perf-decision':()=>modal('Record the decision','<div class="f"><label class="req" for="pd-r">Reason</label><textarea id="pd-r"></textarea></div>',cancel()+`<button type="button" class="btn p" data-done="Decision recorded.">Record decision</button>`),
+ menu:()=>{const a=document.getElementById('app');a.classList.add('open');const n=a.querySelector('.nav a');n&&n.focus();a.querySelector('[data-act=menu]').setAttribute('aria-expanded','true')},
+ 'menu-close':()=>{document.getElementById('app').classList.remove('open')},
+ skip:()=>{const m=document.getElementById('main');m&&m.focus()}};
+const DONE={'approve-grid':'Approval recorded with your name and the date.','approve-brief':'Brief pair approved.','approve-piece':'Approved. Moves to ready for client.','checked':'Marked checked. “Send to client” is now open.','approve-noclient':'Approved by the lead: tell the creator to post.','client-reply':'Client reply recorded with its proof.','pass-on':'Passed on: waiting for the creator, next round.','check-report':'Report checked: its figures are kept as of today.','fresh':'Fresh reading asked for this campaign.','boost':'Marked boosted, with the date.','final-rate':'Final rate logged: step 5 ticked.','tick':'Step ticked and logged.','share-brief':'Brief shared: step 4 ticked.','save':'Saved.','export':'Export ready.','spot':'Marked checked.'};
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act],[data-go],[data-lang],[data-close],[data-done],[data-stab],[data-cst],[data-cpiece]');if(!el)return;
+ if(el.tagName==='TR'&&e.target.closest('[data-stop]'))return;
+ if(el.disabled)return;
+ const d=el.dataset;if(d.cr)S.cr=d.cr;if(d.piece)S.piece=d.piece;if(d.camp)S.camp=d.camp;if(d.cpiece)S.cpiece=d.cpiece;
+ if(d.close!==undefined){closeDlg();return}
+ if(d.done){closeDlg();toast(d.done+' (Demo: nothing is saved.)');return}
+ if(d.lang){S.lang=d.lang;keep();render();return}
+ if(d.stab){S.stab=d.stab;render();return}
+ if(d.cst){S.cst=d.cst;render();return}
+ if(d.go){e.preventDefault();closeDlg(true);const a=document.getElementById('app');a&&a.classList.remove('open');if(location.hash===d.go)render();else location.hash=d.go;return}
+ if(d.act){e.preventDefault();if(ACT[d.act])ACT[d.act]();else toast((DONE[d.act]||`“${el.textContent.trim()}” would run here.`)+' (Demo: nothing is saved.)');return}
+ if(d.cpiece)render()});
+document.addEventListener('change',e=>{if(e.target.id==='role'){S.role=e.target.value;keep();const r=(location.hash||'').slice(1);if(S.role==='client')location.hash='#client';else if(r&&!ALLOW(r))location.hash='#home';else render();toast('Now viewing as '+roleName(S.role)+'.')}
+ if(e.target.id==='stsel'){S.st=e.target.value;render()}});
+document.addEventListener('input',e=>{if(document.getElementById('cn')&&(e.target.id==='ctitle'||e.target.matches('[data-nm],.pl,#cmon'))){const s=[...document.querySelectorAll('[data-nm]')].slice(0,3).map(x=>x.value);const pl=[...document.querySelectorAll('.pl:checked')].map(x=>x.value).join('+');document.getElementById('cn').textContent=[s[0],s[1],s[2],pl,document.getElementById('cmon').value,document.getElementById('ctitle').value].join(' | ')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDlg();ACT['menu-close']()}
+ if(e.key==='Enter'&&e.target.matches('tr.click')){e.target.click()}});
+ov.addEventListener('click',e=>{if(e.target===ov)closeDlg()});
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>

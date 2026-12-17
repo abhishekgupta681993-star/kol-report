@@ -1,0 +1,13 @@
+Handle,Platform,Creator name,Followers,Category,Role (persona),Audience fit,Average views,Estimated views,Planned cost (IDR),Deliverables,Priority,Source of estimate,Community,Date the figures were pulled,WhatsApp,Email,Notes
+@sample_creator_01,Instagram,Sample Creator One,1300000,Food,Food reviewer,72% in Indonesia,410000,520000,60000000,1 Reel,P1,Average of last 10 organic posts,Food,1 December 2026,620000000001,one@example.com,
+@sample_creator_02,Instagram,Sample Creator Two,412000,Food,Home cook,81% in Indonesia,96000,164800,18000000,1 Reel; 2 Story,P1,Average of last 10 organic posts,Mothers,1 December 2026,620000000002,two@example.com,
+sample_creator_03,TikTok,Sample Creator Three,230000,Lifestyle,Daily vlogger,77% in Indonesia,71000,92000,9000000,1 TikTok,P1,Average of last 10 organic posts,School students,1 December 2026,620000000003,,handle given without the @ sign
+@sample_creator_05,TikTok,Sample Creator Five,64000,Lifestyle,Daily vlogger,69% in Indonesia,22000,25600,2500000,1 TikTok,,Discovery tool,School students,1 December 2026,,five@example.com,no WhatsApp number; priority left empty (read as P1)
+@sample_creator_07,Instagram,Sample Creator Seven,48000,Street food,Comedian,64% in Indonesia,9000,19200,2000000,1 Reel,P1,Average of last 10 organic posts,Food,1 December 2026,620000000007,,category not on the list (read as Other)
+@sample_creator_09,TikTok,Sample Creator Nine,8200,Food,Food reviewer,88% in Indonesia,3100,3280,500000,1 TikTok,P1,Average of 6 organic posts (fewer than 10),Food,1 December 2026,620000000009,,
+@SAMPLE_CREATOR_02,instagram,Sample Creator Two,412000,Food,Home cook,81% in Indonesia,96000,164800,18000000,1 Reel,P1,,,,620000000002,,duplicate of row 2 in other letter case
+@sample_creator_30,Instagram,Sample Creator Thirty,7400000,Entertainment,Celebrity,70% in Indonesia,1900000,2960000,350000000,1 Reel,P1,Discovery tool,Music,1 December 2026,,,Mega+ (handled directly)
+,TikTok,Sample Creator No Handle,15000,Food,Food reviewer,75% in Indonesia,4000,6000,700000,1 TikTok,P1,,,,,,row with no handle (must be rejected)
+@sample_creator_31,Facebook,Sample Creator Thirty One,20000,Food,Food reviewer,75% in Indonesia,5000,8000,800000,1 Post,P1,,,,,,platform not on the list (must be rejected)
+@sample_creator_32,TikTok,Sample Creator Thirty Two,640,Food,Food reviewer,90% in Indonesia,300,256,100000,1 TikTok,P1,Discovery tool,Food,1 December 2026,,,below 1000 followers (no tier)
+@sample_creator_11,TikTok,Sample Creator Eleven,30000,Lifestyle,Daily vlogger,73% in Indonesia,8000,9500,1200000,1 TikTok,P2,Average of last 10 organic posts,School students,1 December 2026,620000000011,,approved back-up
