@@ -5,3 +5,7 @@ node_modules/
 !.env.example
 *.pem
 *-key.json
+test/.tmp/
+test/.pgtest/
+next-env.d.ts
+*.tsbuildinfo

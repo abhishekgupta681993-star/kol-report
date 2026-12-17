@@ -1,0 +1,25 @@
+/* Netlink house look, light: the screens of steps 2j and 4c build on these tokens. */
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --text: #16181d;
+  --muted: #5d6470;
+  --line: #e3e5e9;
+  --brand: #1f4fd6;
+  --warn-bg: #fff4d6;
+  --warn-text: #7a5200;
+  --radius: 10px;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+main { max-width: 720px; margin: 64px auto; padding: 0 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+h1 { font-size: 22px; margin: 0 0 8px; }
+p { color: var(--muted); line-height: 1.5; }
+.btn { display: inline-block; background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+.btn.secondary { background: transparent; color: var(--brand); border: 1px solid var(--line); }
+.demo { display: inline-block; background: var(--warn-bg); color: var(--warn-text); border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; margin-left: 8px; }
+.err { color: #a11d1d; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+td, th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }

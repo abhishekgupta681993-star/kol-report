@@ -12,5 +12,18 @@ The daily KOL campaign figures and their dashboard for Netlink: `kolreport.uplin
 | `context/` | The whole KOL build pack: KoLINKS specifications, the build manager's files, the workbook template v0.7, the data team's package. Start at `context/README.md`; refreshed by the build manager, never edited by hand |
 | `CLAUDE.md` | The rules every Claude session in this repository follows, and which other repositories each person may need |
 
+## The site (step 1f-1)
+
+Next.js with TypeScript on Node 22, the `postgres` library and Auth.js, in LinkTrace's pattern.
+
+| Command | What it does |
+|---|---|
+| `npm run db:migrate` | Applies `db/migrations/` in the schema `DATABASE_SCHEMA` names; refuses a test schema on the live copy and the live schema on the test copy |
+| `npm run load-test-campaign` | Loads the invented test campaign (`test/seed/test-campaign.json`) into the test copy only (spec part 13) |
+| `npm run test:db` | Checks the migration and the load on a throwaway local PostgreSQL inside a Claude session (invented data only) |
+| `npm run build`, `npm run lint`, `npm run typecheck` | Build and checks |
+
+The settings (names only) are in `scripts/vps/env.example` (step 1f-2); values are typed on the VPS by their holders.
+
 This repository is the master copy. `main` is copied automatically to a backup in Abhishek's personal GitHub
 (once step 4f-2 is done): never push to the backup by hand.
