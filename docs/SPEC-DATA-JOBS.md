@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.7, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
+Version 0.7, 17 December 2026, written by Abhishek's Claude (build manager); open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -540,14 +540,14 @@ Each is built as written here and changed only through this file.
 |---|---|---|---|
 | O1 | Settled: spend is Rupiah, before tax (Ian, 1b-1; tax confirmed by Abhishek and Kristian, 17 December 2026) | Stored as `spend_rp` with no conversion | Settled |
 | O2 | Settled: every Meta and TikTok account the loader reads cuts its day at midnight Jakarta time (Ian, 1b-1); the read runs just after midnight (D10, Abhishek, 17 December 2026) | Sheet reader 00:05, fetcher 00:15 | Settled |
-| O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). BigQuery has the newest day by 07:08 WIB; the staging copy will be loaded on a schedule after it (step 2d-4, approved 17 December 2026) | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian, step 2d-4 |
+| O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). From step 2d-4 the staging copy is loaded by Ian's loader (cron-job) at 07:30 WIB, straight from the TikTok and Meta APIs; BigQuery is not part of it (Change log row 57). Each write deletes the dates today-14 to yesterday (Jakarta) for that platform and only the accounts that passed the loader's spend check, then inserts, in one transaction per table | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian, step 2d-4 |
 | O4 | Settled: today's views column is TikTok 2-second views and Meta video plays (Ian, 1b-1). Abhishek, 17 December 2026: the paid views figure is plays started on both, so Ian loads TikTok `video_play_actions` as `views_1s` | `views_1s` as 3.7; the 2-second column is not used | Ian, step 2d-1 |
 | O5 | Ian's new fields (plays started, likes, comments, shares, Meta saves, placement, ad group name, campaign id) arrive with these meanings. None is present yet (Ian, 1b-1) | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, steps 2d-1, 2d-2 |
-| O6 | Any successful run in the load log may hold new paid rows | The copier runs after any `ok` run; copying is safe to repeat | Ian (which `source` values belong to the creative daily table) |
+| O6 | Settled (Ian's Claude, Change log row 57): the per-ad table is written by the sources `tiktok:reports` and `meta:reports` (`google:reports` is Google Ads, not read here). The 9 rows of one run share a `run_id`; a row is written only when a source ends, ok or failed, so a source killed part-way has no row. The fixtures' `creative_daily` stands for either source | The copier still runs after any `ok` run (P1); copying is safe to repeat, so a run of another source costs one extra copy and changes nothing | Settled |
 | O7 | Photo and carousel posts may not return figures | Not sent until `read_photo_posts` is on | Friday's real-link test, step 2i-3 |
 | O8 | Settled: an Instagram piece with likes hidden is left out of engagement sums and rates (Abhishek, 17 December 2026) | As M5 and M7 | Settled |
 | O9 | Meta rows with no placement cannot be split between Instagram and Facebook | Meta spend counts in full; no organic split for Instagram pieces until placement arrives | Ian's placement field |
-| O10 | A load marked ok may still leave some accounts with old rows: 5 of the last 7 report loads were partial (Ian, 1b-1) | P6 caps `complete_to` at the newest day of each account carrying our ads | Ian, if the load log can say which accounts failed |
+| O10 | A load marked ok may still leave some accounts with old rows: 5 of the last 7 report loads were partial (Ian, 1b-1). Cause (Change log row 57): accounts that fail the loader's spend check keep their old rows ("partly loaded"); a source with no rows deletes nothing; the 4 report tables of one source are not one transaction | P6 caps `complete_to` at the newest day of each account carrying our ads | Ian, if the load log can say which accounts failed |
 
 ## 11. Where this differs from the whiteboard, and why
 
@@ -672,6 +672,13 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Same version, 17 December 2026 evening: open assumptions only
+
+From Ian's Claude's answers (Change log row 57, approved): O3 says the staging copy is loaded by Ian's loader at 07:30 WIB
+straight from the TikTok and Meta APIs, and how each write deletes and inserts; O6 is settled (the sources
+`tiktok:reports` and `meta:reports`, one `run_id` per run, a row only when a source ends); O10 gives the cause of
+partial loads. No rule, fixture or known figure changed; P1 still copies after any `ok` run.
 
 ## Changes in version 0.7 (17 December 2026)
 

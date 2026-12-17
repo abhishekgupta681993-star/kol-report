@@ -28,7 +28,7 @@ This repository holds everything for the reporting build. Enable another reposit
 | Thalia | nothing else | All data-job steps work from this repository |
 | Asfa | nothing else (optionally `Netlink-IT-Team/db-migrations`, read only) | The set-up scripts are in `db/` here; the KoLINKS schema is described in `context/received/` |
 | Ian | `Netlink-IT-Team/netlink-code-site` | 4e-4 (deploy LinkTrace's changes) and 4f-1 (follow LinkTrace's deploy set-up) |
-| Abhishek (dashboard session) | `Netlink-IT-Team/netlink-code-site` | 4e-1 to 4e-3 (the LinkTrace changes) |
+| Abhishek (dashboard session) | nothing else | 4e-1 to 4e-4 (the LinkTrace changes) are done in the LinkTrace session, not here (Change log row 51) |
 
 ## Rules
 1. When asked "give me the steps for step <n>", follow "How to use it" in `docs/GUIDE.md` (it reads the sheet's

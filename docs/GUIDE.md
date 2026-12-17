@@ -2,7 +2,7 @@
 
 The guide is the **Guide** tab of the live checklist, the Claude Sheet "KOL Reporting build checklist":
 https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f (slug `1f40f01a-bbfe-4356-9ce7-421284a4696e`), master since
-17 December 2026. Each row is one guide step (A1 to N2): its part, title, steps, what "done" looks like, and the
+17 December 2026. Each row is one guide step (A1 to O4): its part, title, steps, what "done" looks like, and the
 checklist tasks that use it.
 
 ## How to use it (for Claude)
