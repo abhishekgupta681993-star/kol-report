@@ -16,6 +16,7 @@ Invented data only (Demo data): client "Demo Client", brand "Demo Biscuit", five
 | `paid-source-today.json` | `v_paid_source` with today's columns only | Paid copier, before Ian's fields |
 | `paid-load-log.json` | `v_load_log` | Paid copier |
 | `settings.json` | The `settings` table | All jobs |
+| `check-cases.json` | One change per nightly accuracy check (C1 to C7), with the `data_check_failed` issues it must leave | The merge's checks (spec 14.2, step 1e-4) |
 
 What each piece row tests (Pieces row, content code):
 

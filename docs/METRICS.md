@@ -1,6 +1,6 @@
 # KOL Reporting: metric register
 
-Version 0.4, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
+Version 0.5, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
 keep the logic of every dashboard figure, its source and how it is worked out, so that every assumption can be checked
 later and fixed where the data does not match.
 
@@ -155,6 +155,7 @@ live, with the date; a failed one to Wrong.
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 17 December 2026 | First version: 34 figures, the platform view definitions, 8 assumptions to check |
+| 0.5 | 17 December 2026 | Part 5: the nightly checks' expected results on the invented campaign are in test/KNOWN-TOTALS.md section 6 and test/fixtures/check-cases.json (spec 0.5, step 1e-4); no figure's logic changed |
 | 0.4 | 17 December 2026 | New status Source checked; K09, K10, K11, K21 source checked by 2k-1 (docs/TEST-RECORD.md) |
 | 0.3 | 17 December 2026 | Part 5: which accuracy check covers which figure (spec part 14) |
 | 0.2 | 17 December 2026 | Abhishek's answers: paid views are plays started (V2), paid 6-second is the focused view (V6), organic share = organic / (organic + paid) (V7, K08), no organic 6-second figure (V8, K34; 65% planning estimate recorded). TikTok has no paid saves (V9). Test values updated. Part 4 added: what TikTok's own API can and cannot give |

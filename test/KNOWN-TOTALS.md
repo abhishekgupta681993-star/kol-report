@@ -88,8 +88,9 @@ Open issues after the third morning (kind: subject):
 | 23 | duplicate_paid_rows | tt-ad-1001, 10 January 2027 |
 | 24 | boosted_no_ad | KC-2701-902-C007 |
 | 25 | organic_below_zero | KC-2701-902-C005 (12 January 2027) |
+| 26 | data_check_failed | C3 (14 January 2027: 7 of 8 readings, 87.5%) |
 
-Closed by the third morning: read_failed C004 (morning 1, read on morning 2), read_failed C002 (morning 2, read on morning 3), link_points_elsewhere C019 (morning 2; not fetched on morning 3). Not raised by these fixtures: sheet_not_read for S2 to S6 and Google 403 (the sheet cases), paid_copy_failed and merge_failed (only when a fault is injected).
+Closed by the third morning: read_failed C004 (morning 1, read on morning 2), read_failed C002 (morning 2, read on morning 3), link_points_elsewhere C019 (morning 2; not fetched on morning 3). data_check_failed C3 was raised on morning 1 and is still open (section 6). Not raised by these fixtures: sheet_not_read for S2 to S6 and Google 403 (the sheet cases), paid_copy_failed and merge_failed (only when a fault is injected).
 
 ## 2. piece_daily on 14 January 2027
 
@@ -175,3 +176,39 @@ Every piece that is boosted or has a matched ad is `paid not yet in`; nothing el
 ## 5. Run twice
 
 Running any job a second time straight after the first, with the same inputs and the same "now", changes no row of any table except `job_runs` (spec G10).
+
+## 6. The nightly accuracy checks (spec part 14.2)
+
+The merge runs checks C1 to C7 after rebuilding the campaign (spec M14). On the invented campaign, after the third morning (today 15 January 2027):
+
+| Check | Fires? | Subject | Detail or why not |
+|---|---|---|---|
+| C1 | no | | impressions equal organic + paid + not split on every day from 12 January (5 to 11 January have no impressions and are skipped) |
+| C2 | no | | no fetched reading falls more than 5% from the piece's previous one (KC-2701-902-C002 is compared with 12 January across its failed 13 January read; KC-2701-902-C019's other post reading is left out) |
+| C3 | yes | C3 | 14 January 2027: 7 of 8 readings, 87.5% |
+| C4 | no | | paid_ad_daily and v_paid_source agree: TikTok Rp 16,900,000 to 14 January, Meta Rp 12,000,000 to 13 January (one row per key: tt-ad-1001's duplicated 10 January key counts once, Rp 2,100,000) |
+| C5 | no | | TikTok complete_to is 1 day old and Meta's 2 days old; a check fires only above 2 |
+| C6 | no | | C001: paid plays 272,000 of 540,000 ad impressions, 6-second 68,000; C002: paid plays 30,000 of 60,000 ad impressions, 6-second 7,500; C005: paid plays 372,000 of 720,000 ad impressions, no 6-second figure (Meta) |
+| C7 | no | | KC-2701-902-C021 has a day 7 screenshot (13 January) but no link, so no fetched reading to compare; no other piece has a screenshot |
+
+By morning, for the two checks that depend on the night (C1, C2, C4, C6 and C7 fire on no morning):
+
+| Morning | Reading date | C3 | C5 |
+|---|---|---|---|
+| 1 (13 January 2027) | 12 January 2027 | fires, raised: 12 January 2027: 8 of 10 readings, 80.0% | passes |
+| 2 (14 January 2027) | 13 January 2027 | fires, kept open, detail updated: 13 January 2027: 7 of 10 readings, 70.0% | passes |
+| 3 (15 January 2027) | 14 January 2027 | fires, kept open, detail updated: 14 January 2027: 7 of 8 readings, 87.5% | passes |
+
+C3 counts the links sent that night (`fetch_runs.links_sent`, last attempt per platform) against that reading date's `post_readings` with views and no `other post` flag. On 13 January KC-2701-902-C019's reading is an other post, so 7 of 10 (70.0%, not urgent: urgent is below 70%). The open issue is number 26 in section 1.
+
+One case per check, each a change to the inputs or to a stored table with the issues it must raise, is in `test/fixtures/check-cases.json`:
+
+| Case | Change | data_check_failed raised |
+|---|---|---|
+| check-C1 | The stored campaign_daily row of 14 January 2027 says views_paid 312,000 instead of 302,000 (a merge fault), read by the checks after the rebuild. | C1 14 January 2027: impressions 1,516,000; organic + paid + not split 1,526,000 (plus C3 as above) |
+| check-C2 | The third morning's TikTok answer gives KC-2701-902-C003 playCount 70,000 instead of 88,000 (75,000 the day before). | C2 KC-2701-902-C003: 14 January 2027: 70,000 views, 6.7% below 75,000 on 13 January 2027 (plus C3 as above) |
+| check-C3 | The third morning's Instagram run succeeds but returns no items (3 links sent). | C3: 14 January 2027: 4 of 8 readings, 50.0% (urgent) |
+| check-C4 | The paid_ad_daily row of tt-ad-1001 for 12 January 2027 is deleted after the paid copy (a copy that lost a row). | C4 TikTok: spend to 14 January 2027: paid_ad_daily Rp 14,400,000, v_paid_source Rp 16,900,000, Rp 2,500,000 apart (plus C3 as above) |
+| check-C5 | The checks run on 17 January 2027 with nothing newer loaded (Ian's load stopped). | C5 TikTok: complete_to 14 January 2027, 3 days before 17 January 2027; C5 Meta: complete_to 13 January 2027, 4 days before 17 January 2027 (plus C3 as above) |
+| check-C6 | The paid source gives tt-ad-1001 on 14 January 2027 focused_6s 300,000 instead of 5,000. | C6 KC-2701-902-C001: paid 6-second focused views 363,000 exceed paid plays started 272,000 (plus C3 as above) |
+| check-C7 | A fetched reading of KC-2701-902-C021 for 13 January 2027 (its day 7) is added with 25,000 views; the creator's day 7 screenshot says 33,000. | C7 KC-2701-902-C021: 13 January 2027 (day 7): screenshot 33,000, fetched 25,000, 32.0% apart (plus C3 as above) |
