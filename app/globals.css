@@ -255,11 +255,12 @@ footer{margin-top:24px;font-size:12px;color:var(--muted)}
   .phone-sort select{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 10px;color:var(--ink)}
   table.data,table.data tbody,table.data tfoot,table.data tr,table.data td{display:block;width:100%}
   table.data thead{display:none}
-  table.data tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:14px 16px;border-top:1px solid var(--line)}
+  table.data tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 16px;padding:14px 16px;border-top:1px solid var(--line)}
   table.data td{position:static;padding:0!important;border:0;white-space:normal;background:none!important;text-align:left!important}
   table.data td.who{grid-column:1/-1;font-size:14px}
   table.data td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
   table.data td[data-l=""]{display:none}
+  table.data .splitbar{min-width:0;flex-wrap:wrap;gap:4px 8px}table.data .splitbar small{white-space:normal}
   table.data .cellbar{grid-template-columns:auto 1fr}
   table.data .cellbar>.v{text-align:left}
   table.data tfoot td{position:static}
@@ -355,3 +356,36 @@ body>main td,body>main th{text-align:left;padding:8px 4px;border-bottom:1px soli
 .day.end.a:nth-child(7n){box-shadow:none}
 .day.end.b:nth-child(7n+1){box-shadow:none}
 .btn.accent:disabled{opacity:.45;cursor:default}
+
+/* Step 2j-3: Needs attention, the run strip's warnings, How it works */
+.run .r small{white-space:nowrap}
+.run .r i.w + b{color:var(--ink)}
+.scrolly{max-height:420px;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.scrolly:focus-visible{outline:none;box-shadow:var(--focus);border-radius:8px}
+.attn{list-style:none;margin:0;padding:0}
+.attn li{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13px;color:var(--ink);border-top:1px solid var(--line)}
+.attn li:first-child{border-top:0}
+.attn li>i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.attn li>i.inf{background:var(--context)}
+.attn li>i.urg{background:var(--down)}
+.attn li>span{flex:1;min-width:0}
+.attn li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.attn li small em{font-style:normal;color:var(--ink-2);font-weight:500}
+.attn li .chip{margin-right:4px}
+.attn li .btn{flex:none}
+.hw{display:grid;gap:16px}
+.src{list-style:none;margin:0;padding:0}
+.src li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.src li:first-child{border-top:0}
+.src .mk{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+.src .mk.ok{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.src .mk.no{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.src b{display:block;font-weight:500;font-size:13px;color:var(--ink)}
+.src small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.src .st{font-size:12px;color:var(--ink-2);text-align:right;max-width:280px}
+.src .call{display:block;margin-top:6px;padding:6px 10px;border-radius:8px;font-size:12px;color:var(--ink);background:color-mix(in srgb,var(--warn) 10%,transparent);border-left:3px solid var(--warn)}
+.parth{font-size:11px;font-weight:500;color:var(--muted);text-transform:none;margin:12px 0 0}
+table.plain{width:100%;border-collapse:collapse;font-size:13px}
+table.plain th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.plain td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink)}
+@media (max-width:640px){.src li{grid-template-columns:24px minmax(0,1fr)}.src .st{grid-column:2;text-align:left;max-width:none}}

@@ -7,6 +7,7 @@ import type postgres from "postgres";
 import { db } from "@/lib/db";
 import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type Parts, type Rates } from "@/lib/figures";
 import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format";
+import { issueItem, loadRuns, runStrip, type AttentionItem, type StripItem } from "@/lib/attention";
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
 export type LevelKey = (typeof CHAIN)[number];
@@ -113,6 +114,8 @@ export type Dashboard = {
   topCreators: TableRow[] | null;
   top: { top: RankItem[]; weakest: RankItem[] } | null;
   trace: Trace | null; shots: Shot[]; readings: Reading[];
+  strip: StripItem[]; // the morning's run, for everyone (step 2j-3)
+  attention: AttentionItem[]; // Needs attention for the selection, for whoever runs the site (step 2j-3)
 };
 
 function pieceParts(p: Row): Parts {
@@ -462,9 +465,14 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
     }
   }
 
+  // The run strip and Needs attention (step 2j-3)
+  const runs = await loadRuns(scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), sql);
+  const strip = runStrip(runs, scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), asOf, paidTo);
+  const attention = await loadAttention(sql, sel, scope, campMap, detail, fig);
+
   return {
     sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
-    fig, piece, curve, next, topCreators, top, trace, shots, readings,
+    fig, piece, curve, next, topCreators, top, trace, shots, readings, strip, attention,
   };
 }
 
@@ -613,4 +621,48 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
     text: `Shown at all six levels${asOf && unchecked ? `; the week of ${dayShortYear(mondayOf(asOf))} carries the Unchecked mark until KOL operations checks it` : ""}`,
   });
   return t;
+}
+
+/**
+ * Needs attention for the selection (step 2j-3): the open issues and unmatched ads of the campaigns in view (spec
+ * part 8), and the campaign rules the screens work out (behind plan, organic share under the minimum, organic
+ * engagement rate under target, weeks not checked, paid figures behind the views). At content level only that piece's.
+ * Urgent first, then what someone must fix, then what is for information.
+ */
+async function loadAttention(sql: postgres.Sql, sel: Selection, scope: Row[], campMap: Map<string, Row>, detail: Map<string, Row>, fig: Figures | null): Promise<AttentionItem[]> {
+  const mps = scope.map((c) => s(c.mp_code));
+  if (!mps.length) return [];
+  const rows = (await sql`select * from v_needs_attention where mp_code = any(${mps}) or mp_code is null order by urgent desc, last_seen desc nulls last, id`) as unknown as Row[];
+  const testOnly = scope.every((c) => c.is_test_data === true);
+  const items: AttentionItem[] = [];
+  for (const r of rows) {
+    if (!r.mp_code && r.is_test_data !== testOnly) continue; // an unmatched ad shows with campaigns of its own kind
+    const p = detail.get(s(r.subject));
+    if (sel.piece && s(r.subject) !== sel.piece) continue;
+    if (sel.creator && (!p || s(p.creator_key) !== sel.creator)) continue;
+    if (sel.platform && p && s(p.platform) !== sel.platform) continue;
+    const c = p ? campMap.get(s(p.mp_code)) : null;
+    const href = p && c ? hrefFor(sel, { client: s(c.client), brand: s(c.brand), mp: s(p.mp_code), platform: s(p.platform), creator: s(p.creator_key), piece: s(p.content_code) }) : null;
+    const label = p ? [s(p.handle), `${platformName(s(p.platform))} ${s(p.format).toLowerCase()}`, s(p.content_code).slice(-4)].filter(Boolean).join(" · ") : null;
+    items.push(issueItem(r, href, label));
+  }
+  // The campaign rules, at campaign level and above (not for a single piece or creator)
+  if (!sel.creator && !sel.piece) {
+    for (const c of scope.filter((x) => s(x.state) === "live")) {
+      const mp = s(c.mp_code);
+      const href = hrefFor(sel, { client: s(c.client), brand: s(c.brand), mp });
+      const f = fig && scope.length === 1 && !sel.platform ? fig : null;
+      if (f && f.status === "behind" && f.pace !== null)
+        items.push({ id: `pace:${mp}`, title: `Behind plan by ${Math.round((1 - f.pace) * 100)}%`, sub: `${s(c.title)} · ${compact(f.views)} of ${compact(f.plan === null ? null : Math.round(f.plan))} planned`, who: "KOL Planner", todo: "Open the campaign", urgent: false, know: false, href, mp });
+      if (f && f.rates.share !== null && f.shareMin !== null && f.rates.share < f.shareMin)
+        items.push({ id: `share:${mp}`, title: `Organic share ${Math.round(f.rates.share * 100)}%, minimum ${Math.round(f.shareMin * 100)}%`, sub: `${s(c.title)} · paid views carry the campaign`, who: "KOL Planner", todo: "Open the campaign", urgent: false, know: false, href, mp });
+      if (f && f.rates.erO !== null && f.erTarget !== null && f.rates.erO < f.erTarget)
+        items.push({ id: `er:${mp}`, title: `Organic engagement rate ${(f.rates.erO * 100).toFixed(1)}%, target ${(f.erTarget * 100).toFixed(1)}%`, sub: s(c.title), who: "KOL Planner", todo: "Open the campaign", urgent: false, know: false, href, mp });
+      if (c.as_of && !c.as_of_checked)
+        items.push({ id: `week:${mp}`, title: `Week of ${dayShort(mondayOf(s(c.as_of)))} not checked`, sub: `${s(c.title)} · figures keep the Unchecked mark`, who: "KOL operations", todo: "Mark the week checked on Monday", urgent: false, know: false, href, mp });
+      if (c.as_of && c.paid_complete_to && s(c.paid_complete_to) < s(c.as_of))
+        items.push({ id: `paid:${mp}`, title: `Paid figures for ${dayShort(s(c.as_of))} not yet in`, sub: `${s(c.title)} · complete to ${dayShort(s(c.paid_complete_to))}; organic shown to then`, who: "Ian", todo: "See the load log", urgent: false, know: true, href: "/how", mp });
+    }
+  }
+  return items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || Number(a.know) - Number(b.know));
 }

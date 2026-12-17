@@ -5,7 +5,7 @@
 // f_piece_range and the views (db/migrations/002_views.sql, 003_range.sql); a test campaign carries the "Demo data"
 // mark (spec 13.3) and figures of a week not yet checked carry the Unchecked mark (K32). There are no impressions on
 // this screen: every figure is views (Abhishek's review, 17 December 2026). Needs attention, the run strip and How it
-// works come in step 2j-3.
+// works (its own page, /how) come from step 2j-3.
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/auth";
@@ -40,6 +40,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <span className="spacer" />
         {d?.updatedAt ? <span className="pill"><span className="dot" aria-hidden="true" />Sheet read {whenWib(d.updatedAt)}</span> : null}
         <span className="me">
+          <Link className="btn sm" href="/how">How it works</Link>
           {me.email}
           {me.role === "admin" ? <Link className="btn sm" href="/admin/users">Staff access</Link> : null}
           <form action={async () => { "use server"; await signOut({ redirectTo: "/sign-in" }); }}>
@@ -49,7 +50,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       </header>
       {sp.error === "admins_only" ? <p className="err" role="alert">That page is for admins.</p> : null}
       <main>
-        {d === null ? <ErrorCard /> : <Screen d={d} />}
+        {d === null ? <ErrorCard /> : <Screen d={d} staff={me.role !== "brand"} />}
       </main>
     </div>
   );
@@ -67,7 +68,7 @@ function ErrorCard() {
   );
 }
 
-function Screen({ d }: { d: Dashboard }) {
+function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
   const { sel, level, fig } = d;
   const steps: PathStep[] = CHAIN.map((k, i) => ({
     key: k, n: i + 1, name: LEVEL_NAME[k], value: sel[k], on: !!sel[k], cur: k === level || (!level && i === 0),
@@ -99,6 +100,7 @@ function Screen({ d }: { d: Dashboard }) {
           {mark}
         </span>
       </div>
+      <RunStrip d={d} />
       <div className="lensbar">
         <Suspense fallback={<span className="pill">Whole campaign</span>}>
           <DateRange from={sel.from} to={sel.to} latest={d.asOf} />
@@ -185,25 +187,28 @@ function Screen({ d }: { d: Dashboard }) {
             </section>
           ) : null}
 
-          {d.top ? (
-            <section className="grid row thirds">
-              <article className="card" aria-labelledby="t-top">
-                <div className="card-h"><h2 id="t-top">Top and weakest pieces</h2><span className="base">{ranged ? "organic in range vs planned" : "organic views vs planned"}</span></div>
-                {d.top.top.length ? (
-                  <>
-                    <div className="rank-h">Top</div>
-                    <ol className="rank">{d.top.top.map((o) => <RankLi key={o.code} o={o} />)}</ol>
-                    {d.top.weakest.length ? (
-                      <>
-                        <div className="rank-h">Weakest</div>
-                        <ol className="rank">{d.top.weakest.map((o) => <RankLi key={o.code} o={o} />)}</ol>
-                      </>
-                    ) : null}
-                  </>
-                ) : (
-                  <div className="note"><b>No pieces with organic figures</b>They appear once a piece has a reading and its paid figures are in.</div>
-                )}
-              </article>
+          {d.top || (staff && d.attention.length) ? (
+            <section className="grid row">
+              {staff ? <Attention d={d} /> : <span />}
+              {d.top ? (
+                <article className="card" aria-labelledby="t-top">
+                  <div className="card-h"><h2 id="t-top">Top and weakest pieces</h2><span className="base">{ranged ? "organic in range vs planned" : "organic views vs planned"}</span></div>
+                  {d.top.top.length ? (
+                    <>
+                      <div className="rank-h">Top</div>
+                      <ol className="rank">{d.top.top.map((o) => <RankLi key={o.code} o={o} />)}</ol>
+                      {d.top.weakest.length ? (
+                        <>
+                          <div className="rank-h">Weakest</div>
+                          <ol className="rank">{d.top.weakest.map((o) => <RankLi key={o.code} o={o} />)}</ol>
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    <div className="note"><b>No pieces with organic figures</b>They appear once a piece has a reading and its paid figures are in.</div>
+                  )}
+                </article>
+              ) : null}
             </section>
           ) : null}
         </>
@@ -434,3 +439,43 @@ function ContentRow({ d }: { d: Dashboard }) {
   );
 }
 
+
+function RunStrip({ d }: { d: Dashboard }) {
+  const bad = d.strip.filter((x) => !x.ok).length;
+  return (
+    <nav className="run" aria-label={`This morning's run: ${bad ? `${bad} of ${d.strip.length} steps not in yet` : "every step in"}`}>
+      {d.strip.map((x) => (
+        <div className="r" key={x.name} title={x.tip}>
+          <i className={x.ok ? "" : "w"} aria-hidden="true" />
+          <b>{x.name}</b>{x.when ? <span>{x.when}</span> : null}<small>{x.text}</small>
+          <span className="sr">{x.ok ? " (in)" : " (not in yet)"}</span>
+        </div>
+      ))}
+      <div className="r go"><Link className="linkbtn" href="/how">How it works</Link></div>
+    </nav>
+  );
+}
+
+function Attention({ d }: { d: Dashboard }) {
+  const fix = d.attention.filter((a) => !a.know).length, know = d.attention.length - fix;
+  return (
+    <article className="card" aria-labelledby="t-attn">
+      <div className="card-h"><h2 id="t-attn">Needs attention</h2><span className="base">{d.attention.length ? `${fix} to fix · ${know} to know` : ""}</span></div>
+      {d.attention.length ? (
+        <div className="scrolly" tabIndex={0} role="region" aria-label="Needs attention, scrolls">
+          <ul className="attn">
+            {d.attention.map((a) => (
+              <li key={a.id} className={a.urgent ? "urgent" : ""}>
+                <i className={a.know ? "inf" : a.urgent ? "urg" : ""} aria-hidden="true" />
+                <span>{a.urgent ? <b className="chip warn">Urgent</b> : null} {a.title}<small>{a.sub} · <em>{a.who}</em>: {a.todo}</small></span>
+                {a.href ? <Link className="btn sm" href={a.href}>{a.href === "/how" ? "Load log" : "Open"}</Link> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="note"><b>Nothing needs attention</b>Every code, link, reading and ad in this selection is in order.</div>
+      )}
+    </article>
+  );
+}
