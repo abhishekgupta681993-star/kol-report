@@ -105,11 +105,13 @@ echo "5. Server scripts (scripts/vps), against a stand-in /srv and /etc"
 STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"
 printf 'APP_ENV=test\nDATABASE_URL=%s\nDATABASE_SCHEMA=kol_report_test\nDATABASE_PREPARE=false\n' "$DATABASE_URL" > "$STAND/etc/test.env"
 export KOLREPORT_ROOT="$STAND/srv" KOLREPORT_ETC="$STAND/etc" NODE_BIN="$(command -v node)"
-for j in sheet-reader fetcher fetch-check paid-copier merge; do
+for j in fetcher fetch-check paid-copier merge; do
   out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test "$j" 2>&1)"
   check "run-job.sh test $j" "$(echo "$out" | grep -c 'skipped, .*not built yet')" 1
 done
-check "job runs logged as skipped" "$($Q -c "select count(*) from kol_report_test.job_runs where trigger='timer' and result='skipped'")" 5
+check "job runs logged as skipped" "$($Q -c "select count(*) from kol_report_test.job_runs where trigger='timer' and result='skipped'")" 4
+out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test sheet-reader 2>&1 || true)"
+check "run-job.sh test sheet-reader without its Google key: failed and logged, no merge started" "$(echo "$out" | grep -c 'sheet reader: failed, failed: GOOGLE_SERVICE_ACCOUNT_FILE is not set')$($Q -c "select count(*) from kol_report_test.job_runs where job='sheet_reader' and result='failed'")$($Q -c "select count(*) from kol_report_test.job_runs where trigger='after sheet_reader'")" 110
 check "fetch-check logged as the fetcher" "$($Q -c "select count(*) from kol_report_test.job_runs where job='fetcher' and detail like '30-minute check:%'")" 1
 r="$("$ROOT/scripts/vps/run-job.sh" test nonsense 2>&1 || true)"
 check "unknown job refused" "$(echo "$r" | grep -c 'Unknown job')" 1
@@ -121,4 +123,19 @@ check "load-test-campaign.sh refuses live" "$(echo "$r" | grep -c '^Refused')" 1
 sed -i 's/^APP_ENV=test/APP_ENV=production/' "$STAND/etc/test.env"
 r="$("$ROOT/scripts/vps/load-test-campaign.sh" 2>&1 || true)"
 check "load-test-campaign.sh refuses a non-test settings file" "$(echo "$r" | grep -c '^Refused')" 1
+echo "6. The sheet reader (step 2h-2): the three mornings, the sheet cases and run twice, in a database of its own"
+$PSQL -c "create database kol_jobs" >/dev/null
+$PSQL -d kol_jobs <<'SQL'
+create schema kol_report_test authorization kol_report_test_app;
+-- A stand-in for LinkTrace's test view, with the columns of test/fixtures/linktrace-codes.json (guide G4)
+create schema code_site_test;
+create table code_site_test.kolinks_codes (code text, kind text, parent_code text, client text, brand text,
+  brand_short text, title text, state text, creator_key text, piece_no integer, post_link text, google_sheet_url text,
+  start_date date, end_date date, campaign_name text, ad_group_name text, creative_name text);
+grant usage on schema code_site_test to kol_report_test_app;
+grant select on code_site_test.kolinks_codes to kol_report_test_app;
+SQL
+JOBS_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_jobs"
+DATABASE_URL="$JOBS_URL" npx tsx scripts/migrate.ts >/dev/null
+DATABASE_URL="$JOBS_URL" ADMIN_URL="postgres://postgres@127.0.0.1:$PORT/kol_jobs" npx tsx test/db/sheet-reader.ts || fail=1
 [ $fail = 0 ] && echo "All checks passed." || { echo "Some checks failed."; exit 1; }
