@@ -13,12 +13,14 @@
 --   4. makes the same two read-only windows on the data team's paid tables as the live area (v_paid_source,
 --      TikTok and Meta rows; v_load_log, without the error text), owned by staging_dev. The test copy matches
 --      them against invented campaigns, so it finds few or no matches: that is expected;
---   5. checks itself: four counts read through the test login, and one check that it cannot see the live area.
+--   5. makes a read-only role, kol_report_test_reader (no login), that can read every table and view the site
+--      later creates in kol_report_test, and nothing else. Step 1g-7 gives a builder a login in this role;
+--   6. checks itself: four counts read through the test login, and one check that it cannot see the live area.
 --
 -- The test login cannot see or change kol_report, and the live login cannot see or change kol_report_test.
 -- It creates no reporting table (the site's first migration does), changes no KoLINKS, LinkTrace or staging
 -- table, and holds no password. Never add kol_report_test to Settings, Data API, Exposed schemas.
--- If the data team ever drops and re-creates the staging tables, run sections 4 and 5 once more.
+-- If the data team ever drops and re-creates the staging tables, run sections 4 and 6 once more.
 
 -- 1 and 2. The login and its schema
 create role kol_report_test_app login;
@@ -55,7 +57,15 @@ grant select on kol_report_test.v_paid_source, kol_report_test.v_load_log to kol
 reset role;
 revoke usage, create on schema kol_report_test from staging_dev;
 
--- 5. Self-check, read only. Expect: a number for the test codes (63 on 16 December 2026), numbers above zero for
+-- 5. A read-only role for builders (step 1g-7): select on what exists now and on every table and view the test
+-- login makes later, nothing else. It never gets write access and never sees kol_report.
+create role kol_report_test_reader nologin;
+grant usage on schema kol_report_test to kol_report_test_reader;
+grant select on kol_report_test.v_paid_source, kol_report_test.v_load_log to kol_report_test_reader;
+alter default privileges for role kol_report_test_app in schema kol_report_test
+  grant select on tables to kol_report_test_reader;
+
+-- 6. Self-check, read only. Expect: a number for the test codes (63 on 16 December 2026), numbers above zero for
 -- the paid views, and "no" for the last line. An error here means a step above did not take: stop and tell the
 -- build manager; do not change anything by hand.
 set role kol_report_test_app;
