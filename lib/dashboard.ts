@@ -610,7 +610,7 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
     state: ads.length ? (p.boosted ? "ok" : "w") : p.boosted ? "w" : "n",
     title: "Ad match",
     text: ads.length
-      ? `${ads.length === 1 ? "1 ad carries" : `${ads.length} ads carry`} the content code: ${ads.map((a) => `${s(a.ad_id)} (${s(a.platform)}${a.setup_code ? `, ${s(a.setup_code)}` : ", no set-up code"})`).join("; ")}; ${paidViews.toLocaleString("en-US")} paid 1-second views${paidTo ? ` to ${dayShortYear(paidTo)}` : ""}${p.boosted ? "" : "; the piece is not marked Boosted"}`
+      ? `${ads.length === 1 ? "1 ad carries" : `${ads.length} ads carry`} the content code: ${ads.map((a) => `${s(a.ad_id)} (${s(a.platform)}${a.setup_code ? `, ${s(a.setup_code)}` : ", no set-up code"})`).join("; ")}; ${paidViews.toLocaleString("en-US")} paid views (plays started)${paidTo ? ` to ${dayShortYear(paidTo)}` : ""}${p.boosted ? "" : "; the piece is not marked Boosted"}`
       : p.boosted ? "Boosted Yes, but no ad carries this content code yet" : "Not boosted: organic equals total",
   });
   const org = num(p.views_organic), tot = num(p.views_total), paid = num(p.views_paid);

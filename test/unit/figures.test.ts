@@ -1,4 +1,4 @@
-// The figures maths of the screens against test/KNOWN-TOTALS.md section 3 (14 January 2027), from the parts that
+// The figures maths of the screens against test/KNOWN-TOTALS.md section 3 (14 January 2027, creator fees spread, spec 0.6), from the parts that
 // v_campaign_sums gives on the invented campaign (checked in test:db section 4).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,8 +7,8 @@ import { compact, dayLong, mondayOf, pct, rp, rpUnit, whenWib } from "../../lib/
 
 const jan14 = partsOf({
   pieces_planned: "15", pieces_posted: "14", planned_views: "2700000", views: "1516000", org: "709000", paid: "302000",
-  not_split: "505000", eo: "44319", eo_v: "559000", ep: "3241", ep_v: "302000", creator_rp: "53000000.00",
-  spend_rp: "24700000.00", cost_org_rp: "30000000.00", cost_paid_rp: "15100000.00", v6s: "75500",
+  not_split: "505000", eo: "44319", eo_v: "559000", ep: "3241", ep_v: "302000", creator_rp: "29828221.79",
+  spend_rp: "24700000.00", cost_org_rp: "18301165.51", cost_paid_rp: "15100000.00", v6s: "75500",
   v6s_spend_rp: "15100000.00", thru: "54000", thru_spend_rp: "9600000.00", ad_impressions: "1320000",
 });
 
@@ -19,16 +19,16 @@ test("rates of 14 January match the known totals", () => {
   assert.equal(r.erP!.toFixed(4), "0.0107");
   assert.equal(r.erB!.toFixed(4), "0.0552");
   assert.equal(r.engB, 47560);
-  assert.equal(r.cpvO!.toFixed(2), "42.31");
+  assert.equal(r.cpvO!.toFixed(2), "25.81");
   assert.equal(r.cpvP!.toFixed(2), "50.00");
-  assert.equal(r.cpvB!.toFixed(2), "51.25");
+  assert.equal(r.cpvB!.toFixed(2), "35.97");
   assert.equal(r.cost6s!.toFixed(2), "200.00");
   assert.equal(r.costThru!.toFixed(2), "177.78");
 });
 
 test("adding groups gives the same rates as the whole", () => {
-  const tiktok = partsOf({ pieces_planned: 7, pieces_posted: 6, views: 828000, org: 526000, paid: 302000, not_split: null, eo: 42819, eo_v: 526000, ep: 3241, ep_v: 302000, creator_rp: 33000000, spend_rp: 15100000, cost_org_rp: 22000000, cost_paid_rp: 15100000, v6s: 75500, v6s_spend_rp: 15100000 });
-  const instagram = partsOf({ pieces_planned: 8, pieces_posted: 8, views: 688000, org: 183000, paid: 0, not_split: 505000, eo: 1500, eo_v: 33000, ep: null, ep_v: null, creator_rp: 20000000, spend_rp: 9600000, cost_org_rp: 8000000, cost_paid_rp: null, thru: 54000, thru_spend_rp: 9600000 });
+  const tiktok = partsOf({ pieces_planned: 7, pieces_posted: 6, views: 828000, org: 526000, paid: 302000, not_split: null, eo: 42819, eo_v: 526000, ep: 3241, ep_v: 302000, creator_rp: 18319480.53, spend_rp: 15100000, cost_org_rp: 13224242.43, cost_paid_rp: 15100000, v6s: 75500, v6s_spend_rp: 15100000 });
+  const instagram = partsOf({ pieces_planned: 8, pieces_posted: 8, views: 688000, org: 183000, paid: 0, not_split: 505000, eo: 1500, eo_v: 33000, ep: null, ep_v: null, creator_rp: 11508741.26, spend_rp: 9600000, cost_org_rp: 5076923.08, cost_paid_rp: null, thru: 54000, thru_spend_rp: 9600000 });
   const all = addParts([tiktok, instagram]);
   assert.equal(all.views, 1516000);
   assert.equal(all.not_split, 505000);

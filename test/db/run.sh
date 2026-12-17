@@ -68,7 +68,7 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
 check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 20
 echo "4. The screens' views (db/migrations/002_views.sql) against test/KNOWN-TOTALS.md, 14 January 2027"
@@ -97,6 +97,7 @@ check "a range ending after the latest day stops at it (rule R1)" "$($V "select 
 echo "   Needs attention and the run (db/migrations/004_attention.sql, step 2j-3)"
 check "v_needs_attention holds the 24 open issues and 3 unmatched ads" "$($Q -c "select count(*) from kol_report_test.v_needs_attention")" 27
 check "who acts: read failed, unmatched ad, data check" "$($Q -c "select string_agg(who, ',' order by kind) from (select distinct kind, who from kol_report_test.v_needs_attention where kind in ('read_failed','unmatched_ad','data_check_failed')) x")" "Thalia,KOL Executive,Digital ops"
+check "data checks C4 and C5 go to Ian, C7 is information (005, step 1e-5)" "$($Q -c "begin; insert into kol_report_test.issues (kind, mp_code, subject, is_test_data) values ('data_check_failed','MP-2701-901','C4 TikTok',true),('data_check_failed','MP-2701-901','C5 Meta',true),('data_check_failed','MP-2701-901','C7 KC-2701-902-C021',true); select string_agg(subject || '=' || who || '/' || kind_group, ',' order by subject) from kol_report_test.v_needs_attention where subject in ('C4 TikTok','C5 Meta','C7 KC-2701-902-C021'); rollback;" | grep -E '^C4')" "C4 TikTok=Ian/fix,C5 Meta=Ian/fix,C7 KC-2701-902-C021=Thalia/know"
 check "dropped is for information only" "$($Q -c "select kind_group from kol_report_test.v_needs_attention where kind = 'dropped'")" know
 check "a resolved issue leaves Needs attention" "$($Q -c "begin; update kol_report_test.issues set resolved_at = now() where kind = 'dropped'; select count(*) from kol_report_test.v_needs_attention; rollback;" | grep -E '^[0-9]+$')" 26
 check "latest job run per job" "$($Q -c "begin; insert into kol_report_test.job_runs (job, trigger, started_at, finished_at, result) values ('fetcher','timer','2027-01-14 00:15+07','2027-01-14 00:19+07','failed'), ('fetcher','retry','2027-01-14 00:50+07','2027-01-14 00:54+07','ok'); select result from kol_report_test.v_job_latest where job = 'fetcher'; rollback;" | grep -E '^(ok|failed)$')" ok
