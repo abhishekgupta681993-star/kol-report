@@ -2,7 +2,7 @@
 
 Run from the repository root:  python3 test/tools/make_fixtures.py
 Everything here is invented (Demo data): the client, brand, creators, codes, links and figures.
-The reference model at the bottom follows docs/SPEC-DATA-JOBS.md version 0.3. A build matches the known totals;
+The reference model at the bottom follows docs/SPEC-DATA-JOBS.md version 0.7. A build matches the known totals;
 a figure that does not match is never fixed by changing this file without the build manager.
 """
 import json, os, copy
@@ -607,14 +607,19 @@ def piece_rows():
                 r.update(state="not boosted", vpaid=0, vorg=r["views"], epaid=0, eorg=r["eng"])
             elif not covered:
                 r.update(state="paid not yet in", vpaid=None, vorg=None, epaid=None, eorg=None)
-            elif pt is None:
+            elif pt is None and not has_ad(n):
                 r.update(state="boosted with no ad", vpaid=None, vorg=None, epaid=None, eorg=None)
-            elif r["views"] is None or r["views"] - pt["views"] < 0:
-                r.update(state="check", vpaid=None, vorg=None, epaid=None, eorg=None)
             else:
-                eo = None if r["eng"] is None else r["eng"] - pt["eng"]
-                r.update(state="paid in", vpaid=pt["views"], vorg=r["views"] - pt["views"], epaid=pt["eng"],
-                         eorg=eo if (eo is None or eo >= 0) else None)
+                # Spec M4 (0.7, step 1e-5): a matched ad counts from the first covered day, its paid sums 0 before
+                # its first row; `check` needs a total views figure below the paid views.
+                pv = pt or dict(views=0, eng=0)
+                if r["views"] is not None and r["views"] - pv["views"] < 0:
+                    r.update(state="check", vpaid=None, vorg=None, epaid=None, eorg=None)
+                else:
+                    vo = None if r["views"] is None else r["views"] - pv["views"]
+                    eo = None if r["eng"] is None else r["eng"] - pv["eng"]
+                    r.update(state="paid in", vpaid=pv["views"], vorg=vo, epaid=pv["eng"],
+                             eorg=eo if (eo is None or eo >= 0) else None)
             if r["views"] is None:  # no total: neither part is known (spec M4)
                 r.update(vpaid=None, vorg=None, epaid=None, eorg=None)
             if r["hidden"]:
@@ -919,7 +924,8 @@ CHECK_CASES = [
     _case("check-C7", "C7", "A fetched reading of " + code(21) + " for 13 January 2027 (its day 7) is added with "
           "25,000 views; the creator's day 7 screenshot says 33,000.", "table",
           {"table": "post_readings", "insert": {"content_code": code(21), "reading_date": "2027-01-13",
-                                                "source": "apify", "views": 25000},
+                                                "source": "apify", "views": 25000,
+                                                "apify_run_id": "case-C7", "raw": {}},
            "when": "after the fetcher, before the merge"},
           lambda S: S["readings"].append(dict(code=code(21), date=d(13), views=25000, flag=None))),
 ]
@@ -946,7 +952,8 @@ w("# KOL Reporting: known totals of the invented test campaign")
 w("")
 w("Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, "
   "which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: "
-  "`docs/SPEC-DATA-JOBS.md` version 0.3.")
+  "`docs/SPEC-DATA-JOBS.md` version 0.7 (the nightly checks of section 6 from 0.5; creator fees spread in sections "
+  "2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7).")
 w("")
 w("Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A "
   "figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by "
@@ -959,13 +966,13 @@ w("Settings: `test/fixtures/settings.json` (split on). LinkTrace: `linktrace-cod
 w("")
 w("| Morning | Sheet reader | Fetcher (reading date) | Paid copier | Then |")
 w("|---|---|---|---|---|")
-w(f"| 1 | 13 January 2027 05:30: `sheets/{SHEET_A}-morning-1.json`, `sheets/{SHEET_C}.json` | 06:00 (12 January): "
+w(f"| 1 | 13 January 2027 00:05: `sheets/{SHEET_A}-morning-1.json`, `sheets/{SHEET_C}.json` | 00:15 (12 January): "
   "`apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | merge after each job |")
-w(f"| 2 | 14 January 2027 05:30: `sheets/{SHEET_A}-morning-2.json`, sheet C again | 06:00 (13 January); Instagram "
-  "run 1 still RUNNING at 06:30, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, "
+w(f"| 2 | 14 January 2027 00:05: `sheets/{SHEET_A}-morning-2.json`, sheet C again | 00:15 (13 January); Instagram "
+  "run 1 still RUNNING at 00:45, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, "
   "ignored) | merge after each job |")
-w(f"| 3 | 15 January 2027 05:30: `sheets/{SHEET_A}-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | "
-  "06:00 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |")
+w(f"| 3 | 15 January 2027 00:05: `sheets/{SHEET_A}-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | "
+  "00:15 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |")
 w("")
 w("The sheet cases in `sheet-cases.json` are run separately, each on its own copy of morning 1.")
 w("")
@@ -1101,9 +1108,10 @@ for n, dd, note in [(5, 12, "paid views to date exceed the total: check"), (5, 1
 w("")
 w("## 3. campaign_daily for " + MP)
 w("")
-w("5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and "
-  "status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and "
-  "ad_impressions count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to "
+w("5 to 11 January: no reading yet, so impressions, every view and engagement figure, the engagement rates, "
+  "cpv_organic, cpv_paid, cpv_blended, organic_share, goal_elapsed, pace and status are empty (spec M8, M9). "
+  "pieces_planned, time_elapsed and paid_complete are filled every day; pieces_posted, creator_spend_rp, "
+  "paid_spend_rp, views_paid_6s, thruplays, ad_impressions, cost_per_6s and cost_per_thruplay count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to "
   "18 January); on 11 January they are " + f"{campaign_row(d(11))['posted']} pieces, creator spend Rp "
   + f(campaign_row(d(11))["creator"]) + ", paid spend Rp " + f(campaign_row(d(11))["pspend"]) + " and "
   + f(campaign_row(d(11))["f6"]) + " 6-second views. Every day is in `test/seed/test-campaign.json`. "
@@ -1135,17 +1143,22 @@ w("Rates and costs are shown to 4 and 2 decimals; a build compares them to at le
 w("")
 w("## 4. The same campaign with the split off (split_on false)")
 w("")
-w("Every piece that is boosted or has a matched ad is `paid not yet in`; nothing else changes.")
+w("Every piece that is boosted or has a matched ad is `paid not yet in`, so `boosted_no_ad` (" + code(7) + ") and "
+  "`organic_below_zero` (" + code(5) + ") are not raised. The figures below change; impressions, spend, 6-second "
+  "views, ThruPlays, ad impressions, the blended cost per view, cost per 6-second view, cost per ThruPlay, pace and "
+  "paid_complete are as in section 3.")
 w("")
 w("| Column | 12 January | 13 January | 14 January |")
 w("|---|---|---|---|")
 rows_off = [campaign_row(d(x), split_on=False) for x in (12, 13, 14)]
 for label, k in [("views_organic", "vorg"), ("views_paid", "vpaid"), ("views_not_split", "not_split"),
-                 ("eng_organic", "eorg"), ("er_organic", "er_o"), ("cpv_organic", "cpv_o")]:
+                 ("eng_organic", "eorg"), ("eng_paid", "epaid"), ("eng_blended", "eblend"), ("er_organic", "er_o"),
+                 ("er_paid", "er_p"), ("er_blended", "er_b"), ("cpv_organic", "cpv_o"), ("cpv_paid", "cpv_p"),
+                 ("organic_share", "org_share")]:
     vals = []
     for r in rows_off:
         v = r[k]
-        vals.append(f"{v:.4f}" if isinstance(v, float) and k == "er_o" else (f"{v:,.2f}" if isinstance(v, float) else f(v)))
+        vals.append(f"{v:.4f}" if isinstance(v, float) and k in ("er_o", "er_p", "er_b", "org_share") else (f"{v:,.2f}" if isinstance(v, float) else f(v)))
     w(f"| {label} | " + " | ".join(vals) + " |")
 w("")
 w("## 5. Run twice")
@@ -1300,7 +1313,7 @@ write("check-cases.json", {
               "run, into a stored table between two jobs, or into the time the checks run. "
               "'expected_data_check_failed' is every open data_check_failed issue the case must leave for " + MP +
               " (other issue kinds are as test/KNOWN-TOTALS.md section 1, except where 'note' says)."),
-    "spec_version": "0.5",
+    "spec_version": "0.7",
     "base_expected_data_check_failed": [dict(subject=r["subject"], detail=r["detail"], urgent=r["urgent"])
                                         for r in CHECKS_BASE],
     "cases": CHECK_CASES})
@@ -1342,7 +1355,7 @@ seed = {
               "sheet_reads and job_runs, which belong to the whole copy, and the two other fixture campaigns. Every "
               "issue's first_seen and last_seen is the third morning (15 January 2027): the seed does not replay when "
               "each issue was first raised."),
-    "spec_version": "0.5",
+    "spec_version": "0.7",
     "campaign": MP,
     "tables": {},
 }
@@ -1354,7 +1367,7 @@ T["campaigns"] = [dict(
     live_on=d(8).isoformat(), impressions_target=2000000, organic_views_target=400000, paid_views_target=1600000,
     paid_6s_target=400000, organic_share_min=0.2, pace_band=0.1, creator_budget_rp=60000000, paid_budget_rp=40000000,
     organic_er_target=0.05, sheet_file_id=SHEET_A, workbook_version="0.7", visible_to_brand=False,
-    last_read_at=iso(wib(15, 5, 31)), last_read_result="ok", first_seen_at=iso(wib(13, 5, 31)), is_test_data=True)]
+    last_read_at=iso(wib(15, 0, 6)), last_read_result="ok", first_seen_at=iso(wib(13, 0, 6)), is_test_data=True)]
 
 T["creators"] = [dict(mp_code=MP, creator_key=f"{h} | {plat.lower()}", handle=h, platform=plat.lower(), followers=fol,
                       tier=tier, size_group=AN, planned_views=Pv, planned_engagements=Qv, client_cost_rp=BS,
@@ -1402,7 +1415,8 @@ RUN = {(1, "tiktok"): "run-tt-1", (2, "tiktok"): "run-tt-2", (3, "tiktok"): "run
        (1, "instagram"): "run-ig-1", (2, "instagram"): "run-ig-2b", (3, "instagram"): "run-ig-3"}
 for m in (1, 2, 3):
     rd = MORNINGS[m].day - 1
-    fetched = iso(wib(MORNINGS[m].day, 6, 12))
+    fetched = iso(wib(MORNINGS[m].day, 0, 27))   # fetcher 00:15 (spec D10)
+    fetched_ig = iso(wib(MORNINGS[m].day, 1, 16)) if m == 2 else fetched   # retry after the 00:45 check
     for n in sorted(TT):
         if rd not in TT[n] or TT[n][rd] == "no item":
             continue
@@ -1424,7 +1438,7 @@ for m in (1, 2, 3):
         it = ig_item(n, rd)
         hidden = it["likesCount"] == -1
         readings_seed.append(dict(
-            content_code=code(n), reading_date=d(rd).isoformat(), source="apify", fetched_at=fetched,
+            content_code=code(n), reading_date=d(rd).isoformat(), source="apify", fetched_at=fetched_ig,
             views=it["videoPlayCount"], likes=None if hidden else it["likesCount"], comments=it["commentsCount"],
             shares=None, saves=None, reposts=None, likes_hidden=hidden, followers=None,
             author_handle=it["ownerUsername"], posted_at=it["timestamp"], platform_post_id=it["shortCode"],
