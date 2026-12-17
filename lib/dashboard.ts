@@ -1,6 +1,8 @@
-// Everything the dashboard shows for one selection on the six-step level path (client, brand, campaign, platform,
-// creator, content), read from the views of db/migrations/002_views.sql. The selection lives in the address
-// (?client=&brand=&mp=&platform=&creator=&piece=&status=), so every screen can be linked and refreshed.
+// Everything the dashboard shows for one selection: the six-step level path (client, brand, campaign, platform,
+// creator, content), Live or All campaigns, a date range and a lens (Organic, Paid, Blended or Overall). Figures come
+// from f_piece_range (db/migrations/003_range.sql), which with no range gives the views' to-date figures
+// (db/migrations/002_views.sql); targets and plans from the views. The selection lives in the address
+// (?client=&brand=&mp=&platform=&creator=&piece=&status=&from=&to=&lens=), so every screen can be linked.
 import type postgres from "postgres";
 import { db } from "@/lib/db";
 import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type Parts, type Rates } from "@/lib/figures";
@@ -8,7 +10,10 @@ import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
 export type LevelKey = (typeof CHAIN)[number];
-export type Selection = Record<LevelKey, string> & { status: "live" | "all" };
+export const LENSES = ["overall", "organic", "paid", "blended"] as const;
+export type Lens = (typeof LENSES)[number];
+export const LENS_NAME: Record<Lens, string> = { overall: "Overall", organic: "Organic", paid: "Paid", blended: "Blended" };
+export type Selection = Record<LevelKey, string> & { status: "live" | "all"; from: string; to: string; lens: Lens };
 export const LEVEL_NAME: Record<LevelKey, string> = {
   client: "Client", brand: "Brand", mp: "Campaign", platform: "Platform", creator: "Creator", piece: "Content",
 };
@@ -22,13 +27,21 @@ const PLURAL: Record<LevelKey, string> = {
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function readSelection(sp: Record<string, string | string[] | undefined>): Selection {
   const one = (k: string) => {
     const v = sp[k];
     return (Array.isArray(v) ? v[0] : v ?? "").slice(0, 120);
   };
-  const sel = { status: one("status") === "all" ? "all" : "live" } as Selection;
+  const lens = one("lens") as Lens;
+  const sel = {
+    status: one("status") === "all" ? "all" : "live",
+    from: DAY.test(one("from")) ? one("from") : "",
+    to: DAY.test(one("to")) ? one("to") : "",
+    lens: LENSES.includes(lens) ? lens : "overall",
+  } as Selection;
+  if (sel.from && sel.to && sel.from > sel.to) [sel.from, sel.to] = [sel.to, sel.from];
   for (const k of CHAIN) sel[k] = one(k);
   return sel;
 }
@@ -40,8 +53,9 @@ export function levelOf(sel: Selection): LevelKey | "" {
   return l;
 }
 
+type Change = Partial<Record<LevelKey | "status" | "from" | "to" | "lens", string>>;
 /** An address for the selection with some keys changed; choosing a level clears every level below it. */
-export function hrefFor(sel: Selection, change: Partial<Record<LevelKey | "status", string>>): string {
+export function hrefFor(sel: Selection, change: Change): string {
   const next: Record<string, string> = { ...sel };
   for (const [k, v] of Object.entries(change)) {
     next[k] = v ?? "";
@@ -51,6 +65,9 @@ export function hrefFor(sel: Selection, change: Partial<Record<LevelKey | "statu
   const q = new URLSearchParams();
   for (const k of CHAIN) if (next[k]) q.set(k, next[k]);
   if (next.status === "all") q.set("status", "all");
+  if (next.from) q.set("from", next.from);
+  if (next.to) q.set("to", next.to);
+  if (next.lens && next.lens !== "overall") q.set("lens", next.lens);
   const t = q.toString();
   return t ? `/?${t}` : "/";
 }
@@ -58,19 +75,24 @@ export function hrefFor(sel: Selection, change: Partial<Record<LevelKey | "statu
 export type Option = { value: string; label: string };
 export type Figures = {
   mode: "campaign" | "platform" | "creator" | "piece";
-  parts: Parts; rates: Rates;
-  target: number | null; // impressions target (campaign, platform) or planned views (creator, piece)
-  plan: number | null; // plan to date (campaign, platform)
-  pace: number | null; // achieved / plan to date, or organic / planned at creator and piece level
+  lens: Lens; parts: Parts; rates: Rates;
+  views: number | null; // the lens's views: total (overall, blended), organic or paid
+  target: number | null; // the lens's target (campaign, platform) or planned views (creator, piece)
+  plan: number | null; // plan for the range or to date (campaign, platform)
+  pace: number | null; // lens views / plan, or organic / planned at creator and piece level
   status: "on pace" | "ahead" | "behind" | null;
+  er: number | null; cpv: number | null; // the lens's engagement rate and cost per view
   shareMin: number | null; erTarget: number | null; planCpv: number | null;
+  plan6s: number | null; // TikTok paid 6-second views planned for the range or to date
+  target6s: number | null; // the whole TikTok paid 6-second target (Social plan N11, or the paid lines' planned 6-second views)
+  postedInRange: number; baseMissing: string[];
 };
 export type TableRow = {
   key: string; href: string; name: string; sub: string; fig: Figures; posted: string; statusChip?: Chip; flag: boolean;
 };
 export type Chip = { tone: "up" | "warn" | "flat" | "info" | "down"; text: string };
 export type Curve = {
-  mode: Figures["mode"]; label: string; dates: string[]; plan: number[]; total: (number | null)[];
+  mode: Figures["mode"]; lens: Lens; label: string; dates: string[]; plan: number[]; total: (number | null)[];
   org: (number | null)[]; paid: (number | null)[]; ns: (number | null)[]; solidTo: string | null; asOf: string | null;
 };
 export type Trace = { state: "ok" | "w" | "n"; title: string; text: string }[];
@@ -79,17 +101,19 @@ export type Reading = {
   paidState: string | null; fetchedAt: string | null; error: string | null; unchecked: boolean; boosted: boolean;
 };
 export type Shot = { label: string; date: string; typed: number | null; fetched: number | null };
+export type RankItem = { code: string; href: string; handle: string; sub: string; org: number; ratio: number };
 
 export type Dashboard = {
   sel: Selection; level: LevelKey | ""; title: string; period: string;
   options: Record<LevelKey, Option[]>;
   campaigns: Row[]; demo: boolean; asOf: string | null; paidTo: string | null; unchecked: boolean; updatedAt: Date | null;
+  rangeEnd: string | null; // the last day the figures count (rule R1)
   fig: Figures | null; piece: Row | null; curve: Curve | null;
   next: { key: LevelKey; title: string; rows: TableRow[] } | null;
+  topCreators: TableRow[] | null;
   top: { top: RankItem[]; weakest: RankItem[] } | null;
   trace: Trace | null; shots: Shot[]; readings: Reading[];
 };
-export type RankItem = { code: string; href: string; handle: string; sub: string; org: number; ratio: number };
 
 function pieceParts(p: Row): Parts {
   return partsOf({
@@ -103,51 +127,114 @@ function pieceParts(p: Row): Parts {
 const minOf = (xs: (string | null)[]) => xs.filter(Boolean).sort()[0] ?? null;
 const maxOf = (xs: (string | null)[]) => xs.filter(Boolean).sort().at(-1) ?? null;
 const same = <T,>(xs: T[]) => (xs.length && xs.every((x) => x === xs[0]) ? xs[0] : null);
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-/** Campaign-mode figures for a set of campaigns: impressions against the target and the plan to date (K27 to K29). */
-function campaignFigures(camps: Row[], sums: Map<string, Parts>): Figures {
-  const parts = addParts(camps.map((c) => sums.get(s(c.mp_code))).filter(Boolean) as Parts[]);
-  let target: number | null = null, plan: number | null = null;
-  for (const c of camps) {
-    const t = num(c.impressions_target);
-    if (t === null) continue;
-    target = (target ?? 0) + t;
-    if (c.as_of && c.start_date && c.end_date) plan = (plan ?? 0) + t * timeElapsed(s(c.as_of), s(c.start_date), s(c.end_date));
-  }
-  const pace = parts.views !== null && plan ? parts.views / plan : null;
-  const band = same(camps.map((c) => num(c.pace_band))) ?? 0.1;
-  const budgets = camps.reduce((a, c) => a + (num(c.creator_budget_rp) ?? 0) + (num(c.paid_budget_rp) ?? 0), 0);
+/** Share of a campaign's time that falls in the range (K27, rule R1): time elapsed at the end less at the day before. */
+export function timeShare(c: Row, from: string, to: string): number {
+  if (!c.as_of || !c.start_date || !c.end_date) return 0;
+  const start = s(c.start_date), end = s(c.end_date);
+  const e = to && to < s(c.as_of) ? to : s(c.as_of);
+  const a = timeElapsed(e, start, end);
+  const b = from ? timeElapsed(addDays(from, -1), start, end) : 0;
+  return Math.max(0, a - b);
+}
+
+const lensViews = (p: Parts, lens: Lens) => (lens === "organic" ? p.org : lens === "paid" ? p.paid : p.views);
+function lensRates(r: Rates, lens: Lens): { er: number | null; cpv: number | null } {
+  if (lens === "organic") return { er: r.erO, cpv: r.cpvO };
+  if (lens === "paid") return { er: r.erP, cpv: r.cpvP };
+  if (lens === "blended") return { er: r.erB, cpv: r.cpvB };
+  return { er: r.erO, cpv: r.cpvB };
+}
+/** A campaign's target for the lens: views (Social plan N8), organic or paid views targets. */
+const campaignTarget = (c: Row, lens: Lens) =>
+  num(lens === "organic" ? c.organic_views_target : lens === "paid" ? c.paid_views_target : c.impressions_target);
+
+type Ctx = { sel: Selection; camps: Map<string, Row>; plat: Map<string, Row>; platTotals: Map<string, { pieces: number; lines: number }> };
+
+const ranged = (ctx: Ctx) => !!(ctx.sel.from || ctx.sel.to);
+function baseFig(ctx: Ctx, mode: Figures["mode"], rows: Row[], cs: Row[]): Omit<Figures, "target" | "plan" | "pace" | "status" | "planCpv" | "plan6s" | "target6s"> {
+  const lens = ctx.sel.lens;
+  const parts = addParts(rows.map(pieceParts));
+  const r = rates(parts);
+  // K37 (to decide): in a date range creator fees count on the posting day (R5), so with no piece posted inside the
+  // range the organic cost per view would read Rp 0. It is shown as not known instead.
+  if (ranged(ctx) && !rows.some((p) => Number(p.c_posted_in_range ?? 0) > 0)) r.cpvO = null;
+  const { er, cpv } = lensRates(r, lens);
   return {
-    mode: "campaign", parts, rates: rates(parts), target, plan, pace, status: paceStatus(pace, band),
-    shareMin: same(camps.map((c) => num(c.organic_share_min))), erTarget: same(camps.map((c) => num(c.organic_er_target))),
-    planCpv: target && budgets ? budgets / target : null, // K36: (creator budget + paid budget) / impressions target
+    mode, lens, parts, rates: r, views: lensViews(parts, lens), er, cpv,
+    shareMin: same(cs.map((c) => num(c.organic_share_min))), erTarget: lens === "organic" || lens === "overall" ? same(cs.map((c) => num(c.organic_er_target))) : null,
+    postedInRange: rows.reduce((a, p) => a + Number(p.c_posted_in_range ?? 0), 0),
+    baseMissing: rows.filter((p) => p.base_missing === true).map((p) => s(p.content_code)),
   };
 }
 
-function platformFigures(rows: Row[], camps: Map<string, Row>): Figures {
-  const parts = addParts(rows.map(partsOf));
-  let target: number | null = null, plan: number | null = null;
-  for (const r of rows) {
-    const t = num(r.platform_target) ?? 0; // K35
-    if (!t) continue;
-    target = (target ?? 0) + t;
-    const c = camps.get(s(r.mp_code));
-    if (c?.as_of && c.start_date && c.end_date) plan = (plan ?? 0) + t * timeElapsed(s(c.as_of), s(c.start_date), s(c.end_date));
+/** Campaign-mode figures: the lens's views against the target and the plan for the range or to date (K27 to K29). */
+function campaignFigures(ctx: Ctx, rows: Row[], cs: Row[]): Figures {
+  const { lens } = ctx.sel;
+  const b = baseFig(ctx, "campaign", rows, cs);
+  let target: number | null = null, plan: number | null = null, plan6s: number | null = null, target6s: number | null = null;
+  for (const c of cs) {
+    const t = campaignTarget(c, lens);
+    const share = timeShare(c, ctx.sel.from, ctx.sel.to);
+    if (t !== null) { target = (target ?? 0) + t; plan = (plan ?? 0) + t * share; }
+    if (num(c.paid_6s_target) !== null) { target6s = (target6s ?? 0) + Number(c.paid_6s_target); plan6s = (plan6s ?? 0) + Number(c.paid_6s_target) * share; }
   }
-  const pace = parts.views !== null && plan ? parts.views / plan : null;
-  const cs = rows.map((r) => camps.get(s(r.mp_code))).filter(Boolean) as Row[];
+  const pace = b.views !== null && plan ? b.views / plan : null;
+  const band = same(cs.map((c) => num(c.pace_band))) ?? 0.1;
+  const budgets = cs.reduce((a, c) => a + (num(c.creator_budget_rp) ?? 0) + (num(c.paid_budget_rp) ?? 0), 0);
+  const allTarget = cs.reduce((a, c) => a + (num(c.impressions_target) ?? 0), 0);
   return {
-    mode: "platform", parts, rates: rates(parts), target, plan, pace, status: paceStatus(pace),
-    shareMin: same(cs.map((c) => num(c.organic_share_min))), erTarget: same(cs.map((c) => num(c.organic_er_target))), planCpv: null,
+    ...b, target, plan, pace, status: paceStatus(pace, band), plan6s, target6s,
+    // K36: (creator budget + paid budget) / views target, against the blended cost per view only
+    // and only to date: a range's spend and views do not line up with the whole budget (K37)
+    planCpv: (lens === "overall" || lens === "blended") && !ranged(ctx) && allTarget && budgets ? budgets / allTarget : null,
   };
 }
 
-function plannedFigures(mode: "creator" | "piece", parts: Parts, planned: number | null, cs: Row[]): Figures {
-  const pace = parts.org !== null && planned ? parts.org / planned : null;
+/** A platform's target for the lens (K35): the campaign's target shared out by the platform's planned views. */
+function platformTarget(ctx: Ctx, mp: string, platform: string): { t: number | null; t6s: number | null } {
+  const r = ctx.plat.get(`${mp}|${platform}`), c = ctx.camps.get(mp), tot = ctx.platTotals.get(mp);
+  if (!r || !c || !tot) return { t: null, t6s: null };
+  const lens = ctx.sel.lens;
+  let t: number | null;
+  if (lens === "organic") t = tot.pieces && num(c.organic_views_target) !== null ? Number(c.organic_views_target) * (num(r.planned_views) ?? 0) / tot.pieces : null;
+  else if (lens === "paid") t = tot.lines && num(c.paid_views_target) !== null ? Number(c.paid_views_target) * (num(r.paid_line_planned_views) ?? 0) / tot.lines : null;
+  else t = num(r.platform_target);
+  return { t, t6s: num(r.paid_line_planned_6s) };
+}
+
+function platformFigures(ctx: Ctx, groups: { mp: string; platform: string; rows: Row[] }[]): Figures {
+  const rows = groups.flatMap((g) => g.rows);
+  const cs = [...new Set(groups.map((g) => g.mp))].map((m) => ctx.camps.get(m)!).filter(Boolean);
+  const b = baseFig(ctx, "platform", rows, cs);
+  let target: number | null = null, plan: number | null = null, plan6s: number | null = null, target6s: number | null = null;
+  for (const g of groups) {
+    const c = ctx.camps.get(g.mp);
+    if (!c) continue;
+    const { t, t6s } = platformTarget(ctx, g.mp, g.platform);
+    const share = timeShare(c, ctx.sel.from, ctx.sel.to);
+    if (t !== null && t > 0) { target = (target ?? 0) + t; plan = (plan ?? 0) + t * share; }
+    if (t6s) { target6s = (target6s ?? 0) + t6s; plan6s = (plan6s ?? 0) + t6s * share; }
+  }
+  const pace = b.views !== null && plan ? b.views / plan : null;
+  return { ...b, target, plan, pace, status: paceStatus(pace), planCpv: null, plan6s, target6s };
+}
+
+function plannedFigures(ctx: Ctx, mode: "creator" | "piece", rows: Row[], planned: number | null, cs: Row[]): Figures {
+  const b = baseFig(ctx, mode, rows, cs);
+  const paidLens = ctx.sel.lens === "paid";
+  // R7: in a range, a creator's or piece's pace counts only the pieces posted inside the range, against their planned views
+  let org = b.parts.org;
+  if (ctx.sel.from || ctx.sel.to) {
+    const inside = rows.filter((p) => Number(p.c_posted_in_range ?? 0) > 0);
+    planned = inside.length ? inside.reduce((a, p) => a + (num(p.planned_views) ?? 0), 0) : null;
+    org = addParts(inside.map(pieceParts)).org;
+  }
+  const pace = !paidLens && org !== null && planned ? org / planned : null;
   return {
-    mode, parts, rates: rates(parts), target: planned, plan: null, pace,
+    ...b, target: paidLens ? null : planned, plan: null, pace, plan6s: null, target6s: null, planCpv: null,
     status: pace === null ? null : pace < 0.9 ? "behind" : pace > 1.1 ? "ahead" : "on pace",
-    shareMin: same(cs.map((c) => num(c.organic_share_min))), erTarget: same(cs.map((c) => num(c.organic_er_target))), planCpv: null,
   };
 }
 
@@ -172,30 +259,41 @@ export function pieceChip(p: Row, asOf: string | null, campaignState: string): C
 export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promise<Dashboard> {
   const sql = sqlIn ?? db();
   const all = (await sql`select * from v_campaign_now order by client, brand, start_date, mp_code`) as unknown as Row[];
-  const shown = all.filter((c) => sel.status === "all" || s(c.state) === "live" || s(c.mp_code) === sel.mp);
+  // A range keeps the campaigns that run during it, in Live and All campaigns alike
+  const overlaps = (c: Row) => (!sel.from || s(c.end_date) >= sel.from) && (!sel.to || s(c.start_date) <= sel.to);
+  const shown = all.filter((c) => (sel.status === "all" || s(c.state) === "live" || s(c.mp_code) === sel.mp) && (overlaps(c) || s(c.mp_code) === sel.mp));
   const byClient = shown.filter((c) => !sel.client || s(c.client) === sel.client);
   const byBrand = byClient.filter((c) => !sel.brand || s(c.brand) === sel.brand);
   const scope = byBrand.filter((c) => !sel.mp || s(c.mp_code) === sel.mp);
   const mps = scope.map((c) => s(c.mp_code));
   const campMap = new Map(scope.map((c) => [s(c.mp_code), c]));
+  const from = sel.from || null, to = sel.to || null;
 
-  const [sumRows, platRows, creatorRows, pieceRows, checks] = mps.length
-    ? await Promise.all([
-        sql`select * from v_campaign_sums where mp_code = any(${mps})`,
-        sql`select * from v_by_platform where mp_code = any(${mps}) order by platform`,
-        sql`select * from v_creator_now where mp_code = any(${mps}) order by handle`,
+  const [rangeRows, platRows, creatorRows, pieceRows, checks] = mps.length
+    ? ((await Promise.all([
+        sql`select * from f_piece_range(${from}::date, ${to}::date) where mp_code = any(${mps}) order by content_code`,
+        sql`select b.*, (select coalesce(sum(l.planned_views_6s), 0) from paid_lines l where l.mp_code = b.mp_code and l.platform = b.platform) as paid_line_planned_6s
+            from v_by_platform b where b.mp_code = any(${mps}) order by b.platform`,
+        sql`select mp_code, creator_key, creator_planned_views from v_creator_now where mp_code = any(${mps})`,
         sql`select * from v_piece_now where mp_code = any(${mps}) order by content_code`,
         sql`select mp_code, week_start from weekly_checks where mp_code = any(${mps})`,
-      ]) as unknown as Row[][]
+      ])) as unknown as Row[][])
     : [[], [], [], [], []];
-  const sums = new Map(sumRows.map((r) => [s(r.mp_code), partsOf(r)]));
   const checked = new Set(checks.map((r) => `${s(r.mp_code)}|${s(r.week_start)}`));
+  const plat = new Map(platRows.map((r) => [`${s(r.mp_code)}|${s(r.platform)}`, r]));
+  const platTotals = new Map<string, { pieces: number; lines: number }>();
+  for (const r of platRows) {
+    const t = platTotals.get(s(r.mp_code)) ?? { pieces: 0, lines: 0 };
+    t.pieces += num(r.planned_views) ?? 0;
+    t.lines += num(r.paid_line_planned_views) ?? 0;
+    platTotals.set(s(r.mp_code), t);
+  }
+  const creatorPlan = new Map(creatorRows.map((r) => [`${s(r.mp_code)}|${s(r.creator_key)}`, num(r.creator_planned_views)]));
+  const ctx: Ctx = { sel, camps: campMap, plat, platTotals };
+  const detail = new Map(pieceRows.map((p) => [s(p.content_code), p]));
 
-  const plats = platRows.filter((r) => !sel.platform || s(r.platform) === sel.platform);
-  const creators = creatorRows.filter((r) => !sel.platform || s(r.platform) === sel.platform);
-  const inSums = pieceRows.filter((p) => p.in_sums === true);
-  const pieces = inSums.filter((p) => (!sel.platform || s(p.platform) === sel.platform) && (!sel.creator || s(p.creator_key) === sel.creator));
-  const scopedCreators = creators.filter((r) => !sel.creator || s(r.creator_key) === sel.creator);
+  const inPlatform = rangeRows.filter((p) => !sel.platform || s(p.platform) === sel.platform);
+  const inCreator = inPlatform.filter((p) => !sel.creator || s(p.creator_key) === sel.creator);
 
   const uniq = (rows: Row[], v: (r: Row) => string, l: (r: Row) => string): Option[] => {
     const m = new Map<string, string>();
@@ -207,28 +305,40 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
     brand: uniq(byClient, (r) => s(r.brand), (r) => s(r.brand)),
     mp: uniq(byBrand, (r) => s(r.mp_code), (r) => s(r.title) || s(r.mp_code)),
     platform: uniq(platRows, (r) => s(r.platform), (r) => platformName(s(r.platform))),
-    creator: uniq(creators, (r) => s(r.creator_key), (r) => `${s(r.handle)} (${platformName(s(r.platform))})`),
-    piece: uniq(pieces.length || !sel.piece ? pieces : inSums, (r) => s(r.content_code), (r) => `${s(r.content_code).slice(-4)} · ${s(r.handle)}`),
+    creator: uniq([...inPlatform].sort((a, b) => s(a.handle).localeCompare(s(b.handle))), (r) => s(r.creator_key), (r) => `${s(r.handle)} (${platformName(s(r.platform))})`),
+    piece: uniq(inCreator, (r) => s(r.content_code), (r) => `${s(r.content_code).slice(-4)} · ${s(r.handle)}`),
   };
 
   const level = levelOf(sel);
   const asOf = maxOf(scope.map((c) => s(c.as_of) || null));
+  const rangeEnd = asOf && sel.to && sel.to < asOf ? sel.to : asOf;
   const paidTo = minOf(scope.map((c) => s(c.paid_complete_to) || null));
   const unchecked = scope.some((c) => c.as_of && !c.as_of_checked);
   const updatedAt = scope.map((c) => c.last_read_at as Date | null).filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
   const demo = scope.some((c) => c.is_test_data === true);
 
+  // Grouping helpers
+  const group = (items: Row[], key: (r: Row) => string) => {
+    const m = new Map<string, Row[]>();
+    for (const r of items) { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k)!.push(r); }
+    return m;
+  };
+  const platGroups = (rows: Row[]) => [...group(rows, (r) => `${s(r.mp_code)}|${s(r.platform)}`)].map(([k, rs]) => ({ mp: k.split("|")[0], platform: k.split("|")[1], rows: rs }));
+  const creatorFig = (rows: Row[]) => {
+    const keys = [...new Set(rows.map((r) => `${s(r.mp_code)}|${s(r.creator_key)}`))];
+    const planned = keys.reduce<number | null>((a, k) => (creatorPlan.get(k) == null ? a : (a ?? 0) + Number(creatorPlan.get(k))), null);
+    return plannedFigures(ctx, "creator", rows, planned, [...new Set(rows.map((r) => s(r.mp_code)))].map((m) => campMap.get(m)!).filter(Boolean));
+  };
+
   // The figures of the selection
-  const piece = sel.piece ? pieceRows.find((p) => s(p.content_code) === sel.piece) ?? null : null;
+  const piece = sel.piece ? detail.get(sel.piece) ?? null : null;
+  const pieceRange = sel.piece ? rangeRows.find((p) => s(p.content_code) === sel.piece) ?? null : null;
   let fig: Figures | null = null;
   if (scope.length) {
-    if (piece) fig = plannedFigures("piece", pieceParts(piece), num(piece.planned_views), [campMap.get(s(piece.mp_code))!].filter(Boolean));
-    else if (sel.creator) {
-      const rows = scopedCreators;
-      const planned = rows.reduce<number | null>((a, r) => (num(r.creator_planned_views) === null ? a : (a ?? 0) + Number(r.creator_planned_views)), null);
-      fig = plannedFigures("creator", addParts(rows.map(partsOf)), planned, rows.map((r) => campMap.get(s(r.mp_code))!).filter(Boolean));
-    } else if (sel.platform) fig = platformFigures(plats, campMap);
-    else fig = campaignFigures(scope, sums);
+    if (piece && pieceRange) fig = plannedFigures(ctx, "piece", [pieceRange], num(piece.planned_views), [campMap.get(s(piece.mp_code))!].filter(Boolean));
+    else if (sel.creator) fig = creatorFig(inCreator);
+    else if (sel.platform) fig = platformFigures(ctx, platGroups(inPlatform));
+    else fig = campaignFigures(ctx, rangeRows, scope);
   }
 
   // Title and period
@@ -238,52 +348,48 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
   if (level === "brand") title = sel.brand;
   if (level === "mp" && camp) title = s(camp.title);
   if (level === "platform") title = `${platformName(sel.platform)} · ${camp ? s(camp.title) : sel.brand || sel.client || "all clients"}`;
-  if (level === "creator") { const c = scopedCreators[0]; title = c ? `${s(c.handle)} · ${platformName(s(c.platform))}` : "Creator"; }
+  if (level === "creator") { const c = inCreator[0]; title = c ? `${s(c.handle)} · ${platformName(s(c.platform))}` : "Creator"; }
   if (level === "piece" && piece) title = `${s(piece.content_code)} · ${s(piece.handle)}`;
   let period: string;
   if (camp) {
     const day = camp.as_of ? Math.round(timeElapsed(s(camp.as_of), s(camp.start_date), s(camp.end_date)) * Number(camp.days_total)) : null;
-    period = `${s(camp.mp_code)} · ${dayShortLong(s(camp.start_date))} to ${dayShortLong(s(camp.end_date))} · ${
+    period = `${s(camp.mp_code)} · ${dayShortYear(s(camp.start_date))} to ${dayShortYear(s(camp.end_date))} · ${
       s(camp.state) === "live" && day ? `day ${day} of ${s(camp.days_total)}` : s(camp.state)
     }`;
-  } else period = `${scope.length} campaign${scope.length === 1 ? "" : "s"}`;
+  } else period = plural(scope.length, "campaign");
 
   // The next level down
   const nextKey = (CHAIN.slice(level ? CHAIN.indexOf(level) + 1 : 0).find((k) => !sel[k]) ?? null) as LevelKey | null;
   let next: Dashboard["next"] = null;
+  const posted = (f: Figures) => `${f.parts.pieces_posted} of ${f.parts.pieces_planned}`;
   if (nextKey && scope.length && level !== "piece") {
     const rows: TableRow[] = [];
-    const group = (items: Row[], key: (r: Row) => string) => {
-      const m = new Map<string, Row[]>();
-      for (const r of items) { const k = key(r); if (!m.has(k)) m.set(k, []); m.get(k)!.push(r); }
-      return m;
-    };
-    const posted = (f: Figures) => `${f.parts.pieces_posted} of ${f.parts.pieces_planned}`;
     if (nextKey === "client" || nextKey === "brand" || nextKey === "mp") {
       const key = nextKey === "mp" ? "mp_code" : nextKey;
       for (const [k, cs] of group(scope, (r) => s(r[key]))) {
-        const f = campaignFigures(cs, sums);
+        const set = new Set(cs.map((c) => s(c.mp_code)));
+        const f = campaignFigures(ctx, rangeRows.filter((p) => set.has(s(p.mp_code))), cs);
         const sub = nextKey === "client" ? `${plural(new Set(cs.map((c) => s(c.brand))).size, "brand")} · ${plural(cs.length, "campaign")}`
           : nextKey === "brand" ? `${s(cs[0].client)} · ${plural(cs.length, "campaign")}`
           : `${k} · ${dayShort(s(cs[0].start_date))} to ${dayShort(s(cs[0].end_date))} · ${s(cs[0].state)}`;
         rows.push({ key: k, href: hrefFor(sel, { [nextKey]: k }), name: nextKey === "mp" ? s(cs[0].title) : k, sub, fig: f, posted: posted(f), flag: f.status === "behind" });
       }
     } else if (nextKey === "platform") {
-      for (const [k, rs] of group(platRows, (r) => s(r.platform))) {
-        const f = platformFigures(rs, campMap);
-        rows.push({ key: k, href: hrefFor(sel, { platform: k }), name: platformName(k), sub: plural(rs.reduce((a, r) => a + Number(r.creators), 0), "creator account"), fig: f, posted: posted(f), flag: f.status === "behind" });
+      for (const [k, rs] of group(rangeRows, (r) => s(r.platform))) {
+        const f = platformFigures(ctx, platGroups(rs));
+        rows.push({ key: k, href: hrefFor(sel, { platform: k }), name: platformName(k), sub: plural(new Set(rs.map((r) => `${s(r.mp_code)}|${s(r.creator_key)}`)).size, "creator account"), fig: f, posted: posted(f), flag: f.status === "behind" });
       }
     } else if (nextKey === "creator") {
-      for (const [k, rs] of group(creators, (r) => s(r.creator_key))) {
-        const planned = rs.reduce<number | null>((a, r) => (num(r.creator_planned_views) === null ? a : (a ?? 0) + Number(r.creator_planned_views)), null);
-        const f = plannedFigures("creator", addParts(rs.map(partsOf)), planned, rs.map((r) => campMap.get(s(r.mp_code))!).filter(Boolean));
+      for (const [k, rs] of group(inPlatform, (r) => s(r.creator_key))) {
+        const f = creatorFig(rs);
         const r0 = rs[0];
         rows.push({ key: k, href: hrefFor(sel, { creator: k, platform: sel.platform }), name: s(r0.handle), sub: `${s(r0.size_group) || s(r0.tier)} · ${platformName(s(r0.platform))} · ${compact(r0.followers)} followers`, fig: f, posted: posted(f), flag: f.status === "behind" });
       }
     } else if (nextKey === "piece") {
-      for (const p of pieces) {
+      for (const pr of inCreator) {
+        const p = detail.get(s(pr.content_code)) ?? pr;
         const c = campMap.get(s(p.mp_code));
-        const f = plannedFigures("piece", pieceParts(p), num(p.planned_views), c ? [c] : []);
+        const f = plannedFigures(ctx, "piece", [pr], num(p.planned_views), c ? [c] : []);
         const chip = pieceChip(p, s(c?.as_of) || null, s(c?.state));
         const sub = `${s(p.format)}${p.duration_s ? ` ${s(p.duration_s)}s` : ""} · ${p.date_posted ? `posted ${dayShort(s(p.date_posted))}` : p.posting_due ? `due ${dayShort(s(p.posting_due))}` : "not posted"}${p.boosted ? " · boosted" : ""}`;
         rows.push({ key: s(p.content_code), href: hrefFor(sel, { piece: s(p.content_code), creator: sel.creator || s(p.creator_key), platform: sel.platform || s(p.platform), mp: sel.mp || s(p.mp_code), brand: sel.brand || s(c?.brand), client: sel.client || s(c?.client) }), name: `${s(p.content_code).slice(-4)} · ${s(p.handle)}`, sub, fig: f, posted: "", statusChip: chip, flag: chip.tone === "warn" });
@@ -292,49 +398,29 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
     next = { key: nextKey, title: PLURAL[nextKey], rows };
   }
 
-  // The chart
-  let curve: Curve | null = null;
-  if (fig && scope.length) {
-    if (fig.mode === "campaign") {
-      const cr = (await sql`select * from v_campaign_curve where mp_code = any(${mps}) order by date`) as unknown as Row[];
-      curve = sumCurve("campaign", "Impressions against plan", cr.map((r) => ({
-        date: s(r.date), plan: num(r.plan_to_date) ?? 0, total: num(r.impressions), org: num(r.views_organic), paid: num(r.views_paid), ns: num(r.views_not_split),
-      })), paidTo, asOf);
-    } else {
-      const codes = (fig.mode === "piece" && piece ? [piece] : pieces).map((p) => s(p.content_code));
-      const pr = codes.length ? ((await sql`select * from v_piece_curve where content_code = any(${codes}) order by date`) as unknown as Row[]) : [];
-      const pts = pr.map((r) => ({ date: s(r.date), plan: 0, total: num(r.views_total), org: num(r.views_organic), paid: num(r.views_paid), ns: num(r.views_not_split) }));
-      if (fig.mode === "platform") {
-        const days = scope.flatMap((c) => dayRange(s(c.start_date), s(c.end_date)));
-        for (const d of days) pts.push({ date: d, plan: 0, total: null, org: null, paid: null, ns: null });
-        const c0 = sumCurve("platform", "Views against plan", pts, paidTo, asOf);
-        c0.plan = c0.dates.map((d) => plats.reduce((a, r) => {
-          const c = campMap.get(s(r.mp_code));
-          const t = num(r.platform_target) ?? 0;
-          return c ? a + t * timeElapsed(d, s(c.start_date), s(c.end_date)) : a;
-        }, 0)).map(Math.round);
-        curve = c0;
-      } else {
-        const sel2 = fig.mode === "piece" && piece ? [piece] : pieces;
-        const due = sel2.map((p) => s(p.posting_due || p.date_posted)).filter(Boolean).sort();
-        const start = due.length ? addDays(due[0], -1) : asOf ?? "";
-        const end = maxOf([asOf ? addDays(asOf, 1) : null, due.length ? addDays(due.at(-1)!, 1) : null]) ?? start;
-        for (const d of dayRange(start, end)) pts.push({ date: d, plan: 0, total: null, org: null, paid: null, ns: null });
-        const c0 = sumCurve(fig.mode, "Views against planned", pts.filter((p) => p.date >= start && p.date <= end), paidTo, asOf);
-        c0.plan = c0.dates.map((d) => sel2.reduce((a, p) => a + (s(p.posting_due || p.date_posted) && s(p.posting_due || p.date_posted) <= d ? num(p.planned_views) ?? 0 : 0), 0));
-        curve = c0;
-      }
-    }
+  // Top creators over the range, at brand level and above (Abhishek's review, 17 December 2026)
+  let topCreators: TableRow[] | null = null;
+  if (scope.length && (level === "" || level === "client" || level === "brand")) {
+    topCreators = [...group(inPlatform, (r) => s(r.creator_key))].map(([k, rs]) => {
+      const f = creatorFig(rs);
+      const r0 = rs[0];
+      const nc = new Set(rs.map((r) => s(r.mp_code))).size;
+      return { key: k, href: hrefFor(sel, { creator: k }), name: s(r0.handle), sub: `${s(r0.size_group) || s(r0.tier)} · ${platformName(s(r0.platform))} · ${plural(nc, "campaign")}`, fig: f, posted: posted(f), flag: f.status === "behind" };
+    }).filter((r) => r.fig.views !== null).sort((a, b) => (b.fig.views ?? 0) - (a.fig.views ?? 0)).slice(0, 10);
   }
 
-  // Top and weakest (K33), above content level
+  // The chart
+  let curve: Curve | null = null;
+  if (fig && scope.length) curve = await buildCurve(sql, sel, fig, scope, campMap, ctx, fig.mode === "piece" && pieceRange ? [pieceRange] : fig.mode === "creator" ? inCreator : fig.mode === "platform" ? inPlatform : rangeRows, detail, paidTo, asOf, rangeEnd, platGroups);
+
+  // Top and weakest (K33), above content level, over the range
   let top: Dashboard["top"] = null;
   if (scope.length && level !== "piece") {
-    const tw = topAndWeakest(pieces.map((p) => ({ ...p, content_code: s(p.content_code), views_organic: p.views_organic, planned_views: p.planned_views })));
+    const tw = topAndWeakest(inCreator.map((p) => ({ ...p, content_code: s(p.content_code), views_organic: p.c_org, planned_views: p.planned_views })));
     const item = (p: Row & { ratio: number }): RankItem => {
       const c = campMap.get(s(p.mp_code));
       return {
-        code: s(p.content_code), handle: s(p.handle), org: Number(p.views_organic), ratio: p.ratio,
+        code: s(p.content_code), handle: s(p.handle), org: Number(p.c_org), ratio: p.ratio,
         sub: `${platformName(s(p.platform))} ${s(p.format).toLowerCase()} · ${s(p.content_code).slice(-4)}`,
         href: hrefFor(sel, { client: s(c?.client), brand: s(c?.brand), mp: s(p.mp_code), platform: s(p.platform), creator: s(p.creator_key), piece: s(p.content_code) }),
       };
@@ -348,7 +434,6 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
   const readings: Reading[] = [];
   if (piece) {
     const code = s(piece.content_code);
-    const c = campMap.get(s(piece.mp_code));
     const [daily, reads, ads] = (await Promise.all([
       sql`select * from v_piece_curve where content_code = ${code} order by date desc`,
       sql`select reading_date, fetched_at, views, flag, error_code, author_handle, likes_hidden from post_readings where content_code = ${code} order by reading_date desc`,
@@ -356,6 +441,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
     ])) as unknown as Row[][];
     const readBy = new Map(reads.map((r) => [s(r.reading_date), r]));
     for (const d of daily) {
+      if ((sel.from && s(d.date) < sel.from) || (rangeEnd && s(d.date) > rangeEnd)) continue;
       const r = readBy.get(s(d.date));
       readings.push({
         date: s(d.date), views: num(d.views_total), paid: num(d.views_paid), org: num(d.views_organic), eng: num(d.eng_total),
@@ -374,18 +460,15 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
         shots.push({ label, date: day, typed: num(piece[k]), fetched: fetched ? num(fetched.views) : null });
       }
     }
-    void c;
   }
 
   return {
-    sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt,
-    fig, piece, curve, next, top, trace, shots, readings,
+    sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
+    fig, piece, curve, next, topCreators, top, trace, shots, readings,
   };
 }
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
-function dayShortLong(d: string) {
+function dayShortYear(d: string) {
   return dayShort(d) + " " + d.slice(0, 4);
 }
 
@@ -396,21 +479,92 @@ function dayRange(a: string, b: string): string[] {
   return out;
 }
 
-type Pt = { date: string; plan: number; total: number | null; org: number | null; paid: number | null; ns: number | null };
-function sumCurve(mode: Curve["mode"], label: string, pts: Pt[], solidTo: string | null, asOf: string | null): Curve {
-  const m = new Map<string, Pt>();
-  const add = (a: number | null, b: number | null) => (a === null && b === null ? null : (a ?? 0) + (b ?? 0));
-  for (const p of pts) {
-    const q = m.get(p.date);
-    if (!q) m.set(p.date, { ...p });
-    else m.set(p.date, { date: p.date, plan: q.plan + p.plan, total: add(q.total, p.total), org: add(q.org, p.org), paid: add(q.paid, p.paid), ns: add(q.ns, p.ns) });
+const LENS_LABEL: Record<Lens, string> = { overall: "Views", organic: "Organic views", paid: "Paid views", blended: "Views, blended" };
+
+/**
+ * The main chart. To date at campaign level: campaign_daily (v_campaign_curve). Otherwise, and for every range: the
+ * pieces' own days (v_piece_curve), each less its value on the day before the range (rules R2 to R4), so the chart's
+ * last point is the tiles' figure. The plan is the lens's target spread over the campaign's days.
+ */
+async function buildCurve(
+  sql: postgres.Sql, sel: Selection, fig: Figures, scope: Row[], campMap: Map<string, Row>, ctx: Ctx, rows: Row[], detail: Map<string, Row>,
+  paidTo: string | null, asOf: string | null, rangeEnd: string | null,
+  platGroups: (rows: Row[]) => { mp: string; platform: string; rows: Row[] }[],
+): Promise<Curve | null> {
+  const lens = sel.lens;
+  const label = fig.mode === "creator" || fig.mode === "piece" ? `${LENS_LABEL[lens]} against planned` : `${LENS_LABEL[lens]} against plan`;
+  const mps = scope.map((c) => s(c.mp_code));
+  const end = rangeEnd ?? asOf;
+  if (!end) return null;
+  // the days on the axis
+  let start: string, last: string;
+  if (fig.mode === "creator" || fig.mode === "piece") {
+    const due = rows.map((p) => s(detail.get(s(p.content_code))?.posting_due || p.date_posted)).filter(Boolean).sort();
+    start = sel.from || (due.length ? addDays(due[0], -1) : end);
+    last = sel.to ? end : maxOf([addDays(end, 1), due.length ? addDays(due.at(-1)!, 1) : null]) ?? end;
+  } else {
+    start = sel.from || minOf(scope.map((c) => s(c.start_date))) || end;
+    last = sel.to ? end : maxOf(scope.map((c) => s(c.end_date))) || end;
   }
-  const rows = [...m.values()].sort((a, b) => a.date.localeCompare(b.date));
-  return {
-    mode, label, dates: rows.map((r) => r.date), plan: rows.map((r) => r.plan), total: rows.map((r) => r.total),
-    org: rows.map((r) => (r.total === null ? null : r.org ?? 0)), paid: rows.map((r) => (r.total === null ? null : r.paid ?? 0)),
-    ns: rows.map((r) => (r.total === null ? null : r.ns ?? 0)), solidTo, asOf,
-  };
+  if (start > last) return null;
+  const dates = dayRange(start, last);
+  const total: (number | null)[] = dates.map(() => null), org = [...total], paid = [...total], ns = [...total];
+  const add = (arr: (number | null)[], i: number, v: number) => { arr[i] = (arr[i] ?? 0) + v; };
+
+  if (fig.mode === "campaign" && !sel.from && !sel.to) {
+    const cr = (await sql`select * from v_campaign_curve where mp_code = any(${mps}) order by date`) as unknown as Row[];
+    for (const r of cr) {
+      const i = dates.indexOf(s(r.date));
+      if (i < 0 || r.impressions === null) continue;
+      add(total, i, Number(r.impressions)); add(org, i, num(r.views_organic) ?? 0); add(paid, i, num(r.views_paid) ?? 0); add(ns, i, num(r.views_not_split) ?? 0);
+    }
+  } else {
+    const codes = rows.map((p) => s(p.content_code));
+    const pr = codes.length ? ((await sql`select * from v_piece_curve where content_code = any(${codes}) and date >= ${addDays(start, -1)}::date and date <= ${end}::date order by date`) as unknown as Row[]) : [];
+    const by = new Map<string, Map<string, Row>>();
+    for (const r of pr) { if (!by.has(s(r.content_code))) by.set(s(r.content_code), new Map()); by.get(s(r.content_code))!.set(s(r.date), r); }
+    for (const p of rows) {
+      const days = by.get(s(p.content_code));
+      if (!days) continue;
+      const posted = s(p.date_posted);
+      const zero = !sel.from || (posted && posted >= sel.from);
+      const b = zero ? null : days.get(addDays(sel.from, -1));
+      const base = !b || b.views_total === null ? { v: 0, o: 0 as number | null, p: 0 as number | null } : { v: Number(b.views_total), o: num(b.views_organic), p: num(b.views_paid) };
+      dates.forEach((d, i) => {
+        if (d > end) return;
+        const r = days.get(d);
+        if (!r || r.views_total === null) return;
+        const dv = Number(r.views_total) - base.v;
+        add(total, i, dv);
+        const o = num(r.views_organic), pp = num(r.views_paid);
+        if (o !== null && base.o !== null && pp !== null && base.p !== null) { add(org, i, o - base.o); add(paid, i, pp - base.p); add(ns, i, 0); }
+        else add(ns, i, dv);
+      });
+    }
+    dates.forEach((_, i) => { if (total[i] !== null) { org[i] = org[i] ?? 0; paid[i] = paid[i] ?? 0; ns[i] = ns[i] ?? 0; } });
+  }
+
+  // the plan line
+  let plan: number[];
+  if (fig.mode === "creator" || fig.mode === "piece") {
+    const items = rows.map((p) => detail.get(s(p.content_code)) ?? p);
+    plan = dates.map((d) => (lens === "paid" ? 0 : items.reduce((a, p) => {
+      const due = s(p.posting_due || p.date_posted);
+      if (!due || due > d) return a;
+      if (sel.from && due < sel.from) return a;
+      return a + (num(p.planned_views) ?? 0);
+    }, 0)));
+  } else {
+    const parts: { c: Row; t: number }[] = fig.mode === "platform"
+      ? platGroups(rows).map((g) => ({ c: campMap.get(g.mp)!, t: platformTarget(ctx, g.mp, g.platform).t ?? 0 })).filter((x) => x.c)
+      : scope.map((c) => ({ c, t: campaignTarget(c, lens) ?? 0 }));
+    plan = dates.map((d) => Math.round(parts.reduce((a, { c, t }) => {
+      const sd = s(c.start_date), ed = s(c.end_date);
+      const at = timeElapsed(d, sd, ed) - (sel.from ? timeElapsed(addDays(sel.from, -1), sd, ed) : 0);
+      return a + t * Math.max(0, at);
+    }, 0)));
+  }
+  return { mode: fig.mode, lens, label, dates, plan, total, org, paid, ns, solidTo: paidTo, asOf: end };
 }
 
 function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidTo: string | null, unchecked: boolean): Trace {
@@ -418,7 +572,7 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
   const posted = p.date_posted && (!asOf || s(p.date_posted) <= asOf);
   t.push({
     state: "ok", title: "Campaign workbook",
-    text: `Pieces row ${s(p.sheet_row) || "–"}: ${s(p.content_code)}, ${s(p.format)}${p.duration_s ? ` ${s(p.duration_s)}s` : ""}, planned ${p.planned_views === null ? "none (story)" : Number(p.planned_views).toLocaleString("en-US")}; date posted ${p.date_posted ? dayShortLong(s(p.date_posted)) : `not yet, due ${dayShortLong(s(p.posting_due))}`}${p.boosted ? `; Boosted Yes, paid line ${s(p.paid_line) || "–"}` : ""}`,
+    text: `Pieces row ${s(p.sheet_row) || "–"}: ${s(p.content_code)}, ${s(p.format)}${p.duration_s ? ` ${s(p.duration_s)}s` : ""}, planned ${p.planned_views === null ? "none (story)" : Number(p.planned_views).toLocaleString("en-US")}; date posted ${p.date_posted ? dayShortYear(s(p.date_posted)) : `not yet, due ${dayShortYear(s(p.posting_due))}`}${p.boosted ? `; Boosted Yes, paid line ${s(p.paid_line) || "–"}` : ""}`,
   });
   const linkOk = s(p.link_state) === "ok";
   t.push({
@@ -437,26 +591,26 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
     title: "Apify, 06:00 WIB",
     text: s(p.format) === "Story" ? "A story is never read; the proof link stands for it"
       : !last ? (posted && linkOk ? `No reading yet${lastErr ? `: ${lastErr}` : ""}` : "Nothing to read yet")
-      : `Reading for ${dayShortLong(s(last.reading_date))}: ${Number(last.views).toLocaleString("en-US")} views${last.flag ? `; flag: ${s(last.flag)}` : ""}${last.likes_hidden ? "; likes hidden" : ""}${lastErr ? `; latest read failed: ${lastErr}` : ""}`,
+      : `Reading for ${dayShortYear(s(last.reading_date))}: ${Number(last.views).toLocaleString("en-US")} views${last.flag ? `; flag: ${s(last.flag)}` : ""}${last.likes_hidden ? "; likes hidden" : ""}${lastErr ? `; latest read failed: ${lastErr}` : ""}`,
   });
   const paidViews = ads.reduce((a, r) => a + (num(r.views_1s) ?? 0), 0);
   t.push({
     state: ads.length ? (p.boosted ? "ok" : "w") : p.boosted ? "w" : "n",
     title: "Ad match",
     text: ads.length
-      ? `${ads.length === 1 ? "1 ad carries" : `${ads.length} ads carry`} the content code: ${ads.map((a) => `${s(a.ad_id)} (${s(a.platform)}${a.setup_code ? `, ${s(a.setup_code)}` : ", no set-up code"})`).join("; ")}; ${paidViews.toLocaleString("en-US")} paid 1-second views${paidTo ? ` to ${dayShortLong(paidTo)}` : ""}${p.boosted ? "" : "; the piece is not marked Boosted"}`
+      ? `${ads.length === 1 ? "1 ad carries" : `${ads.length} ads carry`} the content code: ${ads.map((a) => `${s(a.ad_id)} (${s(a.platform)}${a.setup_code ? `, ${s(a.setup_code)}` : ", no set-up code"})`).join("; ")}; ${paidViews.toLocaleString("en-US")} paid 1-second views${paidTo ? ` to ${dayShortYear(paidTo)}` : ""}${p.boosted ? "" : "; the piece is not marked Boosted"}`
       : p.boosted ? "Boosted Yes, but no ad carries this content code yet" : "Not boosted: organic equals total",
   });
   const org = num(p.views_organic), tot = num(p.views_total), paid = num(p.views_paid);
   t.push({
     state: org !== null ? "ok" : tot === null ? "n" : "w",
     title: "Merge",
-    text: org !== null ? `Organic = ${tot?.toLocaleString("en-US")} total less ${(paid ?? 0).toLocaleString("en-US")} paid = ${org.toLocaleString("en-US")}${asOf ? ` (${dayShortLong(asOf)})` : ""}`
+    text: org !== null ? `Organic = ${tot?.toLocaleString("en-US")} total less ${(paid ?? 0).toLocaleString("en-US")} paid = ${org.toLocaleString("en-US")}${asOf ? ` (${dayShortYear(asOf)})` : ""}`
       : tot === null ? "No figures yet" : `Not split (${s(p.paid_state)}): organic not shown, never the total`,
   });
   t.push({
     state: unchecked ? "w" : "ok", title: "This screen",
-    text: `Shown at all six levels${asOf && unchecked ? `; the week of ${dayShortLong(mondayOf(asOf))} carries the Unchecked mark until KOL operations checks it` : ""}`,
+    text: `Shown at all six levels${asOf && unchecked ? `; the week of ${dayShortYear(mondayOf(asOf))} carries the Unchecked mark until KOL operations checks it` : ""}`,
   });
   return t;
 }

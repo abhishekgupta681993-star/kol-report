@@ -101,3 +101,10 @@ export function whenWib(t: Date | string | null | undefined): string {
 
 export const PLATFORM_NAME: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram" };
 export const platformName = (p: string | null | undefined) => (p ? PLATFORM_NAME[p] ?? p : DASH);
+
+const SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDay = (s: string, year = true) => `${+s.slice(8, 10)} ${SHORT_MONTH[+s.slice(5, 7) - 1]}${year ? ` ${s.slice(0, 4)}` : ""}`;
+/** A date range as words: "13 Jan to 14 Jan 2027", one day as "14 Jan 2027" (step 2j-5). */
+export function rangeLabel(from: string, to: string): string {
+  return from === to ? shortDay(from) : `${shortDay(from, from.slice(0, 4) !== to.slice(0, 4))} to ${shortDay(to)}`;
+}

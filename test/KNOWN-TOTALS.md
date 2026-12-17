@@ -212,3 +212,23 @@ One case per check, each a change to the inputs or to a stored table with the is
 | check-C5 | The checks run on 17 January 2027 with nothing newer loaded (Ian's load stopped). | C5 TikTok: complete_to 14 January 2027, 3 days before 17 January 2027; C5 Meta: complete_to 13 January 2027, 4 days before 17 January 2027 (plus C3 as above) |
 | check-C6 | The paid source gives tt-ad-1001 on 14 January 2027 focused_6s 300,000 instead of 5,000. | C6 KC-2701-902-C001: paid 6-second focused views 363,000 exceed paid plays started 272,000 (plus C3 as above) |
 | check-C7 | A fetched reading of KC-2701-902-C021 for 13 January 2027 (its day 7) is added with 25,000 views; the creator's day 7 screenshot says 33,000. | C7 KC-2701-902-C021: 13 January 2027 (day 7): screenshot 33,000, fetched 25,000, 32.0% apart (plus C3 as above) |
+
+## 7. A date range: 13 to 14 January 2027 (step 2j-5)
+
+Each piece's figures in the range are its running totals on 14 January less those on 12 January; a piece posted in the range starts from 0; organic, paid and engagements count only when known on both days; creator spend counts when the posting day is in the range (docs/METRICS.md part 2.6, R1 to R6). With no range the figures are section 3's for 14 January.
+
+| Figure | Campaign | TikTok | Instagram |
+|---|---|---|---|
+| Pieces in the sums | 15 | 7 | 8 |
+| Posted in the range | 0 | 0 | 0 |
+| Views | 436,000 | 208,000 | 228,000 |
+| Organic | 191,000 | 128,000 | 63,000 |
+| Paid | 80,000 | 80,000 | 0 |
+| Not split | 165,000 | empty | 165,000 |
+| Organic engagements | 12,866 | 11,366 | 1,500 |
+| Organic views behind the engagement rate | 161,000 | 128,000 | 33,000 |
+| Paid engagements | 864 | 864 | empty |
+| Creator spend (Rp) | 0 | 0 | 0 |
+| Paid spend (Rp) | 5,600,000 | 4,000,000 | 1,600,000 |
+
+Counted from 0 because the piece has no reading on 12 January (rule R3): KC-2701-902-C004, KC-2701-902-C021.

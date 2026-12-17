@@ -2,6 +2,7 @@
 // The main chart, as demo dashboard v0.1: organic, paid and not split views stacked as bands, the total as a line
 // (solid to the day the paid figures are complete, dashed after), the plan as a dashed grey line, a marker on the
 // latest day, labels at the right end, and values on hover or with the arrow keys. Drawn to the card's width.
+// The lens (step 2j-5): Organic or Paid draws that band alone with its own line; Overall and Blended draw all bands.
 import { useEffect, useRef, useState } from "react";
 import type { Curve } from "@/lib/dashboard";
 
@@ -34,7 +35,9 @@ export default function MainChart({ curve }: { curve: Curve }) {
     return () => ro.disconnect();
   }, []);
 
-  const { dates, plan, total, org, paid, ns, solidTo, asOf } = curve;
+  const { dates, plan, org, paid, ns, solidTo, asOf, lens } = curve;
+  const total = lens === "organic" ? curve.total.map((v, i) => (v === null ? null : org[i])) : lens === "paid" ? curve.total.map((v, i) => (v === null ? null : paid[i])) : curve.total;
+  const lineName = lens === "organic" ? "Organic views" : lens === "paid" ? "Paid views" : "Total views";
   const has = total.some((v) => v !== null && v > 0);
   const W = size.w, H = size.h, phone = W < 520;
   const pieceMode = curve.mode === "creator" || curve.mode === "piece";
@@ -70,12 +73,13 @@ export default function MainChart({ curve }: { curve: Curve }) {
     };
     const tipRows: [string, string, string][] = idx === null ? [] : [
       ["var(--context)", pieceMode ? "Planned" : "Plan", fmt(plan[idx])],
-      ...(total[idx] !== null ? [
-        ["var(--s1)", "Total views", fmt(total[idx])] as [string, string, string],
+      ...(curve.total[idx] === null ? [] : lens === "organic" ? [["var(--s1)", "Organic", fmt(org[idx])] as [string, string, string]]
+        : lens === "paid" ? [["var(--s2)", "Paid", fmt(paid[idx])] as [string, string, string]] : [
+        ["var(--s1)", "Total views", fmt(curve.total[idx])] as [string, string, string],
         ["var(--s1)", "Organic", fmt(org[idx])] as [string, string, string],
         ["var(--s2)", "Paid", fmt(paid[idx])] as [string, string, string],
         ...(ns[idx] ? [["var(--context)", "Not split", fmt(ns[idx])] as [string, string, string]] : []),
-      ] : []),
+      ]),
     ];
     body = (
       <>
@@ -91,15 +95,17 @@ export default function MainChart({ curve }: { curve: Curve }) {
             if (!((i % step === 0 && x(n - 1) - x(i) >= 56) || last)) return null;
             return <text key={d} x={x(i)} y={H - 4} textAnchor={i === 0 ? "start" : last ? "end" : "middle"} className="axis">{dl(d)}</text>;
           })}
-          {read.length > 0 && (
+          {read.length > 0 && lens === "organic" && <path d={band(() => 0, o)} style={{ fill: "var(--s1)", fillOpacity: 0.28 }} />}
+          {read.length > 0 && lens === "paid" && <path d={band(() => 0, (i) => paid[i] ?? 0)} style={{ fill: "var(--s2)", fillOpacity: 0.32 }} />}
+          {read.length > 0 && lens !== "organic" && lens !== "paid" && (
             <>
               <path d={band(() => 0, o)} style={{ fill: "var(--s1)", fillOpacity: 0.28 }} />
               <path d={band(o, op)} style={{ fill: "var(--s2)", fillOpacity: 0.32 }} />
               {ns.some((v) => v) && <path d={band(op, on)} style={{ fill: "var(--context)", fillOpacity: 0.35 }} />}
             </>
           )}
-          {solid.length > 0 && <path d={line(solid)} fill="none" style={{ stroke: "var(--s1)" }} strokeWidth={2} strokeLinejoin="round" />}
-          {dashed.length > 1 && <path d={line(dashed)} fill="none" style={{ stroke: "var(--s1)" }} strokeWidth={2} strokeDasharray="4 4" />}
+          {solid.length > 0 && <path d={line(solid)} fill="none" style={{ stroke: lens === "paid" ? "var(--s2)" : "var(--s1)" }} strokeWidth={2} strokeLinejoin="round" />}
+          {dashed.length > 1 && <path d={line(dashed)} fill="none" style={{ stroke: lens === "paid" ? "var(--s2)" : "var(--s1)" }} strokeWidth={2} strokeDasharray="4 4" />}
           <path d={"M" + dates.map((_, i) => `${x(i)},${y(plan[i])}`).join("L")} fill="none" style={{ stroke: "var(--context)" }} strokeWidth={2} strokeDasharray="6 5" />
           {iAsOf >= 0 && <line x1={x(iAsOf)} x2={x(iAsOf)} y1={m.t} y2={m.t + ih} style={{ stroke: "var(--line-strong)" }} strokeWidth={1} />}
           {!phone && (
@@ -108,7 +114,7 @@ export default function MainChart({ curve }: { curve: Curve }) {
               <text x={m.l + iw + 8} y={Math.min(yPlanLbl, lastT !== undefined ? y(total[lastT]!) - 30 : yPlanLbl) + 14} className="axis">{compact(lastPlan)}</text>
               {lastT !== undefined && (
                 <>
-                  <text x={m.l + iw + 8} y={Math.min(yTotLbl, m.t + ih - 10)} className="lbl" style={{ fill: "var(--s1)" }}>Total views</text>
+                  <text x={m.l + iw + 8} y={Math.min(yTotLbl, m.t + ih - 10)} className="lbl" style={{ fill: lens === "paid" ? "var(--s2)" : "var(--s1)" }}>{lineName}</text>
                   <text x={m.l + iw + 8} y={Math.min(yTotLbl, m.t + ih - 10) + 14} className="axis">{compact(total[lastT]!)}</text>
                 </>
               )}
@@ -116,7 +122,7 @@ export default function MainChart({ curve }: { curve: Curve }) {
           )}
           {phone && (
             <g>
-              {[["Organic", "var(--s1)"], ["Paid", "var(--s2)"], [pieceMode ? "Planned" : "Plan", "var(--context)"]].reduce<{ x: number; els: React.ReactNode[] }>((acc, [t, c]) => {
+              {[...(lens !== "paid" ? [["Organic", "var(--s1)"]] : []), ...(lens !== "organic" ? [["Paid", "var(--s2)"]] : []), [pieceMode ? "Planned" : "Plan", "var(--context)"]].reduce<{ x: number; els: React.ReactNode[] }>((acc, [t, c]) => {
                 acc.els.push(<rect key={`r${t}`} x={acc.x} y={2} width={10} height={10} rx={3} style={{ fill: c }} />, <text key={`t${t}`} x={acc.x + 14} y={11} className="axis">{t}</text>);
                 acc.x += 14 + t.length * 6.5 + 14;
                 return acc;

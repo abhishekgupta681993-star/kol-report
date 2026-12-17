@@ -1,13 +1,18 @@
-// The dashboard (step 2j-2), as demo dashboard v0.1: the six-step level path, five tiles at every level, the main
-// chart, the organic, paid and blended card, the next-level table, top and weakest pieces, and at content level the
-// trace and the readings by day. Every figure comes from the views (db/migrations/002_views.sql); a test campaign
-// carries the "Demo data" mark (spec 13.3) and figures of a week not yet checked carry the Unchecked mark (K32).
-// Needs attention, the run strip and How it works come in step 2j-3.
+// The dashboard (steps 2j-2 and 2j-5): the six-step level path, Live or All campaigns, a date range and a lens
+// (Overall, Organic, Paid, Blended), five tiles at every level, the main chart (views against plan), the organic, paid
+// and blended card with the TikTok 6-second and Meta ThruPlay plans, the next-level table, top creators (brand level
+// and above), top and weakest pieces, and at content level the trace and the readings by day. Every figure comes from
+// f_piece_range and the views (db/migrations/002_views.sql, 003_range.sql); a test campaign carries the "Demo data"
+// mark (spec 13.3) and figures of a week not yet checked carry the Unchecked mark (K32). There are no impressions on
+// this screen: every figure is views (Abhishek's review, 17 December 2026). Needs attention, the run strip and How it
+// works come in step 2j-3.
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/auth";
 import { requireStaff } from "@/lib/auth/current";
-import { ALL_NAME, CHAIN, LEVEL_NAME, hrefFor, loadDashboard, readSelection, type Dashboard, type Figures } from "@/lib/dashboard";
-import { compact, dayLong, dayShort, fmt, pct, rp, rpUnit, whenWib } from "@/lib/format";
+import { ALL_NAME, CHAIN, LENSES, LENS_NAME, LEVEL_NAME, hrefFor, loadDashboard, readSelection, type Dashboard, type Figures, type TableRow } from "@/lib/dashboard";
+import { compact, dayLong, dayShort, fmt, pct, rangeLabel, rp, rpUnit, whenWib } from "@/lib/format";
+import DateRange from "./_dash/DateRange";
 import LevelPath, { type PathStep } from "./_dash/LevelPath";
 import MainChart from "./_dash/MainChart";
 import NextTable, { type NextRow } from "./_dash/NextTable";
@@ -71,9 +76,10 @@ function Screen({ d }: { d: Dashboard }) {
       ...(sel[k] && !d.options[k].some((o) => o.value === sel[k]) ? [{ value: sel[k], label: sel[k], href: hrefFor(sel, {}) }] : [])],
   }));
   const upKey = level ? CHAIN[CHAIN.indexOf(level)] : null;
-  const asOfLabel = d.asOf ? dayShort(d.asOf) : null;
   const mark = d.unchecked ? <span className="mark" tabIndex={0} title="Figures from a week KOL operations has not checked yet carry this mark until the Monday check">Unchecked</span> : null;
   const pieceMode = fig?.mode === "creator" || fig?.mode === "piece";
+  const ranged = !!(sel.from || sel.to);
+  const toLabel = d.rangeEnd ? (ranged ? rangeLabel(sel.from || d.rangeEnd, d.rangeEnd) : `to ${dayShort(d.rangeEnd)}`) : null;
 
   return (
     <section aria-labelledby="title">
@@ -93,6 +99,22 @@ function Screen({ d }: { d: Dashboard }) {
           {mark}
         </span>
       </div>
+      <div className="lensbar">
+        <Suspense fallback={<span className="pill">Whole campaign</span>}>
+          <DateRange from={sel.from} to={sel.to} latest={d.asOf} />
+        </Suspense>
+        {ranged && d.rangeEnd ? (
+          <span className="rangenote">
+            Figures from {dayLong(sel.from || String(d.campaigns.map((c) => c.start_date).sort()[0]))} to {dayLong(d.rangeEnd)}
+            {sel.to && d.asOf && sel.to > d.asOf ? <span className="chip flat" title="The range ends on the latest day with figures">ends {dayShort(d.asOf)}</span> : null}
+            {fig && fig.baseMissing.length ? <span className="chip warn" tabIndex={0} title={`No reading on the day before the range for ${fig.baseMissing.join(", ")}: their figures are counted from posting, so they include days before the range.`}>{fig.baseMissing.length} counted from posting</span> : null}
+          </span>
+        ) : null}
+        <span className="grow" />
+        <div className="seg" role="group" aria-label="Which views">
+          {LENSES.map((l) => <Link key={l} href={hrefFor(sel, { lens: l })} aria-current={sel.lens === l}>{LENS_NAME[l]}</Link>)}
+        </div>
+      </div>
 
       {!fig || d.campaigns.length === 0 ? (
         <section className="card">
@@ -106,20 +128,20 @@ function Screen({ d }: { d: Dashboard }) {
         <>
           <h2 className="sr">Key figures</h2>
           <section className="grid kpis" aria-label="Key figures">
-            <Tiles d={d} fig={fig} mark={mark} asOfLabel={asOfLabel} />
+            <Tiles d={d} fig={fig} mark={mark} toLabel={toLabel} />
           </section>
 
           <section className="grid row">
             <article className="card" aria-labelledby="t-main">
               <div className="card-h">
-                <h2 id="t-main">{d.curve?.label ?? "Impressions against plan"}</h2>
-                <span className="base">{pieceMode ? "organic and paid, against planned views" : fig.mode === "platform" ? "cumulative, this platform's share of the plan" : `cumulative, plan to ${dayShort(String(d.campaigns.map((c) => c.end_date).sort().at(-1)))}`}</span>
+                <h2 id="t-main">{d.curve?.label ?? "Views against plan"}</h2>
+                <span className="base">{ranged ? `cumulative from ${dayShort(sel.from || d.curve?.dates[0])}` : pieceMode ? "against planned views" : fig.mode === "platform" ? "cumulative, this platform's share of the plan" : `cumulative, plan to ${dayShort(String(d.campaigns.map((c) => c.end_date).sort().at(-1)))}`}</span>
               </div>
               {d.curve ? <MainChart curve={d.curve} /> : null}
             </article>
             <article className="card" aria-labelledby="t-split">
-              <div className="card-h"><h2 id="t-split">Organic, paid and blended</h2><span className="base">{asOfLabel ? `to ${asOfLabel}` : ""}</span></div>
-              <Split fig={fig} asOfLabel={asOfLabel} />
+              <div className="card-h"><h2 id="t-split">Organic, paid and blended</h2><span className="base">{toLabel ?? ""}</span></div>
+              <Split fig={fig} toLabel={toLabel} />
             </article>
           </section>
 
@@ -135,12 +157,8 @@ function Screen({ d }: { d: Dashboard }) {
               {d.next.rows.length ? (
                 <div className="tablewrap" tabIndex={0} role="region" aria-label={`${d.next.title}, scrolls sideways`}>
                   <NextTable
-                    title={d.next.title} pieceMode={d.next.key === "creator" || d.next.key === "piece"} isPieces={d.next.key === "piece"}
-                    rows={d.next.rows.map((r): NextRow => ({
-                      key: r.key, href: r.href, name: r.name, sub: r.sub, flag: r.flag,
-                      views: r.fig.parts.views, pace: r.fig.pace, status: r.fig.status, share: r.fig.rates.share, shareMin: r.fig.shareMin,
-                      er: r.fig.rates.erO, erRef: r.fig.erTarget, cpv: r.fig.rates.cpvB, posted: r.posted, postedN: r.fig.parts.pieces_posted, chip: r.statusChip,
-                    }))}
+                    title={d.next.title} pieceMode={d.next.key === "creator" || d.next.key === "piece"} isPieces={d.next.key === "piece"} lens={sel.lens}
+                    rows={d.next.rows.map(toRow)}
                   />
                 </div>
               ) : (
@@ -151,10 +169,26 @@ function Screen({ d }: { d: Dashboard }) {
 
           {d.piece ? <ContentRow d={d} /> : null}
 
+          {d.topCreators ? (
+            <section className="card" aria-labelledby="t-creators" style={{ marginBottom: 16 }}>
+              <div className="card-h">
+                <h2 id="t-creators">Top creators</h2>
+                <span className="base">{d.topCreators.length ? `top ${d.topCreators.length} by ${sel.lens === "organic" ? "organic views" : sel.lens === "paid" ? "paid views" : "views"}${ranged && toLabel ? `, ${toLabel}` : ", whole campaign"}` : ""}</span>
+              </div>
+              {d.topCreators.length ? (
+                <div className="tablewrap" tabIndex={0} role="region" aria-label="Top creators, scrolls sideways">
+                  <NextTable title="Top creators" one="Creator" pieceMode isPieces={false} lens={sel.lens} rows={d.topCreators.map(toRow)} />
+                </div>
+              ) : (
+                <div className="state on"><b>No creator has views in this range</b>Choose a longer range or Whole campaign.</div>
+              )}
+            </section>
+          ) : null}
+
           {d.top ? (
             <section className="grid row thirds">
               <article className="card" aria-labelledby="t-top">
-                <div className="card-h"><h2 id="t-top">Top and weakest pieces</h2><span className="base">organic views vs planned</span></div>
+                <div className="card-h"><h2 id="t-top">Top and weakest pieces</h2><span className="base">{ranged ? "organic in range vs planned" : "organic views vs planned"}</span></div>
                 {d.top.top.length ? (
                   <>
                     <div className="rank-h">Top</div>
@@ -182,33 +216,48 @@ function Info({ t }: { t: string }) {
   return <button type="button" className="info" title={t} aria-label={`How this is worked out: ${t}`}>i</button>;
 }
 
-function Tiles({ d, fig, mark, asOfLabel }: { d: Dashboard; fig: Figures; mark: React.ReactNode; asOfLabel: string | null }) {
-  const p = fig.parts, r = fig.rates;
-  const to = asOfLabel ? ` · to ${asOfLabel}` : "";
+function toRow(r: TableRow): NextRow {
+  return {
+    key: r.key, href: r.href, name: r.name, sub: r.sub, flag: r.flag,
+    views: r.fig.views, org: r.fig.parts.org, paid: r.fig.parts.paid, ns: r.fig.parts.not_split,
+    pace: r.fig.pace, status: r.fig.status, share: r.fig.rates.share, shareMin: r.fig.shareMin,
+    er: r.fig.er, erRef: r.fig.erTarget, cpv: r.fig.cpv, posted: r.posted, postedN: r.fig.parts.pieces_posted, chip: r.statusChip,
+  };
+}
+
+const VIEWS_NAME = { overall: "Views", organic: "Organic views", paid: "Paid views", blended: "Views, blended" } as const;
+const TARGET_SRC = { overall: "Social plan N8 (views target)", blended: "Social plan N8 (views target)", organic: "the organic views target", paid: "the paid views target" } as const;
+
+function Tiles({ d, fig, mark, toLabel }: { d: Dashboard; fig: Figures; mark: React.ReactNode; toLabel: string | null }) {
+  const p = fig.parts, r = fig.rates, lens = fig.lens;
+  const ranged = !!(d.sel.from || d.sel.to);
+  const to = toLabel ? ` · ${toLabel}` : "";
   const tiles: React.ReactNode[] = [];
   const behind = fig.status === "behind", ahead = fig.status === "ahead";
   if (fig.mode === "creator" || fig.mode === "piece") {
-    const done = fig.target && p.org !== null ? p.org / fig.target : null;
+    const done = fig.target && fig.pace !== null ? fig.pace : null;
+    const main = lens === "paid" ? p.paid : p.org;
     tiles.push(
       <>
-        <div className="card-h"><h2>Organic views</h2><Info t="Total views from Apify less the paid 1-second views of the ads that carry the piece's content code. Planned views: Pieces I (pieces) or the KOL grid (creators)." /><span className="base">{mark ?? "vs planned"}</span></div>
-        <div className="big"><b>{compact(p.org)}</b><span className="of">of {compact(fig.target)} planned</span>{behind ? <span className="chip warn">Under plan</span> : null}</div>
-        <div className={`tbar${behind ? " behind" : ""}`} role="img" aria-label={`${pct(done)} of planned views`}><span style={{ width: `${Math.min(100, (done ?? 0) * 100)}%` }} /></div>
-        <div className="ctx"><span>total {compact(p.views)}{to}</span><b>{pct(done)}</b></div>
+        <div className="card-h"><h2>{lens === "paid" ? "Paid views" : "Organic views"}</h2><Info t={`${lens === "paid" ? "Paid 1-second views of the ads that carry the piece's content code. Creators and pieces have no paid target." : "Total views from Apify less the paid 1-second views of the ads that carry the piece's content code. Planned views: Pieces I (pieces) or the KOL grid (creators)."}${ranged ? " In a date range, only pieces posted inside the range are paced against their planned views (rule R7)." : ""}`} /><span className="base">{mark ?? (lens === "paid" ? "No target" : "vs planned")}</span></div>
+        <div className="big"><b>{compact(main)}</b>{lens !== "paid" ? <span className="of">{fig.target ? `of ${compact(fig.target)} planned` : ranged ? "nothing posted in range" : "no plan"}</span> : null}{behind ? <span className="chip warn">Under plan</span> : null}</div>
+        {lens !== "paid" ? <div className={`tbar${behind ? " behind" : ""}`} role="img" aria-label={`${pct(done)} of planned views`}><span style={{ width: `${Math.min(100, (done ?? 0) * 100)}%` }} /></div> : null}
+        <div className="ctx"><span>total {compact(p.views)}{to}</span>{lens !== "paid" ? <b>{pct(done)}</b> : null}</div>
       </>,
     );
   } else {
-    const done = fig.target && p.views !== null ? p.views / fig.target : null;
+    const done = fig.target && fig.views !== null ? fig.views / fig.target : null;
     const at = fig.target && fig.plan !== null ? fig.plan / fig.target : null;
+    const planWord = ranged ? "range plan" : "plan to date";
     tiles.push(
       <>
-        <div className="card-h"><h2>Impressions</h2><Info t={`The posts' total views as Apify reads them (TikTok playCount, Instagram videoPlayCount). Target: Social plan N8${fig.mode === "platform" ? ", shared out to this platform by its planned views (its pieces' planned views plus its paid lines' planned views)" : ""}. The tick marks where the plan should be on the latest day.`} /><span className="base">{mark ?? "Target"}</span></div>
-        <div className="big"><b>{compact(p.views)}</b><span className="of">of {compact(fig.target)}</span>
+        <div className="card-h"><h2>{VIEWS_NAME[lens]}</h2><Info t={`${lens === "organic" ? "Organic views: total views less the paid 1-second views, over pieces whose split is known." : lens === "paid" ? "Paid 1-second views from the ad accounts, over ads that carry a content code." : "The posts' total views as Apify reads them (TikTok playCount, Instagram videoPlayCount): organic and paid 1-second views together."} Target: ${TARGET_SRC[lens]}${fig.mode === "platform" ? ", shared out to this platform by its planned views (K35)" : ""}. ${ranged ? "In a date range the plan is the target times the share of the campaign's days inside the range, and the bar shows the range's views against the whole target." : "The tick marks where the plan should be on the latest day."}`} /><span className="base">{mark ?? "Target"}</span></div>
+        <div className="big"><b>{compact(fig.views)}</b><span className="of">{fig.target ? `of ${compact(fig.target)}` : "no target"}</span>
           {fig.status ? <span className={`chip ${behind ? "warn" : ahead ? "up" : "flat"}`}>{behind ? "Behind plan" : ahead ? "Ahead" : "On pace"}</span> : null}</div>
-        <div className={`tbar${behind ? " behind" : ""}`} role="img" aria-label={`${pct(done)} of target; plan to date ${pct(at)}`}>
-          <span style={{ width: `${Math.min(100, (done ?? 0) * 100)}%` }} />{at !== null ? <i style={{ left: `${Math.min(100, at * 100)}%` }} /> : null}
+        <div className={`tbar${behind ? " behind" : ""}`} role="img" aria-label={`${pct(done)} of target; ${planWord} ${pct(at)}`}>
+          <span style={{ width: `${Math.min(100, (done ?? 0) * 100)}%` }} />{at !== null && !ranged ? <i style={{ left: `${Math.min(100, at * 100)}%` }} /> : null}
         </div>
-        <div className="ctx"><span>plan to date {compact(fig.plan === null ? null : Math.round(fig.plan))} · pace {pct(fig.pace)}</span><b>{pct(done)}</b></div>
+        <div className="ctx"><span>{planWord} {compact(fig.plan === null ? null : Math.round(fig.plan))} · pace {pct(fig.pace)}</span>{ranged ? null : <b>{pct(done)}</b>}</div>
       </>,
     );
   }
@@ -224,21 +273,26 @@ function Tiles({ d, fig, mark, asOfLabel }: { d: Dashboard; fig: Figures; mark: 
       <div className="ctx"><span>{compact(p.org)} organic · {compact(p.paid)} paid</span>{p.not_split ? <b>{compact(p.not_split)} not split</b> : null}</div>
     </>,
   );
-  const erLow = r.erO !== null && fig.erTarget !== null && r.erO < fig.erTarget;
+  const erName = lens === "paid" ? "Paid" : lens === "blended" ? "Blended" : "Organic";
+  const erLow = fig.er !== null && fig.erTarget !== null && fig.er < fig.erTarget;
   tiles.push(
     <>
-      <div className="card-h"><h2>Engagement rate</h2><Info t="Organic engagements divided by organic views, over pieces whose engagements count and whose split is known. TikTok counts likes, comments, shares and saves; Instagram likes and comments. Target: Campaign B45." /><span className="base">Organic</span></div>
-      <div className="big"><b>{pct(r.erO, 2)}</b><span className="of">target {pct(fig.erTarget, 1)}</span>{erLow ? <span className="chip warn">Below target</span> : null}</div>
-      <div className="ctx"><span>{compact(r.engO)} organic engagements</span><span>blended {pct(r.erB, 2)}</span></div>
+      <div className="card-h"><h2>Engagement rate</h2><Info t={`${lens === "paid" ? "Paid engagements divided by paid 1-second views, over pieces whose paid figures are in." : lens === "blended" ? "Organic plus paid engagements divided by organic plus paid views." : "Organic engagements divided by organic views, over pieces whose engagements count and whose split is known."} TikTok counts likes, comments, shares and saves; Instagram likes and comments.${fig.erTarget !== null ? " Target: Campaign B45 (organic)." : ""}`} /><span className="base">{erName}</span></div>
+      <div className="big"><b>{pct(fig.er, 2)}</b>{fig.erTarget !== null ? <span className="of">target {pct(fig.erTarget, 1)}</span> : <span className="of">no target</span>}{erLow ? <span className="chip warn">Below target</span> : null}</div>
+      <div className="ctx">{lens === "overall"
+        ? <><span>paid {pct(r.erP, 2)}</span><span>blended {pct(r.erB, 2)}</span></>
+        : <span>{compact(lens === "paid" ? r.engP : lens === "blended" ? r.engB : r.engO)} {erName.toLowerCase()} engagements</span>}</div>
     </>,
   );
-  const dv = r.cpvB !== null && fig.planCpv ? (r.cpvB - fig.planCpv) / fig.planCpv : null;
+  const dv = fig.cpv !== null && fig.planCpv ? (fig.cpv - fig.planCpv) / fig.planCpv : null;
   tiles.push(
     <>
-      <div className="card-h"><h2>Cost per view</h2><Info t="Creator spend (client cost, counted from the day each piece posts) plus paid spend, divided by all views. Plan: creator budget plus paid budget, divided by the impressions target. Lower is better." /><span className="base">Lower is better</span></div>
-      <div className="big"><b>{rpUnit(r.cpvB)}</b>{fig.planCpv ? <span className="of">plan {rpUnit(fig.planCpv)}</span> : <span className="of">blended</span>}
+      <div className="card-h"><h2>Cost per view</h2><Info t={`${lens === "organic" ? "Creator spend divided by organic views." : lens === "paid" ? "Paid spend divided by paid 1-second views." : "Creator spend (client cost, counted from the day each piece posts) plus paid spend, divided by all views."}${fig.planCpv ? " Plan: creator budget plus paid budget, divided by the views target (K36)." : ""}${ranged ? " In a date range a creator's fee counts on the day the piece posts, so organic cost per view is shown only when a piece posted inside the range, and there is no plan to compare with." : ""} Lower is better.`} /><span className="base">Lower is better</span></div>
+      <div className="big"><b>{rpUnit(fig.cpv)}</b>{fig.planCpv ? <span className="of">plan {rpUnit(fig.planCpv)}</span> : <span className="of">{lens === "overall" ? "blended" : lens}</span>}
         {dv !== null && dv > 0.1 ? <span className="chip warn">Above plan</span> : null}</div>
-      <div className="ctx"><span>{rp(r.spend, true)} spent</span>{dv === null ? null : <span className={`chip ${dv > 0.02 ? "down" : dv < -0.02 ? "up" : "flat"}`}>{dv >= 0 ? "▲" : "▼"} {Math.abs(dv * 100).toFixed(1)}% vs plan</span>}</div>
+      <div className="ctx">{lens === "overall"
+        ? <><span>organic {rpUnit(r.cpvO)} · paid {rpUnit(r.cpvP)}</span>{dv === null ? null : <span className={`chip ${dv > 0.02 ? "down" : dv < -0.02 ? "up" : "flat"}`}>{dv >= 0 ? "▲" : "▼"} {Math.abs(dv * 100).toFixed(1)}%</span>}</>
+        : <><span>{rp(lens === "organic" ? p.creator_rp : lens === "paid" ? p.spend_rp : r.spend, true)} spent</span>{dv === null ? null : <span className={`chip ${dv > 0.02 ? "down" : dv < -0.02 ? "up" : "flat"}`}>{dv >= 0 ? "▲" : "▼"} {Math.abs(dv * 100).toFixed(1)}% vs plan</span>}</>}</div>
     </>,
   );
   if (fig.mode === "piece" && d.piece) {
@@ -255,23 +309,25 @@ function Tiles({ d, fig, mark, asOfLabel }: { d: Dashboard; fig: Figures; mark: 
     const share = p.pieces_planned ? p.pieces_posted / p.pieces_planned : null;
     tiles.push(
       <>
-        <div className="card-h"><h2>Pieces posted</h2><Info t="Pieces with a date posted (Pieces X) on or before the latest day, of all agreed pieces that are matched and not dropped. Stories count as posted but are never read." /><span className="base">Planned</span></div>
-        <div className="big"><b>{p.pieces_posted}</b><span className="of">of {p.pieces_planned}</span></div>
+        <div className="card-h"><h2>Pieces posted</h2><Info t={`Pieces with a date posted (Pieces X) on or before the ${ranged ? "range's last day" : "latest day"}, of all agreed pieces that are matched and not dropped. Stories count as posted but are never read.`} /><span className="base">Planned</span></div>
+        <div className="big"><b>{ranged ? fig.postedInRange : p.pieces_posted}</b><span className="of">{ranged ? "posted in range" : `of ${p.pieces_planned}`}</span></div>
         <div className="tbar" role="img" aria-label={`${p.pieces_posted} of ${p.pieces_planned} posted`}><span style={{ width: `${(share ?? 0) * 100}%` }} /></div>
-        <div className="ctx"><span>{p.pieces_planned - p.pieces_posted} scheduled</span><b>{pct(share, 0)}</b></div>
+        <div className="ctx"><span>{ranged ? `${p.pieces_posted} of ${p.pieces_planned} posted by ${d.rangeEnd ? dayShort(d.rangeEnd) : "the end"}` : `${p.pieces_planned - p.pieces_posted} scheduled`}</span><b>{pct(share, 0)}</b></div>
       </>,
     );
   }
   return <>{tiles.map((t, i) => <article className="card" key={i}>{t}</article>)}</>;
 }
 
-function Split({ fig, asOfLabel }: { fig: Figures; asOfLabel: string | null }) {
+function Split({ fig, toLabel }: { fig: Figures; toLabel: string | null }) {
   const p = fig.parts, r = fig.rates, T = p.views ?? 0;
   const so = T && p.org !== null ? p.org / T : 0, sp = T && p.paid !== null ? p.paid / T : 0, sn = T && p.not_split ? p.not_split / T : 0;
-  if (!T) return <div className="note"><b>No figures yet</b>The split appears once a piece has a reading.</div>;
+  if (!T) return <div className="note"><b>No figures yet</b>The split appears once a piece has a reading{toLabel ? " in this range" : ""}.</div>;
+  const showTiktok = fig.mode !== "piece" || p.v6s !== null || fig.plan6s !== null;
+  const d6 = fig.plan6s && p.v6s !== null ? p.v6s / fig.plan6s : null;
   return (
     <>
-      <div className="big"><b>{compact(T)}</b><span className="of">views{asOfLabel ? ` to ${asOfLabel}` : ""}</span></div>
+      <div className="big"><b>{compact(T)}</b><span className="of">views{toLabel ? ` ${toLabel}` : ""}</span></div>
       <div className="meter" role="img" aria-label={`Organic ${pct(so)}, paid ${pct(sp)}${sn ? `, not split ${pct(sn)}` : ""}`}>
         {so ? <span style={{ width: `${so * 100}%`, background: "var(--s1)" }} /> : null}
         {sp ? <span style={{ width: `${sp * 100}%`, background: "var(--s2)" }} /> : null}
@@ -295,8 +351,21 @@ function Split({ fig, asOfLabel }: { fig: Figures; asOfLabel: string | null }) {
         </table>
       </div>
       <div className="buying">
-        <div>TikTok 6-second views<b>{p.v6s ? fmt(p.v6s) : "–"}</b>{r.cost6s !== null ? `${rpUnit(r.cost6s)} each` : ""}</div>
-        <div>Meta ThruPlays<b>{p.thru ? fmt(p.thru) : "–"}</b>{r.costThru !== null ? `${rpUnit(r.costThru)} each` : ""}</div>
+        {showTiktok ? (
+          <div>
+            TikTok 6-second views <Info t="Paid 6-second focused views from the TikTok ad account. Plan: the campaign's TikTok 6-second target (Social plan N11), or at platform level its paid lines' planned 6-second views, spread over the campaign's days." />
+            <b>{p.v6s ? fmt(p.v6s) : "–"}{fig.target6s ? <span className="of"> of {compact(fig.target6s)}</span> : null}</b>
+            {fig.plan6s ? <span className={`tbar${d6 !== null && d6 < 0.9 ? " behind" : ""}`} role="img" aria-label={`${pct(d6, 0)} of the 6-second plan ${toLabel ?? ""}`}><span style={{ width: `${Math.min(100, (d6 ?? 0) * 100)}%` }} /></span> : null}
+            <span className="plan">{fig.plan6s ? `${!toLabel || toLabel.startsWith("to ") ? "plan to date" : "range plan"} ${compact(Math.round(fig.plan6s))} · ${pct(d6, 0)} of plan` : "no 6-second plan in the workbook"}</span>
+            {r.cost6s !== null ? <span className="plan">{rpUnit(r.cost6s)} each</span> : null}
+          </div>
+        ) : null}
+        <div>
+          Meta ThruPlays <Info t="ThruPlays from the Meta ad account. The campaign workbook has no ThruPlay plan yet, so there is nothing to compare against; it appears here once the workbook carries one." />
+          <b>{p.thru ? fmt(p.thru) : "–"}</b>
+          <span className="plan">no ThruPlay plan in the workbook yet</span>
+          {r.costThru !== null ? <span className="plan">{rpUnit(r.costThru)} each</span> : null}
+        </div>
       </div>
     </>
   );

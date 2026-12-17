@@ -68,7 +68,7 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
 check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 20
 echo "4. The screens' views (db/migrations/002_views.sql) against test/KNOWN-TOTALS.md, 14 January 2027"
@@ -85,6 +85,11 @@ check "v_by_size groups" "$($Q -c "select count(*) from kol_report_test.v_by_siz
 check "v_campaign_curve: days, plan on 14 January" "$($V "select count(*), max(plan_to_date) filter (where date='2027-01-14'), max(plan_to_date) from kol_report_test.v_campaign_curve")" "14,1428571,2000000"
 check "v_piece_curve rows (dropped and unmatched pieces left out)" "$($Q -c "select count(*) from kol_report_test.v_piece_curve where date='2027-01-14'")" 14
 check "reader reads the views through row level security" "$($Q -c "set role kol_report_test_reader; select count(*) from kol_report_test.v_piece_now")" 20
+check "f_piece_range with no range equals v_piece_now" "$($Q -c "select count(*) from (select sum(c_views) v, sum(c_org) o, sum(c_paid) p, sum(c_ns) n, sum(c_eo) eo, sum(c_eo_v) eov, sum(c_ep) ep, sum(c_ep_v) epv, sum(c_creator) c, sum(c_spend) s, sum(c_cost_org) co, sum(c_cost_paid) cp, sum(c_6s) s6, sum(c_6s_spend) s6s, sum(c_thru) t, sum(c_thru_spend) ts, sum(c_adimp) a, sum(c_planned) pl, sum(c_posted) po from kol_report_test.f_piece_range(null, null) union select sum(c_views), sum(c_org), sum(c_paid), sum(c_ns), sum(c_eo), sum(c_eo_v), sum(c_ep), sum(c_ep_v), sum(c_creator), sum(c_spend), sum(c_cost_org), sum(c_cost_paid), sum(c_6s), sum(c_6s_spend), sum(c_thru), sum(c_thru_spend), sum(c_adimp), sum(c_planned), sum(c_posted) from kol_report_test.v_piece_now where in_sums) u")" 1
+check "range 13 to 14 January (KNOWN-TOTALS section 7)" "$($V "select sum(c_planned), sum(c_posted_in_range), sum(c_views), sum(c_org), sum(c_paid), sum(c_ns), sum(c_eo), sum(c_eo_v), sum(c_ep), sum(c_creator)::bigint, sum(c_spend)::bigint from kol_report_test.f_piece_range('2027-01-13', '2027-01-14')")" "15,0,436000,191000,80000,165000,12866,161000,864,0,5600000"
+check "range 13 to 14 January by platform" "$($V "select string_agg(concat_ws(':', platform, views, org, paid, coalesce(ns, 0)), ' ' order by platform) from (select platform, sum(c_views) views, sum(c_org) org, sum(c_paid) paid, sum(c_ns) ns from kol_report_test.f_piece_range('2027-01-13', '2027-01-14') group by platform) g")" "instagram:228000:63000:0:165000 tiktok:208000:128000:80000:0"
+check "range 13 to 14 January: counted from 0 (rule R3)" "$($V "select string_agg(content_code, ' ' order by content_code) from kol_report_test.f_piece_range('2027-01-13', '2027-01-14') where base_missing")" "KC-2701-902-C004 KC-2701-902-C021"
+check "a range ending after the latest day stops at it (rule R1)" "$($V "select max(e_date), sum(c_views) from kol_report_test.f_piece_range('2027-01-13', '2027-02-28')")" "2027-01-14,436000"
 echo "5. Server scripts (scripts/vps), against a stand-in /srv and /etc"
 STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"
 printf 'APP_ENV=test\nDATABASE_URL=%s\nDATABASE_SCHEMA=kol_report_test\nDATABASE_PREPARE=false\n' "$DATABASE_URL" > "$STAND/etc/test.env"
