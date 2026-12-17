@@ -59,3 +59,66 @@ other call shapes (by day, with no time dimension, a four-day range, and the hou
 **Figures this check covers** (`docs/METRICS.md`): K21 paid spend, K09 paid 6-second focused views, K10 ThruPlays,
 K11 ad impressions. Their source is checked; the site's own figures are checked again once the copier and merge run
 on real data (A3, A4).
+
+## 2k-2, 17 December 2026: the new paid fields against the platforms (check A1, Ian's new columns)
+
+**What.** The staging table under `kol_report.v_paid_source`, read directly and read only, because the view does not
+carry the new columns until `db/paid-views-v2.sql` is applied (step 2d-3). Staging was reloaded in full on
+17 December 2026 at 17:14 to 17:17 WIB, covering 12 to 16 December with the new columns. Day checked: Tuesday
+16 December 2026, the newest complete day, the 5 ads per platform with the biggest spend. Also 15 December again for
+the two TikTok ads that were low in 2k-1, and for the Meta ad not checked then. Against TikTok's and Meta's own APIs
+(read-only connectors), pulled on 17 December about 18:54 WIB. Every account is on Asia/Jakarta and IDR. Tolerance:
+equal, or within 1%.
+
+**TikTok** (new fields: plays started = `video_play_actions`, likes, comments, shares; also spend, impressions, clicks,
+`engaged_view`, `video_views_p100`)
+
+| Ad id | Account id | Day | Every field | Result |
+|---|---|---|---|---|
+| 1884553480667378 | 7573939449126633473 | 16 December | equal | Match |
+| 1883168230654018 | 7595869420082282497 | 16 December | equal | Match |
+| 1883345406633106 | 7573940079144665104 | 16 December | equal | Match |
+| 1883345406243842 | 7573940079144665104 | 16 December | equal | Match |
+| 1883345406631970 | 7573940079144665104 | 16 December | equal | Match |
+| 1884553480667378 | 7573939449126633473 | 15 December | equal (was 3% to 6% low in 2k-1) | Match |
+| 1884552066257985 | 7573939449126633473 | 15 December | equal (was 3% to 6% low in 2k-1) | Match |
+
+TikTok reports no saves for ads; staging leaves them empty (assumption V9).
+
+**Meta** (new fields: plays started = video plays, likes = post reactions, comments, saves; also spend, impressions,
+clicks, ThruPlays, video plays at 100%)
+
+| Ad id | Account id | Day | Largest difference | Likes, comments, saves | Result |
+|---|---|---|---|---|---|
+| 120250161872490302 | 703118552428507 | 16 December | video plays +0.0004% | equal | Match |
+| 120253528888820759 | 973072965426810 | 16 and 15 December | | | **Not checked**: the account is still not enabled for the Meta connector |
+| 120253356801970402 | 463119293280358 | 16 December | spend +0.028%, ThruPlays +0.027% | equal | Match |
+| 120253280201210024 | 525026306924350 | 16 December | video plays +0.0002% | equal | Match |
+| 120250161598510302 | 703118552428507 | 16 December | spend +0.0003% | equal | Match |
+
+**Findings**
+
+1. The new fields hold what the specification assumes: plays started is TikTok `video_play_actions` and Meta video plays
+   (the paid 1-second view, assumption V2); likes, comments and shares match TikTok to the unit; Meta likes and
+   comments and saves match to the unit.
+2. **Meta "likes" are post reactions**: every reaction kind (Like, Love, Haha and the rest), not Like alone, as Ian's
+   loader reads them. The register says so (K14).
+3. **Meta shares cannot be checked per ad**: the Meta connector gives shares only for campaigns, ad sets and accounts.
+   Staging carries them; they are not verified here.
+4. **The low TikTok account of 2k-1 is settled**: after the full reload both ads match TikTok exactly on every field.
+   The 16 December load read that account before TikTok had finished counting the day; the 14-day rewrite of the
+   scheduled load (2d-4) will correct such days by itself.
+5. The Meta ad of account 973072965426810 had no comments in staging on 16 December (empty, not 0) and 3 on
+   15 December; it cannot be checked until the account is enabled or an export is given.
+6. `placement` is empty on every row, as expected until step 2d-5.
+
+**What happens next**
+
+| Item | Who | When |
+|---|---|---|
+| An Ads Manager export of ad 120253528888820759 (account 973072965426810) for 15 and 16 December: amount spent, impressions, clicks, ThruPlays, video plays, reactions, comments, saves, shares; until then marked "not verifiable by connector" | Kristian (digital ops lead) or Abhishek | When convenient; not blocking |
+| Ian's question from 2k-1 (was the 16 December load partial?) is answered by finding 4; nothing more needed | | Closed |
+| Check the site's own paid figures once the copier and merge run on real data (A3, A4) | Thalia, with Thalia's Claude | 4a-4 and 6b-1 |
+
+**Figures this check covers** (`docs/METRICS.md`): K05 paid views (1-second), K14 paid engagements, and again K09, K10,
+K11, K21.

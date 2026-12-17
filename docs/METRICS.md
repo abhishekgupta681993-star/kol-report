@@ -1,6 +1,6 @@
 # KOL Reporting: metric register
 
-Version 0.10, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
+Version 0.11, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
 keep the logic of every dashboard figure, its source and how it is worked out, so that every assumption can be checked
 later and fixed where the data does not match.
 
@@ -59,13 +59,13 @@ are almost the same as times shown.
 | K02 | Views source label | Piece table | `piece_daily.views_source` | `Fetched`, `Creator screenshot` or `Not yet in` (M3) | Never | | C001: Fetched | Assumed |
 | K03 | Views achieved (total) | Campaign tiles, curve, pace | Sum of K01 over the pieces in the sums, `campaign_daily.impressions` (the column keeps its old name) | Sum of the pieces' total views that day; organic + paid + not split always equals it (M10). The screens call this **views**, never impressions: it is the posts' own 1-second view counts added up, organic and paid together, not ad impressions (Abhishek's review, 17 December 2026) | No piece has views yet | V1, V3, V4 | 1,516,000 | Assumed |
 | K04 | Views target | Campaign tiles | Social plan N8, `campaigns.impressions_target` (the column keeps its old name) | As typed | Cell empty | | 2,000,000 | Assumed |
-| K05 | Paid views (1-second) of a piece | Piece table, campaign tiles | `paid_ad_daily.views_1s` from Ian's load: Meta video plays; TikTok the field named in V2 | Sum over the piece's matched ads to date; Meta rows with Instagram placement only (M4) | Split off, day after the platform's `complete_to`, no matched ad, Meta without placement, or no total views | V2, V4, O3, O5, O9 | 302,000 (C001: 272,000) | Assumed |
+| K05 | Paid views (1-second) of a piece | Piece table, campaign tiles | `paid_ad_daily.views_1s` from Ian's load: Meta video plays; TikTok the field named in V2 | Sum over the piece's matched ads to date; Meta rows with Instagram placement only (M4) | Split off, day after the platform's `complete_to`, no matched ad, Meta without placement, or no total views | V2, V4, O3, O5, O9 | 302,000 (C001: 272,000) | Source checked (A1, 2k-2, 17 December 2026: TikTok `video_play_actions` equal on 5 ads, Meta video plays within 0.03% on 4) |
 | K06 | Organic views | Piece table, campaign tiles, top and weakest three | Worked out, `piece_daily.views_organic`, `campaign_daily.views_organic` | Total views less paid views, only when the paid figures cover that day. Below 0: not shown, marked Check, issue `organic_below_zero` (M4). Campaign: sum over pieces whose split is known (M10) | As K05 | V1 to V4 | 709,000 (C001: 208,000) | Assumed |
 | K07 | Not split | Campaign tiles | `campaign_daily.views_not_split` | Total views less organic less paid: boosted pieces whose paid figures are not in yet, or with no ad found (M10) | No impressions | | 505,000 | Assumed |
 | K08 | Organic share | Campaign tiles, against Social plan I9 (at least 20%) | `campaign_daily.organic_share` | Organic views / (organic + paid views), over pieces whose split is known (M13; Abhishek, 17 December 2026). Not split views are left out of both sides | No organic views | | 0.7013 | Assumed |
-| K09 | Paid 6-second focused views (TikTok) | Campaign tiles, against Social plan N11 | `paid_ad_daily.views_6s` from Ian's `focused_6s`: TikTok's 6-second focused view (`engaged_view`) | Sum over matched TikTok ads to date; shown apart, never added to the views (M4); planned against K38 | No matched TikTok ad | V6 | 75,500 | Source checked (A1, 17 December 2026; one account 3% to 6% low, see TEST-RECORD) |
+| K09 | Paid 6-second focused views (TikTok) | Campaign tiles, against Social plan N11 | `paid_ad_daily.views_6s` from Ian's `focused_6s`: TikTok's 6-second focused view (`engaged_view`) | Sum over matched TikTok ads to date; shown apart, never added to the views (M4); planned against K38 | No matched TikTok ad | V6 | 75,500 | Source checked (A1, 17 December 2026; the one low TikTok account matched exactly after the full reload, 2k-2) |
 | K10 | ThruPlays (Meta) | Campaign tiles | `paid_ad_daily.thruplays` | Sum over matched Meta ads, Instagram placement; shown apart (M4); no plan yet (K39) | No matched Meta ad | O9 | 54,000 | Source checked (A1, 17 December 2026) |
-| K11 | Ad impressions | Campaign tiles | `paid_ad_daily.impressions` | Sum over matched ads; shown apart, never added | No matched ad | | 1,320,000 | Source checked (A1, 17 December 2026; one TikTok account 3% to 6% low) |
+| K11 | Ad impressions | Campaign tiles | `paid_ad_daily.impressions` | Sum over matched ads; shown apart, never added | No matched ad | | 1,320,000 | Source checked (A1, 17 December 2026; the one low TikTok account matched exactly after the full reload, 2k-2) |
 | K12 | Screenshot views, day 7 and day 14 | Piece table, beside the fetched figure | Pieces AF, AH | Shown as typed, as a check; used in K01 only where no reading exists (D7) | Not typed | V1 | C021: 33,000 | Assumed |
 
 ### 2.2 Engagements
@@ -73,7 +73,7 @@ are almost the same as times shown.
 | # | Figure | Shown where | Source | How it is worked out | Empty when | Rests on | Test value | Status |
 |---|---|---|---|---|---|---|---|---|
 | K13 | Engagements, total | Piece table | Apify: TikTok likes + comments + shares + saves (reposts apart); Instagram likes + comments. Screenshot: Pieces AG, AI | From the same reading as K01. Instagram labelled "likes and comments only". Screenshot views bring the screenshot's engagement figure (M5) | No total views; Instagram likes hidden | | C001: 26,600 | Assumed |
-| K14 | Engagements, paid | Piece table, tiles | `paid_ad_daily` likes, comments, shares (Ian's new fields) | From matched ads to date: TikTok likes + comments + shares (TikTok reports no saves), Meta likes + comments (M5) | As K05 | O5, V9 | 3,241 | Assumed |
+| K14 | Engagements, paid | Piece table, tiles | `paid_ad_daily` likes, comments, shares (Ian's new fields) | From matched ads to date: TikTok likes + comments + shares (TikTok reports no saves), Meta likes + comments (M5) | As K05 | O5, V9 | 3,241 | Source checked (A1, 2k-2, 17 December 2026: likes and comments on both platforms, shares on TikTok; Meta likes are post reactions of every kind; Meta shares not checkable per ad through the connector) |
 | K15 | Engagements, organic | Piece table, tiles | Worked out | Total less paid, only when not boosted or paid in; below 0 left empty (M5). On TikTok it includes saves by paid viewers | As K05 | V9 | 44,319 | Assumed |
 | K16 | Engagements, blended | Tiles | Worked out | Organic + paid (M10) | Both empty | | 47,560 | Assumed |
 | K17 | Engagement rate, organic | Tiles, against Campaign B45 | Worked out | Organic engagements / organic views, over pieces whose engagements count (not likes hidden) and whose split is known (M7) | Denominator 0 or empty | | 0.0793 (target 0.05) | Assumed |
@@ -190,6 +190,7 @@ live, with the date; a failed one to Wrong.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.11 | 17 December 2026 | Step 2k-2 (docs/TEST-RECORD.md): K05 and K14 source checked; K09 and K11 no longer carry the low TikTok account, which matched exactly after the full reload |
 | 0.10 | 17 December 2026 | Step 2j-4: the screens matched the known totals at every level, whole campaign and 13 to 14 January, in each lens (1,084 figures, test/screens, npm run test:screens); K40 records the first tile at creator and content level. Statuses stay as they are: Test match is ticked in 4a-1 on the test copy |
 | 0.9 | 17 December 2026 | Step 2j-6, Abhishek's decision on K37 (reading B): each creator fee is spread evenly from its posting day to the campaign's last day (spec M6 0.6). K20, K22, K24 and K37 test values worked out again (14 January: creator spend Rp 29,828,221.79, organic cost per view Rp 25.81, blended Rp 35.97); R5 rewritten; K37 status Assumed |
 | 0.8 | 17 December 2026 | Step 2j-3: part 2.7, the run strip, What is in today and Needs attention. K35 and K36 approved by Abhishek (status Assumed until the test match in 2j-4). K37: Abhishek chose to spread creator fees across the campaign days; built in step 2j-6 |
