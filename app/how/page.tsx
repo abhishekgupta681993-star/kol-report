@@ -123,9 +123,9 @@ export default async function How() {
 }
 
 const SUMS: [string, string][] = [
-  ["Views", "Every piece's total views as Apify reads them: organic and paid 1-second views together. Shown from the first post"],
-  ["Organic views", "Total views less the paid 1-second views of the ads that carry the piece's code, once the paid figures cover that day"],
-  ["Paid views", "Paid 1-second views over the ads whose name carries a content code"],
+  ["Views", "Every piece's total views as Apify reads them: organic and paid together. A view is a play started: TikTok counts any play, Instagram any play of 1 millisecond or more. TikTok has no 1-second figure, so the screens say views; the workbook's 1-second plan is compared with them. Shown from the first post"],
+  ["Organic views", "Total views less the paid views (plays started) of the ads that carry the piece's code, once the paid figures cover that day"],
+  ["Paid views", "Paid views (plays started) over the ads whose name carries a content code"],
   ["Not split", "Views of boosted pieces whose paid figures are not in yet, or with no ad found"],
   ["Organic share", "Organic views divided by organic plus paid views; minimum from the Social plan"],
   ["Engagement rate", "Engagements divided by views of the same kind: organic, paid or blended"],
