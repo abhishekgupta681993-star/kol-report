@@ -1,6 +1,6 @@
-# Runs the Apify fetcher at 00:15 WIB of one copy once; started by kolreport-fetcher@<copy>.timer.
+# Runs the Apify fetcher of one copy once; started by kolreport-fetcher@<copy>.timer as its latest start (spec G17).
 [Unit]
-Description=KOL Reporting Apify fetcher at 00:15 WIB (%i copy)
+Description=KOL Reporting Apify fetcher, latest start 00:30 and 01:00 WIB (%i copy)
 After=network-online.target kolreport@%i.service
 Wants=network-online.target
 

@@ -1,10 +1,12 @@
-# The Apify fetcher at 00:15 WIB: times are Jakarta time (decision D10), whatever the server's own time zone.
+# The Apify fetcher's latest start, 00:30 and 01:00 WIB (spec G17): it normally starts when the sheet reader ends;
+# these runs start it only if that has not happened. Times are Jakarta time (decision D10), whatever the server's own time zone.
 # Turn on: systemctl enable --now kolreport-fetcher@test.timer (live: @live). List: systemctl list-timers 'kolreport*'
 [Unit]
-Description=KOL Reporting Apify fetcher at 00:15 WIB (%i copy)
+Description=KOL Reporting Apify fetcher, latest start 00:30 and 01:00 WIB (%i copy)
 
 [Timer]
-OnCalendar=*-*-* 00:15:00 Asia/Jakarta
+OnCalendar=*-*-* 00:30:00 Asia/Jakarta
+OnCalendar=*-*-* 01:00:00 Asia/Jakarta
 Persistent=false
 
 [Install]

@@ -967,12 +967,12 @@ w("")
 w("| Morning | Sheet reader | Fetcher (reading date) | Paid copier | Then |")
 w("|---|---|---|---|---|")
 w(f"| 1 | 13 January 2027 00:05: `sheets/{SHEET_A}-morning-1.json`, `sheets/{SHEET_C}.json` | 00:15 (12 January): "
-  "`apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | merge after each job |")
+  "`apify/morning-1-*.json` | 08:30, after `load-20270113` (rows with loaded_at up to 13 January 08:10) | fetcher after the sheet reader, merge after the fetcher and the paid copier (spec G17) |")
 w(f"| 2 | 14 January 2027 00:05: `sheets/{SHEET_A}-morning-2.json`, sheet C again | 00:15 (13 January); Instagram "
   "run 1 still RUNNING at 00:45, aborted, run 2 answers | 08:00, after `load-20270114b` (`load-20270114a` failed, "
-  "ignored) | merge after each job |")
+  "ignored) | fetcher after the sheet reader, merge after the fetcher and the paid copier (spec G17) |")
 w(f"| 3 | 15 January 2027 00:05: `sheets/{SHEET_A}-morning-3.json` (C010 dropped, row 23 emptied), sheet C again | "
-  "00:15 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | merge after each job |")
+  "00:15 (14 January) | 12:00, after `load-20270115` (TikTok rows only) | fetcher after the sheet reader, merge after the fetcher and the paid copier (spec G17) |")
 w("")
 w("The sheet cases in `sheet-cases.json` are run separately, each on its own copy of morning 1.")
 w("")
