@@ -56,6 +56,12 @@ Abhishek. Keep it quick: one task closed is a few minutes of work, not a review 
    If a guide step's steps are now wrong, fix them in the Guide tab (Fix now) or propose them (Needs Abhishek) by
    the same rule.
 
+4b. **Read the Change log rows added since your last read** (Abhishek, 17 December 2026). Any row that records an
+   approval, proposes new work, or asks the build manager or another builder for a checklist row or a guide step:
+   check that the row or step exists. If it does not, add it as Needs Abhishek (a proposal in the Change log) or,
+   if you are the build manager and Abhishek has approved the work, add the row and its guide step now. Tell the
+   person in one line.
+
 5. **Write it down**, in one `applyEdits` where you can:
    - this task's row: K Status `Done`, L the proof with the date, M Knock-on (`No change`, `Changed` or
      `Needs Abhishek`), N the steps changed or proposed, in a few words, O the date and time the task was

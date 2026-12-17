@@ -48,3 +48,8 @@ This repository holds everything for the reporting build. Enable another reposit
 9. When a task is finished, run the close-step skill (`.claude/skills/close-step/`) before anything is marked
    Done: it sets the status with proof, checks the tasks that follow and logs every change. Task text changes only
    that way or through the build manager.
+10. Lists of work are read fresh, never from memory (Abhishek, 17 December 2026). Whenever a session gives anyone
+   their tasks, it reads the live Checklist right then: every row not Done whose Who names that person, plus every
+   Change log row waiting on them. At the start of every build manager turn, the build manager reads the Change log
+   rows added since its last turn; any row that records an approval, creates work or asks the build manager for a
+   row or a guide step gets its Checklist row and Guide step in that same turn, and Abhishek gets one line on it.
