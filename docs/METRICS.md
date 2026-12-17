@@ -1,6 +1,6 @@
 # KOL Reporting: metric register
 
-Version 0.2, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
+Version 0.3, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
 keep the logic of every dashboard figure, its source and how it is worked out, so that every assumption can be checked
 later and fixed where the data does not match.
 
@@ -135,9 +135,23 @@ O6 which loads hold creative rows, O7 photo posts, O9 Meta placement) stay in pa
 
 Verdict for the launch on 22 December 2026: keep Apify for TikTok and Instagram. A creator authorisation route (in the creator's contract) is a later improvement for TikTok, with Apify kept as the fallback.
 
-## 5. Change log of this register
+## 5. How each figure is checked against real numbers
+
+The checks are defined in `docs/SPEC-DATA-JOBS.md` part 14. A passed check moves the figures it covers to Checked
+live, with the date; a failed one to Wrong.
+
+| Check | When | Figures it covers |
+|---|---|---|
+| A1 Paid copy against TikTok's and Meta's APIs | 2k-1, 2k-2 (Fri 18 Dec); weekly (8-1) | K05, K09, K10, K11, K14, K21, K23, K25, K26, K31 |
+| A2 Apify against the app and TikTok's API | 2i-2 (Fri 18 Dec); weekly | K01, K03, K12, K13; assumptions V1, V3 |
+| A3 Weekend runs on a running campaign against the workbook, Apify and staging | 4a-4 (Mon 21 Dec) | K01 to K08, K13 to K24, K27 to K30 |
+| A4 First live campaign | 6b-1 (Tue 22 Dec) | All figures shown for it |
+| C1 to C7 Nightly checks inside the merge | Every night from go-live (4b-5) | C1: K03, K06, K07. C2, C3: K01, K03. C4, C5: K05, K21, K31. C6: K05, K09. C7: K01, K12, V1 |
+
+## 6. Change log of this register
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 17 December 2026 | First version: 34 figures, the platform view definitions, 8 assumptions to check |
+| 0.3 | 17 December 2026 | Part 5: which accuracy check covers which figure (spec part 14) |
 | 0.2 | 17 December 2026 | Abhishek's answers: paid views are plays started (V2), paid 6-second is the focused view (V6), organic share = organic / (organic + paid) (V7, K08), no organic 6-second figure (V8, K34; 65% planning estimate recorded). TikTok has no paid saves (V9). Test values updated. Part 4 added: what TikTok's own API can and cannot give |

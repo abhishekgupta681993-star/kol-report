@@ -1,8 +1,8 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.3, 17 December 2026, written by Abhishek's Claude (build manager): 0.2 (steps 1e-1 to 1e-3, merged) plus
-the test campaign of option A (Abhishek, 17 December 2026), the metric register and Ian's answers to 1b-1.
-Merged into main on Abhishek's word, 17 December 2026.
+Version 0.4, 17 December 2026, written by Abhishek's Claude (build manager). 0.3 (merged on Abhishek's word) added
+the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
+(decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026).
 Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
@@ -16,8 +16,8 @@ Parts:
 1. Ground rules for every job
 2. The settings the jobs read
 3. The tables, column by column
-4. Job 1: the sheet reader (05:30)
-5. Job 2: the Apify fetcher (06:00)
+4. Job 1: the sheet reader (00:05)
+5. Job 2: the Apify fetcher (00:15)
 6. Job 3: the paid copier (after Ian's load)
 7. Job 4: the merge (after each of the three)
 8. The issues the jobs raise (Needs attention)
@@ -26,6 +26,7 @@ Parts:
 11. Where this differs from the whiteboard, and why
 12. Knock-on for other checklist steps
 13. The test campaign (test copy only)
+14. Accuracy checks against real numbers
 
 ## 1. Ground rules for every job
 
@@ -34,7 +35,7 @@ Parts:
 | G1 | **Schema.** Every table is made by the site's migrations (step 1f-1) in the schema named by `DATABASE_SCHEMA` (`kol_report` live, `kol_report_test` test). Code never writes a schema name: it sets `search_path` from the setting. LinkTrace's view is read from the schema in `LINKTRACE_SCHEMA` (`code_site` live, `code_site_test` test). The paid views `v_paid_source` and `v_load_log` already sit in the site's own schema (made by `db/setup*.sql`). |
 | G2 | **Row level security** on every table, with a policy for the site's own login. The migration also gives `kol_report_test_reader` a read policy on each table, but only where that role exists and may use the current schema (so only in the test schema): `if exists (select 1 from pg_roles where rolname = 'kol_report_test_reader') and has_schema_privilege('kol_report_test_reader', current_schema(), 'usage') then create policy reader_can_read on <table> for select to kol_report_test_reader using (true)`, the form tested in 1a-2. Never a schema name in a migration. |
 | G3 | **Days are Jakarta days.** Every date column is a calendar date in Asia/Jakarta (WIB, UTC+7). Every timestamp is stored as `timestamptz` and shown in WIB. A time from Apify (UTC) is turned into Jakarta time before its date is taken. |
-| G4 | **A reading counts for the day before.** A reading taken by the morning fetch counts for the Jakarta day before the day the run started (decision D10). If D10 later moves the read to just after midnight, the rule is unchanged. |
+| G4 | **A reading counts for the day before.** The fetch runs just after midnight (00:15 WIB, decision D10, Abhishek, 17 December 2026), so a reading counts for the Jakarta day that has just ended, the same day the ad accounts cut at. |
 | G5 | **Unknown is empty, never 0.** A figure not yet known is `null` and shows as "Not yet in". 0 is stored only where 0 is true (a piece that is not boosted has 0 paid views). |
 | G6 | **Money** is Rupiah before tax, stored as `numeric(16,2)`, column names ending `_rp`. US dollars appear only as Apify's run cost (`cost_usd`). |
 | G7 | **Nothing personal beyond the work.** Never read or store a creator's final rate (KOL grid U), contacts, vetting (Z), names (C) or any Discovery column. A creator is known by handle and platform only. No screenshot is ever stored; the day 7 and day 14 figures are numbers typed in the sheet. |
@@ -326,7 +327,7 @@ Every figure is the campaign's total **to date** at the end of that Jakarta day.
 The screens never read these tables directly; they read the views of whiteboard section 8, built in steps 2j-2 and
 2j-3. `v_needs_attention` reads the open rows of `issues` and `unmatched_ads`.
 
-## 4. Job 1: the sheet reader (05:30, and on a Refresh click)
+## 4. Job 1: the sheet reader (00:05, and on a Refresh click)
 
 **Reads:** LinkTrace's view `kolinks_codes`; each campaign's Google Sheet through the Sheets API with the service
 account. **Writes:** campaigns, creators, pieces, paid_lines, sheet_reads, issues, job_runs. **Then:** starts the
@@ -388,7 +389,7 @@ rows that left the sheet (R9 and part 3.2 keep those with readings); write the `
 dropped, refused). Then close every issue this job raised before for this campaign that did not come up again
 (`resolved_at = now()`).
 
-## 5. Job 2: the Apify fetcher (06:00)
+## 5. Job 2: the Apify fetcher (00:15)
 
 **Reads:** pieces, campaigns, post_readings. **Writes:** post_readings, fetch_runs, pieces.platform_post_id, issues,
 job_runs. **Then:** starts the merge once both platforms' runs have ended.
@@ -421,7 +422,7 @@ header. A `fetch_runs` row is written with `status = 'running'`.
 4. Store one `post_readings` row per matched link (part 3.5), then the counts and `usageTotalUsd` in `fetch_runs`.
 5. A link sent with no item back is a failed read: issue `read_failed`.
 
-**The 30-minute check.** At 06:30 (30 minutes after each start) the job asks Apify for the run's state. If it has
+**The 30-minute check.** At 00:45 (30 minutes after each start) the job asks Apify for the run's state. If it has
 not ended, it aborts it and starts it once more (`attempt = 2`) with the links that still have no reading. If the
 second run has not ended 30 minutes later, it is aborted, marked `timed out`, and its links are raised as
 `read_failed`. Nothing else is retried that day; the next morning sends them again.
@@ -477,6 +478,7 @@ transaction per campaign (delete its rows, insert the new).
 | M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic` and `views_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
 | M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
 | M13 | **Organic share.** `views_organic` / (`views_organic` + `views_paid`), over the pieces whose split is known that day (Abhishek, 17 December 2026). Empty when `views_organic` is empty. Shown against `organic_share_min` (Social plan I9) |
+| M14 | **Accuracy checks.** After rebuilding a campaign, the merge runs checks C1 to C7 of part 14.2 on it and raises or closes `data_check_failed` issues |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
 
 ## 8. The issues the jobs raise (Needs attention)
@@ -503,6 +505,7 @@ longer come up. Who acts is shown on the screen.
 | duplicate_paid_rows, paid_copy_failed | paid copier | Ian | Check the load |
 | boosted_no_ad, organic_below_zero | merge | Digital ops | Find or rename the ad |
 | merge_failed | merge | Build team | Read the job log |
+| data_check_failed (subject: the check and the piece or day) | merge (part 14.2) | Thalia (data); Ian for C4 and C5 | Find the cause; a fault in a rule goes to the build manager, who corrects the specification and `docs/METRICS.md` |
 
 ## 9. How the jobs are tested
 
@@ -528,8 +531,8 @@ Each is built as written here and changed only through this file.
 | # | Assumption | Built as | Settled by |
 |---|---|---|---|
 | O1 | Settled: spend is Rupiah, before tax (Ian, 1b-1; tax confirmed by Abhishek and Kristian, 17 December 2026) | Stored as `spend_rp` with no conversion | Settled |
-| O2 | Settled for the ad accounts: every Meta and TikTok account the loader reads cuts its day at midnight Jakarta time (Ian, 1b-1). The hour of the morning read is Abhishek's decision D10 (step 1b-2) | Reading at 06:00 counts for the day before until 1b-2 says otherwise | Abhishek, step 1b-2 |
-| O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). BigQuery has the newest day by 07:08 WIB, but the Supabase staging copy is loaded by hand and can trail by a day | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian: a scheduled staging load (proposed step, Change log row 13) |
+| O2 | Settled: every Meta and TikTok account the loader reads cuts its day at midnight Jakarta time (Ian, 1b-1); the read runs just after midnight (D10, Abhishek, 17 December 2026) | Sheet reader 00:05, fetcher 00:15 | Settled |
+| O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). BigQuery has the newest day by 07:08 WIB; the staging copy will be loaded on a schedule after it (step 2d-4, approved 17 December 2026) | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian, step 2d-4 |
 | O4 | Settled: today's views column is TikTok 2-second views and Meta video plays (Ian, 1b-1). Abhishek, 17 December 2026: the paid views figure is plays started on both, so Ian loads TikTok `video_play_actions` as `views_1s` | `views_1s` as 3.7; the 2-second column is not used | Ian, step 2d-1 |
 | O5 | Ian's new fields (plays started, likes, comments, shares, Meta saves, placement, ad group name, campaign id) arrive with these meanings. None is present yet (Ian, 1b-1) | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, steps 2d-1, 2d-2 |
 | O6 | Any successful run in the load log may hold new paid rows | The copier runs after any `ok` run; copying is safe to repeat | Ian (which `source` values belong to the creative daily table) |
@@ -547,6 +550,8 @@ Each is built as written here and changed only through this file.
 | W3 | `campaign_daily` adds `pieces_planned`, `views_not_split` and `paid_complete` | The dashboard shows posted of planned, the not split part of the impressions (demo dashboard v0.1) and when paid figures cover a day |
 | W4 | `paid_ad_daily` adds `clicks`, `video_100` and `duplicate_rows` | They are in the source view; duplicates must be visible |
 | W5 | `LINKTRACE_SCHEMA` is a new setting | No schema name in code (CLAUDE.md rule 4), and live and test read different LinkTrace schemas |
+| W7 | The sheet reader runs at 00:05 and the fetcher at 00:15, not 05:30 and 06:00 | Decision D10 (Abhishek, 17 December 2026): the ad accounts cut the day at midnight Jakarta time, so a read just after midnight matches the paid day exactly |
+| W8 | The merge ends with the accuracy checks of part 14 (C1 to C7), raising `data_check_failed` | Abhishek, 17 December 2026: check the data against itself every night, not only at the end of the build |
 | W6 | Runs start at `https://api.apify.com/v2/acts/<actor>/runs` (the whiteboard says `/actors/`) | `acts` is Apify's address for starting a run; the key goes in a header, not the address |
 
 ## 12. Knock-on for other checklist steps
@@ -555,10 +560,13 @@ Each is built as written here and changed only through this file.
 |---|---|
 | 1e-2 | Fixtures and known totals as part 9; also `test/fixtures/template-headers.json` from the blank v0.7 template |
 | 1f-1 | The first migration makes every table of part 3 with the row level security of G2, including `is_test_data` on campaigns, unmatched_ads and issues. The skeleton also carries the load command of part 13 (`npm run load-test-campaign`) |
-| 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 05:30, the fetcher at 06:00 and the paid copier every 30 minutes from 06:30 to 23:30; `scripts/vps/load-test-campaign.sh` runs the load command as the site's user (test copy only) |
+| 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 00:05, the fetcher at 00:15 and the paid copier every 30 minutes from 06:30 to 23:30 (decision D10, 17 December 2026); `scripts/vps/load-test-campaign.sh` runs the load command as the site's user (test copy only) |
 | 3-6 (new, guide F6) | Ian loads the test campaign into the test copy and puts the row counts in Proof and notes |
 | 4a-1 | Walks the test campaign against `test/KNOWN-TOTALS.md` and ticks each figure's test value in `docs/METRICS.md` |
 | 2d-1 | Ian adds TikTok `video_play_actions` (plays started) as `views_1s`, beside Meta video plays; no TikTok saves (none exist); `focused_6s` stays TikTok's 6-second focused view |
+| 1b-2 | Settled: read just after midnight (sheet reader 00:05, fetcher 00:15). Guide H1, H2, F5, M3 and steps 1f-2, 3-4, 5-3, 6a-1 follow |
+| 2d-4, 2d-5 | New (approved 17 December 2026): Ian schedules the staging load after BigQuery's 07:00 run; 2d-1 adds every new column on Friday with placement empty, and 2d-5 fills placement on Monday |
+| 2k-1, 2k-2, 3-7, 4a-4, 4b-5, 6b-1, 8-1 | The accuracy checks of part 14 |
 | 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
@@ -601,6 +609,52 @@ Running it twice leaves the same rows (G10).
 4. `visible_to_brand` is false in the seed. For the brand sign-in check of step 4a-1 an admin switches it on in the
    site, and off again afterwards.
 5. On the live copy the command refuses (L1), so the test campaign can never reach a client's screen.
+
+## 14. Accuracy checks against real numbers
+
+Added in version 0.4 (Abhishek, 17 December 2026): the data is checked against real numbers at every stage of the
+build and every night after it, so a wrong assumption shows up within a day, not after the build. Every check names
+the figures of `docs/METRICS.md` it tests; a passed check moves their status to Checked live (with the date), a failed
+one to Wrong, and the fix goes through the build manager.
+
+### 14.1 Before go-live (once each)
+
+| # | Check | Compared with | Step | Tolerance |
+|---|---|---|---|---|
+| A1 | The paid copy of one complete day: 5 ads per platform, the biggest spend, in our clients' accounts. Spend, impressions, 2-second views, 6-second focused views, ThruPlays; after 2d-2 also plays started, likes, comments, shares | The same ads and day read from TikTok's and Meta's own APIs (the build manager's read-only connectors) | 2k-1 (today's columns), 2k-2 (new columns) | Equal, except days inside the 14-day rewrite window, within 1% |
+| A2 | Apify's figures for 5 TikTok and 5 Instagram posts | The app's views; TikTok's own API where the account is connected; the Spark ad's plays started for a boosted post | 2i-2 | Within 2% when read the same hour; any larger gap explained |
+| A3 | What the weekend runs made of one running campaign (step 3-7): plan counts and targets, 5 readings, its paid rows, organic worked by hand for 3 pieces | The workbook's Report tab, the Apify answers, the staging copy | 4a-4 | Plan figures equal; readings equal; paid equal to staging; organic equal to the hand figure |
+| A4 | The first live campaign's figures, now including paid spend and plays started of its ads | The sheet, the Apify readings and the platforms' own APIs | 6b-1 | As A1 to A3 |
+
+### 14.2 Every night, inside the merge (M14)
+
+| # | Check | Raises `data_check_failed` when |
+|---|---|---|
+| C1 | The parts add up | On a campaign day, impressions differ from organic + paid + not split |
+| C2 | Counts never go backwards | A piece's fetched total views fall more than 5% from the day before |
+| C3 | Readings came in | Fewer than 90% of the pieces due a reading that day have one (urgent below 70%) |
+| C4 | The paid copy is whole | For a platform, the spend of our ads in `paid_ad_daily` up to `complete_to` differs from the same sum read straight from `v_paid_source` |
+| C5 | The paid figures are fresh | A platform's `complete_to` is more than 2 days before today, while a campaign with a boosted piece is live |
+| C6 | Paid figures are possible | A piece's paid plays started exceed its ad impressions, or its paid 6-second focused views exceed its paid plays started |
+| C7 | Screenshot against fetched (information only, feeds assumption V1) | Where a day 7 or day 14 screenshot and a fetched reading exist for the same day, they differ by more than 20% |
+
+The expected results of C1 to C7 on the invented campaign are added to `test/KNOWN-TOTALS.md` by the build manager
+before step 4b-5 starts.
+
+### 14.3 Every week after go-live (step 8-1)
+
+Each Monday, after the weekly check of the running campaigns: 5 ads per platform against TikTok's and Meta's APIs (as
+A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
+organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
+`docs/METRICS.md`.
+
+## Changes in version 0.4 (17 December 2026)
+
+| Part | Change | Why |
+|---|---|---|
+| G4, 4, 5, 10 (O2), 11 (W7), 12 | Sheet reader 00:05, fetcher 00:15, 30-minute check 00:45 | Abhishek's decision D10 (step 1b-2): read just after midnight, as the ad accounts cut the day at midnight Jakarta time |
+| 10 (O3), 12 | Scheduled staging load (2d-4); placement filled by 2d-5 | Abhishek approved Change log row 13, 17 December 2026 |
+| 14, M14, 8, 11 (W8), 12 | Accuracy checks: A1 to A4 before go-live, C1 to C7 every night, a weekly sample check | Abhishek, 17 December 2026: test continuously that the data matches real numbers |
 
 ## Changes in version 0.3 (17 December 2026)
 
