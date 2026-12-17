@@ -6,7 +6,7 @@
 --
 -- Who runs it: Asfa, signed in to Supabase with the central IT login (postgres), in the project
 -- "KOL Operations System": SQL Editor, New query, paste this whole file, Run. It is safe to run again.
--- Then, in a NEW query and never in this file: alter role keytest_loader with password '<from the password manager>';
+-- Then, in a NEW query and never in this file: alter role keytest_loader with password '<typed from the paper>';
 -- Run, and delete that query from the saved list (as step 2a-2).
 --
 -- What it does, in one transaction (if any line fails, nothing changes):
