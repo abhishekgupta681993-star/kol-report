@@ -1,7 +1,8 @@
 # KOL Reporting: specification of the data jobs
 
 Version 0.3, 17 December 2026, written by Abhishek's Claude (build manager): 0.2 (steps 1e-1 to 1e-3, merged) plus
-the test campaign of option A (Abhishek, 17 December 2026) and the metric register. Waiting for Abhishek's merge.
+the test campaign of option A (Abhishek, 17 December 2026), the metric register and Ian's answers to 1b-1.
+Merged into main on Abhishek's word, 17 December 2026.
 Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
@@ -229,12 +230,12 @@ replaced the same day by an answer with figures (a second run that morning). No 
 | ad_name, campaign_name | text | As loaded |
 | content_code | text | Read out of the ad's latest name (part 6, P3), applied to all of that ad's days |
 | setup_code | text | Read out of the campaign name |
-| spend_rp | numeric(16,2) | `spend` (Rupiah before tax: open assumption O1) |
+| spend_rp | numeric(16,2) | `spend`: Rupiah, before tax (O1, settled) |
 | impressions, clicks | bigint | As loaded |
-| views_1s | bigint | Ian's new field (TikTok video views, Meta video plays). Empty until loaded |
-| views_6s | bigint | `focused_6s` (TikTok) |
+| views_1s | bigint | Ian's new field: plays started, TikTok `video_play_actions` and Meta video plays (`video_play_actions`). Not TikTok's 2-second views, which the current views column holds (O4). Empty until loaded |
+| views_6s | bigint | `focused_6s`: TikTok's 6-second focused views (`engaged_view`), not plain 6-second views (Abhishek, 17 December 2026) |
 | thruplays, video_100 | bigint | As loaded (Meta) |
-| likes, comments, shares, saves | bigint | Ian's new fields. Empty until loaded |
+| likes, comments, shares, saves | bigint | Ian's new fields. Empty until loaded. `saves` is Meta only: TikTok's report has no saves metric |
 | match_state | text, check in (`matched`, `unmatched`, `code unknown`, `facebook placement`) | Part 6, P4 |
 | duplicate_rows | integer not null default 1 | How many source rows had this key (more than 1 is flagged) |
 | loaded_at | timestamptz | As loaded |
@@ -304,6 +305,7 @@ Every figure is the campaign's total **to date** at the end of that Jakarta day.
 | creator_spend_rp, paid_spend_rp | numeric(16,2) | Sums |
 | cpv_organic, cpv_paid, cpv_blended | numeric(12,4) | Part 7, M8 |
 | cost_per_6s, cost_per_thruplay | numeric(12,4) | Part 7, M8 |
+| organic_share | numeric(8,6) | Part 7, M13 |
 | time_elapsed, goal_elapsed, pace | numeric(8,4) | Part 7, M9 |
 | status | text, check in (`on pace`, `ahead`, `behind`, `not started`); empty when the pace is unknown | Part 7, M9 |
 | paid_complete | boolean not null | True when the paid figures of every platform with a boosted piece cover that day |
@@ -446,7 +448,7 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 | P3 | **The latest name.** For each ad (platform, account_id, ad_id), the name on its row with the latest date (then the latest `loaded_at`) decides its content code, for every day of that ad |
 | P4 | **Match state.** `matched`: the content code is one of our pieces. `code unknown`: a content code that is not ours. `unmatched`: no content code. `facebook placement`: a Meta row whose placement is Facebook (kept, shown apart, never counted). Unmatched and code unknown ads in our campaigns go to `unmatched_ads`; a matched ad whose campaign name has no set-up code goes there with reason `no set-up code` and still counts |
 | P5 | **Copy every day again.** Every day of every one of our ads is copied each time, in one transaction per ad (delete that ad's rows, insert the new), so restated figures are picked up. A key that appears more than once in the source is kept once (the latest `loaded_at`) with `duplicate_rows` counting them, and issue `duplicate_paid_rows` |
-| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for that platform (open assumption O3). Also set `has_views_1s` and `has_placement` |
+| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` |
 | P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code differs from the piece's paid line (AD): counted, issue `boost_mismatch` for the Digital Planner |
 | P8 | **If it fails.** Nothing is changed for that ad or platform; issue `paid_copy_failed`; the screens keep "Not yet in" for days not complete |
 
@@ -467,13 +469,14 @@ transaction per campaign (delete its rows, insert the new).
 | M2 | **Rows.** A `piece_daily` row for each piece in the sums, each day from `date_posted` to the earlier of the last reading date and `stop_date`. A dropped piece's rows stop the day before `dropped_on`. A `campaign_daily` row for each day from `start_date` to the last reading date (or to `end_date` once completed) |
 | M3 | **Total views.** The latest reading with figures and no `other post` flag, on or before that day. Where the piece has no such reading at all: from day 7 (X + 7) the day 7 screenshot views, from day 14 (X + 14) the day 14 views, labelled `Creator screenshot` (decision D7). Otherwise empty, `Not yet in`. A story has no views: always empty |
 | M4 | **Paid and organic.** A TikTok piece takes TikTok ad rows and TikTok's `complete_to`; an Instagram piece takes Meta rows and Meta's. Not boosted and no matched ad: `views_paid = 0`, `views_organic = views_total`, `paid_state = 'not boosted'`. Boosted or with a matched ad: if `split_on` is off, or the day is after the platform's `complete_to`, or Instagram on Meta without placement: `paid_state = 'paid not yet in'`, paid and organic empty. If the day is covered and no matched ad exists: `boosted with no ad`, issue `boosted_no_ad`, paid and organic empty. If covered with matched ads: `views_paid` = the sum of `views_1s` to date (Meta rows with Instagram placement only), `views_organic = views_total - views_paid`, `paid_in`; a result below 0 stores no organic figure and sets `check`, issue `organic_below_zero`. When `views_total` is empty, paid and organic views and engagements are empty too, whatever the state. `paid_spend_rp`, `views_paid_6s`, `thruplays` and `ad_impressions` are summed whatever the state |
-| M5 | **Engagements.** Total: from the same reading as the total views. TikTok likes + comments + shares + saves (reposts kept apart); Instagram likes + comments, `eng_note = 'likes and comments only'`. When the total views come from a screenshot, the total is that screenshot's engagement figure (Pieces AG or AI), `eng_note = 'Creator screenshot'`. Paid: the same kinds from the matched ads to date (TikTok all four; Meta likes + comments). Organic: total less paid, only when `paid_state` is `not boosted` or `paid in`; below 0 is left empty. An Instagram piece whose latest reading has likes hidden is left out of every engagement figure (total, paid, organic), `eng_note = 'likes hidden'` (Abhishek, 17 December 2026) |
+| M5 | **Engagements.** Total: from the same reading as the total views. TikTok likes + comments + shares + saves (reposts kept apart); Instagram likes + comments, `eng_note = 'likes and comments only'`. When the total views come from a screenshot, the total is that screenshot's engagement figure (Pieces AG or AI), `eng_note = 'Creator screenshot'`. Paid: from the matched ads to date, TikTok likes + comments + shares (TikTok reports no saves, so saves by paid viewers fall in organic), Meta likes + comments. Organic: total less paid, only when `paid_state` is `not boosted` or `paid in`; below 0 is left empty. An Instagram piece whose latest reading has likes hidden is left out of every engagement figure (total, paid, organic), `eng_note = 'likes hidden'` (Abhishek, 17 December 2026) |
 | M6 | **Creator cost.** The piece's `client_cost_rp` from its posting day; 0 before it |
 | M7 | **Engagement rates.** Over the pieces whose engagements are counted (not likes hidden) and whose `paid_state` is `not boosted` or `paid in`: organic = their `eng_organic` / their `views_organic`; paid = their `eng_paid` / their `views_paid`; blended = (organic + paid engagements) / (organic + paid views) of those pieces. Empty when the denominator is 0 or empty. So `er_organic` is not `eng_organic / views_organic` of the campaign row when a piece has likes hidden |
 | M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
 | M9 | **Pace.** Before `start_date`: `not started`. On or after it while impressions are empty: pace and status empty. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
 | M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic` and `views_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
 | M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
+| M13 | **Organic share.** `views_organic` / (`views_organic` + `views_paid`), over the pieces whose split is known that day (Abhishek, 17 December 2026). Empty when `views_organic` is empty. Shown against `organic_share_min` (Social plan I9) |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
 
 ## 8. The issues the jobs raise (Needs attention)
@@ -524,15 +527,16 @@ Each is built as written here and changed only through this file.
 
 | # | Assumption | Built as | Settled by |
 |---|---|---|---|
-| O1 | Paid spend is in Rupiah, before tax | Stored as `spend_rp` with no conversion | Ian, step 1b-1, answer 1 |
-| O2 | The ad accounts cut their day at midnight Jakarta time | Reading at 06:00 counts for the day before (D10) | Ian, answer 2; then Abhishek, step 1b-2 |
-| O3 | The newest loaded day is complete one day after it, and loads rewrite at most 14 days back | `paid_lag_days = 1`; every day of our ads copied each time; `paid_restate_days = 14` | Ian, answer 3 |
-| O4 | "Views" in the table by campaign is a 1-second view figure | Not used in this build; the fallback of whiteboard section 7 is left for later | Ian, answer 4 |
-| O5 | Ian's new fields (1-second views, engagements, placement, ad group name, campaign id) arrive with these meanings | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, answer 5 and steps 2d-1, 2d-2 |
+| O1 | Settled: spend is Rupiah, before tax (Ian, 1b-1; tax confirmed by Abhishek and Kristian, 17 December 2026) | Stored as `spend_rp` with no conversion | Settled |
+| O2 | Settled for the ad accounts: every Meta and TikTok account the loader reads cuts its day at midnight Jakarta time (Ian, 1b-1). The hour of the morning read is Abhishek's decision D10 (step 1b-2) | Reading at 06:00 counts for the day before until 1b-2 says otherwise | Abhishek, step 1b-2 |
+| O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). BigQuery has the newest day by 07:08 WIB, but the Supabase staging copy is loaded by hand and can trail by a day | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian: a scheduled staging load (proposed step, Change log row 13) |
+| O4 | Settled: today's views column is TikTok 2-second views and Meta video plays (Ian, 1b-1). Abhishek, 17 December 2026: the paid views figure is plays started on both, so Ian loads TikTok `video_play_actions` as `views_1s` | `views_1s` as 3.7; the 2-second column is not used | Ian, step 2d-1 |
+| O5 | Ian's new fields (plays started, likes, comments, shares, Meta saves, placement, ad group name, campaign id) arrive with these meanings. None is present yet (Ian, 1b-1) | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, steps 2d-1, 2d-2 |
 | O6 | Any successful run in the load log may hold new paid rows | The copier runs after any `ok` run; copying is safe to repeat | Ian (which `source` values belong to the creative daily table) |
 | O7 | Photo and carousel posts may not return figures | Not sent until `read_photo_posts` is on | Friday's real-link test, step 2i-3 |
 | O8 | Settled: an Instagram piece with likes hidden is left out of engagement sums and rates (Abhishek, 17 December 2026) | As M5 and M7 | Settled |
 | O9 | Meta rows with no placement cannot be split between Instagram and Facebook | Meta spend counts in full; no organic split for Instagram pieces until placement arrives | Ian's placement field |
+| O10 | A load marked ok may still leave some accounts with old rows: 5 of the last 7 report loads were partial (Ian, 1b-1) | P6 caps `complete_to` at the newest day of each account carrying our ads | Ian, if the load log can say which accounts failed |
 
 ## 11. Where this differs from the whiteboard, and why
 
@@ -554,6 +558,7 @@ Each is built as written here and changed only through this file.
 | 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 05:30, the fetcher at 06:00 and the paid copier every 30 minutes from 06:30 to 23:30; `scripts/vps/load-test-campaign.sh` runs the load command as the site's user (test copy only) |
 | 3-6 (new, guide F6) | Ian loads the test campaign into the test copy and puts the row counts in Proof and notes |
 | 4a-1 | Walks the test campaign against `test/KNOWN-TOTALS.md` and ticks each figure's test value in `docs/METRICS.md` |
+| 2d-1 | Ian adds TikTok `video_play_actions` (plays started) as `views_1s`, beside Meta video plays; no TikTok saves (none exist); `focused_6s` stays TikTok's 6-second focused view |
 | 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
@@ -606,6 +611,11 @@ Running it twice leaves the same rows (G10).
 | G16 | Every screen figure has a row in `docs/METRICS.md` | Abhishek, 17 December 2026: keep each metric's source and calculation so every assumption can be checked and fixed |
 | 3.11, M9 | Status and pace are empty on or after the start date while impressions are unknown | Writing the seed showed the rule was silent for those days; unknown is empty (G5) |
 | 12 | 1f-1, 1f-2, new 3-6, 4a-1, 2j-2 and 2j-3 | Knock-on of the above |
+| 3.7, O4 | `views_1s` is plays started on both platforms (TikTok `video_play_actions`); `views_6s` is TikTok's 6-second focused view | Abhishek, 17 December 2026, after Ian's 1b-1 answer that the current column is 2-second views |
+| 3.7, M5 | TikTok paid engagements are likes + comments + shares; saves are Meta only | TikTok's report has no saves metric (Ian, 1b-1 follow-up) |
+| 3.11, M13 | New `organic_share` = organic / (organic + paid), over pieces whose split is known | Abhishek, 17 December 2026 |
+| P6, O10 | `complete_to` capped at the newest day of each account carrying our ads | Ian, 1b-1: partial loads; staging trails BigQuery |
+| 10 | O1, O2, O4 settled or narrowed; O3 and O5 updated; O10 added | Ian's 1b-1 answers, 17 December 2026 |
 
 ## Changes in version 0.2 (17 December 2026)
 

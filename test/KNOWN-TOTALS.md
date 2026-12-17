@@ -95,8 +95,8 @@ Closed by the third morning: read_failed C004 (morning 1, read on morning 2), re
 
 | Piece | views_total | source | paid_state | views_paid | views_organic | eng_total | eng_paid | eng_organic | paid_spend_rp | creator_cost_rp |
 |---|---|---|---|---|---|---|---|---|---|---|
-| KC-2701-902-C001 | 480,000 | Fetched | paid in | 272,000 | 208,000 | 26,600 | 2,984 | 23,616 | 13,600,000 | 8,000,000 |
-| KC-2701-902-C002 | 190,000 | Fetched | paid in | 30,000 | 160,000 | 10,000 | 330 | 9,670 | 1,500,000 | 8,000,000 |
+| KC-2701-902-C001 | 480,000 | Fetched | paid in | 272,000 | 208,000 | 26,600 | 2,917 | 23,683 | 13,600,000 | 8,000,000 |
+| KC-2701-902-C002 | 190,000 | Fetched | paid in | 30,000 | 160,000 | 10,000 | 324 | 9,676 | 1,500,000 | 8,000,000 |
 | KC-2701-902-C003 | 88,000 | Fetched | not boosted | 0 | 88,000 | 5,570 | 0 | 5,570 | 0 | 3,000,000 |
 | KC-2701-902-C004 | 70,000 | Fetched | not boosted | 0 | 70,000 | 3,890 | 0 | 3,890 | 0 | 3,000,000 |
 | KC-2701-902-C005 | 445,000 | Fetched | paid not yet in | empty | empty | 15,700 | empty | empty | 9,600,000 | 5,000,000 |
@@ -137,11 +137,11 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 | views_paid_6s | 55,500 | 68,000 | 75,500 |
 | thruplays | 45,000 | 54,000 | 54,000 |
 | ad_impressions | 1,040,000 | 1,260,000 | 1,320,000 |
-| eng_organic | 33,589 | 52,722 | 44,246 |
-| eng_paid | 2,431 | 7,363 | 3,314 |
+| eng_organic | 33,643 | 52,788 | 44,319 |
+| eng_paid | 2,377 | 7,297 | 3,241 |
 | eng_blended | 36,020 | 60,085 | 47,560 |
-| er_organic | 0.0767 | 0.0885 | 0.0792 |
-| er_paid | 0.0110 | 0.0114 | 0.0110 |
+| er_organic | 0.0768 | 0.0886 | 0.0793 |
+| er_paid | 0.0107 | 0.0113 | 0.0107 |
 | er_blended | 0.0546 | 0.0485 | 0.0552 |
 | creator_spend_rp | 53,000,000 | 53,000,000 | 53,000,000 |
 | paid_spend_rp | 19,100,000 | 23,200,000 | 24,700,000 |
@@ -150,6 +150,7 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 | cpv_blended | 64.38 | 53.40 | 51.25 |
 | cost_per_6s | 200.00 | 200.00 | 200.00 |
 | cost_per_thruplay | 177.78 | 177.78 | 177.78 |
+| organic_share | 0.7154 | 0.5316 | 0.7013 |
 | time_elapsed | 0.5714 | 0.6429 | 0.7143 |
 | goal_elapsed | 0.5600 | 0.7135 | 0.7580 |
 | pace | 0.9800 | 1.1099 | 1.0612 |

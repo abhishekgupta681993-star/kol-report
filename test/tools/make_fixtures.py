@@ -450,6 +450,8 @@ paid = []
 
 def prow(day, platform, account, ad_id, ad_name, campaign, spend, impressions, clicks, views_1s=None, f6=None,
          thru=None, v100=None, likes=None, comments=None, shares=None, saves=None, placement=None, loaded=None):
+    if platform == "TikTok":
+        saves = None  # TikTok's report API has no saves metric (Ian, 1b-1 follow-up, 17 December 2026)
     paid.append({"date": d(day).isoformat(), "platform": platform, "account_id": account,
                  "account_name": "Demo TikTok account" if platform == "TikTok" else "Demo Meta account",
                  "campaign_name": campaign, "ad_id": ad_id, "ad_name": ad_name, "spend": spend,
@@ -566,7 +568,7 @@ def paid_to(n, day):
         return None
     s = lambda k: sum((r[k] or 0) for r in rows)
     plat = PLATFORM[n]
-    eng = s("likes") + s("comments") + (s("shares") + s("saves") if plat == "tiktok" else 0)
+    eng = s("likes") + s("comments") + (s("shares") if plat == "tiktok" else 0)  # spec 0.3, M5
     return dict(views=s("views_1s"), eng=eng, spend=s("spend"), f6=s("focused_6s"), thru=s("thruplays"),
                 impr=s("impressions"), tt_spend=sum(r["spend"] for r in rows if r["platform"] == "TikTok"),
                 meta_spend=sum(r["spend"] for r in rows if r["platform"] == "Meta"))
@@ -677,6 +679,7 @@ def campaign_row(day, split_on=True):
                 creator=creator, pspend=pspend,
                 cpv_o=div(org_cost, vorg), cpv_p=div(paidin_spend, vpaid_in),
                 cpv_b=div((creator or 0) + (pspend or 0), imp), c6=div(tt_spend, f6), cthru=div(meta_spend, thru),
+                org_share=div(vorg, (vorg or 0) + (vpaid or 0)) if vorg is not None else None,
                 te=te, ge=ge, pace=pace, status=status,
                 paid_complete=all(day <= COMPLETE_TO[p] for p in boosted_plats))
 
@@ -866,7 +869,7 @@ cols = [("pieces_planned", "planned"), ("pieces_posted", "posted"), ("impression
         ("ad_impressions", "ad_impr"), ("eng_organic", "eorg"), ("eng_paid", "epaid"), ("eng_blended", "eblend"),
         ("er_organic", "er_o"), ("er_paid", "er_p"), ("er_blended", "er_b"), ("creator_spend_rp", "creator"),
         ("paid_spend_rp", "pspend"), ("cpv_organic", "cpv_o"), ("cpv_paid", "cpv_p"), ("cpv_blended", "cpv_b"),
-        ("cost_per_6s", "c6"), ("cost_per_thruplay", "cthru"), ("time_elapsed", "te"), ("goal_elapsed", "ge"),
+        ("cost_per_6s", "c6"), ("cost_per_thruplay", "cthru"), ("organic_share", "org_share"), ("time_elapsed", "te"), ("goal_elapsed", "ge"),
         ("pace", "pace"), ("status", "status"), ("paid_complete", "paid_complete")]
 rows = [campaign_row(d(x)) for x in (12, 13, 14)]
 w("| Column | 12 January | 13 January | 14 January |")
@@ -875,7 +878,7 @@ for label, k in cols:
     vals = []
     for r in rows:
         v = r[k]
-        if isinstance(v, float) and k in ("er_o", "er_p", "er_b", "te", "ge", "pace"):
+        if isinstance(v, float) and k in ("er_o", "er_p", "er_b", "te", "ge", "pace", "org_share"):
             vals.append(f"{v:.4f}")
         elif isinstance(v, float):
             vals.append(f"{v:,.2f}")
@@ -1116,7 +1119,7 @@ while day <= LAST_RD:
         views_paid_6s=c["f6"], thruplays=c["thru"], ad_impressions=c["ad_impr"], eng_organic=c["eorg"],
         eng_paid=c["epaid"], eng_blended=c["eblend"], er_organic=c["er_o"], er_paid=c["er_p"], er_blended=c["er_b"],
         creator_spend_rp=c["creator"], paid_spend_rp=c["pspend"], cpv_organic=c["cpv_o"], cpv_paid=c["cpv_p"],
-        cpv_blended=c["cpv_b"], cost_per_6s=c["c6"], cost_per_thruplay=c["cthru"], time_elapsed=c["te"],
+        cpv_blended=c["cpv_b"], cost_per_6s=c["c6"], cost_per_thruplay=c["cthru"], organic_share=c["org_share"], time_elapsed=c["te"],
         goal_elapsed=c["ge"], pace=c["pace"], status=c["status"] if day >= START else "not started",
         paid_complete=c["paid_complete"]))
     day += timedelta(days=1)
