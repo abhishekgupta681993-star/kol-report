@@ -1,0 +1,1 @@
+/usr/lib/postgresql/16/bin/postgres "-D" "/home/user/kol-report/test/.pgtest/db" "-p" "54329" "-k" "/home/user/kol-report/test/.pgtest"
