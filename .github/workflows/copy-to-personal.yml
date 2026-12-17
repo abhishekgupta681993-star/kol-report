@@ -1,0 +1,29 @@
+# Keeps a backup of this repository on the operator's personal GitHub.
+# Every update to main is copied to branch netlink-it-main of the personal kol-report repository.
+# The key in the secret PERSONAL_COPY_KEY can write to that one repository only (guide step K5).
+# Until the secret exists, the job says so and stops without failing.
+name: Copy to personal GitHub
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push main to the personal backup
+        env:
+          COPY_KEY: ${{ secrets.PERSONAL_COPY_KEY }}
+        run: |
+          if [ -z "$COPY_KEY" ]; then echo "PERSONAL_COPY_KEY not set yet (guide step K5): nothing copied."; exit 0; fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$COPY_KEY" > ~/.ssh/copy_key
+          chmod 600 ~/.ssh/copy_key
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/copy_key -o IdentitiesOnly=yes" \
+            git push --force git@github.com:abhishekgupta681993-star/kol-report.git HEAD:refs/heads/netlink-it-main

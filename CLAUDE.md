@@ -1,0 +1,30 @@
+# KOL Reporting: rules for every Claude session here
+
+DRAFT 0.1, 17 December 2026, by the build manager; to be refined. Say so at the start of every session.
+
+## What this is
+KOL Reporting reads each KOL campaign's Google Sheet, the post figures through Apify and the paid ad figures loaded
+by the data team, and shows them on a dashboard for Netlink staff and the brand team. Design: the approved whiteboard
+"KOL reporting system: data flow and design v0.3" and the demo dashboard v0.1. Build plan: `docs/CHECKLIST.md`;
+steps: `docs/GUIDE.md`; specification of the jobs: `docs/SPEC-DATA-JOBS.md` (once written). The specification wins
+over this file and the guide; if it is silent or seems wrong, stop and ask.
+
+## The team
+The operator (Abhishek): approvals, every merge into `main`, Google admin, the dashboard screens. Thalia: the data
+jobs and the figure checks. Asfa: Supabase and the settings files. Ian: the VPS, DNS, Nginx, timers, deploys and the
+paid-data loader. Claude: specifications, code, checks.
+
+## Rules
+1. When asked "give me the steps for step <n>", follow "How to use it" at the top of `docs/GUIDE.md`.
+2. Code only on a branch, one branch per checklist step. Merge into `main` only on the operator's word. Never
+   force-push. Never push to the personal backup repository. Keep `.github/workflows/copy-to-personal.yml`.
+3. No secret in any file, message or log: no password, key, token or database address with a password. Values are
+   typed into the settings file on the VPS by the person who holds them. `scripts/vps/env.example` holds names only.
+4. Database: write only to the schemas `kol_report` and `kol_report_test`. Never create or change anything in
+   `public` or `auth`; read the LinkTrace view and the paid views only. Row level security on every new table. No
+   schema name hard-coded: it comes from `DATABASE_SCHEMA`.
+5. Test data uses invented clients, brands and creators only. Never store a creator's screenshot or real name in a
+   file. Mark invented figures "Demo data" on any screen.
+6. Never connect to the VPS or the live database from a session; the step's owner runs server commands.
+7. Every build matches `test/KNOWN-TOTALS.md`; show the check output, never claim a pass without it.
+8. Plain English; dates like 18 December 2026; times in WIB; money in Rupiah with the unit written; no em dashes.
