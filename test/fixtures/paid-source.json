@@ -21,7 +21,7 @@
    "likes": 300,
    "comments": 15,
    "shares": 10,
-   "saves": 8,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -46,7 +46,7 @@
    "likes": 400,
    "comments": 20,
    "shares": 12,
-   "saves": 10,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -71,7 +71,7 @@
    "likes": 400,
    "comments": 20,
    "shares": 12,
-   "saves": 10,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -96,7 +96,7 @@
    "likes": 400,
    "comments": 20,
    "shares": 12,
-   "saves": 10,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -121,7 +121,7 @@
    "likes": 500,
    "comments": 25,
    "shares": 15,
-   "saves": 12,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -146,7 +146,7 @@
    "likes": 500,
    "comments": 25,
    "shares": 15,
-   "saves": 12,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -171,7 +171,7 @@
    "likes": 400,
    "comments": 20,
    "shares": 12,
-   "saves": 10,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -196,7 +196,7 @@
    "likes": 200,
    "comments": 10,
    "shares": 6,
-   "saves": 5,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -221,7 +221,7 @@
    "likes": 60,
    "comments": 3,
    "shares": 2,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -246,7 +246,7 @@
    "likes": 60,
    "comments": 3,
    "shares": 2,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -271,7 +271,7 @@
    "likes": 60,
    "comments": 3,
    "shares": 2,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -296,7 +296,7 @@
    "likes": 60,
    "comments": 3,
    "shares": 2,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -321,7 +321,7 @@
    "likes": 40,
    "comments": 2,
    "shares": 1,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -346,7 +346,7 @@
    "likes": 100,
    "comments": 5,
    "shares": 3,
-   "saves": 2,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -371,7 +371,7 @@
    "likes": 40,
    "comments": 2,
    "shares": 1,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -396,7 +396,7 @@
    "likes": 100,
    "comments": 5,
    "shares": 3,
-   "saves": 2,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -421,7 +421,7 @@
    "likes": 40,
    "comments": 2,
    "shares": 1,
-   "saves": 1,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null
@@ -446,7 +446,7 @@
    "likes": 100,
    "comments": 5,
    "shares": 3,
-   "saves": 2,
+   "saves": null,
    "placement": null,
    "ad_group_name": null,
    "campaign_id": null

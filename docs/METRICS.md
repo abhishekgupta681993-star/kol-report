@@ -1,0 +1,143 @@
+# KOL Reporting: metric register
+
+Version 0.2, 17 December 2026, written by Abhishek's Claude (build manager) on Abhishek's instruction of the same day:
+keep the logic of every dashboard figure, its source and how it is worked out, so that every assumption can be checked
+later and fixed where the data does not match.
+
+How this file works:
+
+- One row per figure a screen shows. The build rules live in `docs/SPEC-DATA-JOBS.md` (rule numbers such as M4 point
+  there); this register says the same in plain words, adds what each figure rests on, and records how far it has been
+  checked. Spec rule G16: a change that changes a figure changes this file in the same commit.
+- **Test value** is the figure for the invented campaign MP-2701-901 on 14 January 2027, from `test/KNOWN-TOTALS.md`
+  and `test/seed/test-campaign.json` (Demo data).
+- **Status**, one of:
+  - Assumed: written, not yet tested.
+  - Test match: the build gives the test value on invented data (ticked in step 4a-1).
+  - Checked live: matched an independent figure on a real campaign (who, when, against what).
+  - Wrong: a check failed; the fix is in the change log.
+  - To decide: the rule is not settled; it is not built until it is.
+- **Rests on** names the assumptions in part 3 of this file (V1, V2, ...) and in the spec (O1, O2, ...).
+
+## 1. What each platform counts as a view
+
+The figures below rest on these definitions. Each is labelled with its source and how strong the source is. Found by
+a research brief and live checks on the TikTok and Meta connectors, 17 December 2026.
+
+| What | Platform | What it counts | Source | Strength |
+|---|---|---|---|---|
+| Post views (Studio, Accounts API) | TikTok, organic post | A play longer than 0 seconds, counted once per impression session; replays in the same session not added; a swipe away and back counts again. It is the total of organic and paid views | TikTok API for Business, Accounts API post list field definitions | Strong |
+| Paid views on the post | TikTok | Views from Spark Ads (a boost of the creator's own post) are credited to the organic post. Ads that run as a separate ad post (not Spark) are not | TikTok Ads help, About Spark Ads (updated June 2026) | Strong |
+| Public view count (`playCount` in Apify) | TikTok | Apify says only "number of times the video has been viewed". No source says whether it equals the Studio figure, or counts thumbnail displays | Apify `clockworks/tiktok-scraper` output schema; TikTok developer docs, video object | Weak |
+| Video views (`video_play_actions`) | TikTok Ads | Plays started, once per impression, replays excluded | TikTok Ads help, Video play metrics (updated November 2025) | Strong |
+| 1-second views | TikTok Ads | **Does not exist.** `video_watched_1s` is refused by the API ("Invalid metric fields") | Live API call, 17 December 2026 | Strong |
+| 2-second views (`video_watched_2s`) | TikTok Ads | Plays of at least 2 seconds per impression session | TikTok Ads help | Strong |
+| 6-second views (`video_watched_6s`) | TikTok Ads | At least 6 seconds, or the whole video if shorter, or an engagement in the first 6 seconds | TikTok Ads help | Strong |
+| 6-second focused views (`engaged_view`) | TikTok Ads | At least 6 seconds, or in full if shorter, or an interaction (like, follow, share, click) in the first 6 seconds | TikTok Ads help; live API call | Strong |
+| 15-second focused views (`engaged_view_15s`) | TikTok Ads | The same rule at 15 seconds | TikTok Ads help; live API call | Strong |
+| Quartiles (`video_views_p25` to `p100`) | TikTok Ads | Plays reaching 25%, 50%, 75%, 100% of the length | TikTok Ads help | Strong |
+| Video plays (`video_play_actions`) | Meta Ads | Plays started, once per impression, replays excluded | Meta Ads field catalogue | Strong |
+| ThruPlay | Meta Ads | Played to the end, or for at least 15 seconds | Meta Ads field catalogue | Strong |
+| Views | Instagram, in the app | Plays of at least 1 millisecond, plus photos and text on screen. Includes ad views of the post | Meta Business help; Instagram help | Strong |
+| `views` and `total_views` | Instagram API | `views` is organic only; `total_views` adds boosted and ad views | Meta for Developers, Instagram media insights | Strong |
+| `videoPlayCount`, `igPlayCount` | Instagram via Apify | "Plays for video posts" and "Instagram-specific play count". Apify does not say which equals the app's Views | Apify `instagram-reel-scraper` output schema | Weak |
+
+Live shares from two of our TikTok ad accounts, 1 to 16 December 2026 (a beverage brand and a cereal-drink brand):
+plays started were 99.0% and 98.7% of ad impressions; 2-second views 70.6% and 67.0%; 6-second views 41.3% and 30.7%;
+6-second focused views 37.8% and 27.5%. Because the TikTok feed plays a video the moment it is on screen, plays started
+are almost the same as times shown.
+
+## 2. The figures
+
+### 2.1 Views and the split
+
+| # | Figure | Shown where | Source | How it is worked out | Empty when | Rests on | Test value | Status |
+|---|---|---|---|---|---|---|---|---|
+| K01 | Total views of a piece | Piece table | Apify: TikTok `playCount`; Instagram the field named in setting `instagram_views_field` (`videoPlayCount` today). Else the creator's day 7 or day 14 screenshot (Pieces AF, AH). Stored in `post_readings.views`, then `piece_daily.views_total` | The latest good reading on or before the day (not flagged `other post`). Screenshot views only where no reading exists at all, from day 7 or day 14 (M3). A story has none | No reading and no screenshot due | V1, V3 | C001: 480,000 | Assumed |
+| K02 | Views source label | Piece table | `piece_daily.views_source` | `Fetched`, `Creator screenshot` or `Not yet in` (M3) | Never | | C001: Fetched | Assumed |
+| K03 | Impressions achieved | Campaign tiles, curve, pace | Sum of K01 over the pieces in the sums, `campaign_daily.impressions` | Sum of the pieces' total views that day; organic + paid + not split always equals it (M10). Our word "impressions" means the posts' own view counts added up, not ad impressions | No piece has views yet | V1, V3, V4 | 1,516,000 | Assumed |
+| K04 | Impressions target | Campaign tiles | Social plan N8, `campaigns.impressions_target` | As typed | Cell empty | | 2,000,000 | Assumed |
+| K05 | Paid views (1-second) of a piece | Piece table, campaign tiles | `paid_ad_daily.views_1s` from Ian's load: Meta video plays; TikTok the field named in V2 | Sum over the piece's matched ads to date; Meta rows with Instagram placement only (M4) | Split off, day after the platform's `complete_to`, no matched ad, Meta without placement, or no total views | V2, V4, O3, O5, O9 | 302,000 (C001: 272,000) | Assumed |
+| K06 | Organic views | Piece table, campaign tiles, top and weakest three | Worked out, `piece_daily.views_organic`, `campaign_daily.views_organic` | Total views less paid views, only when the paid figures cover that day. Below 0: not shown, marked Check, issue `organic_below_zero` (M4). Campaign: sum over pieces whose split is known (M10) | As K05 | V1 to V4 | 709,000 (C001: 208,000) | Assumed |
+| K07 | Not split | Campaign tiles | `campaign_daily.views_not_split` | Impressions less organic less paid: boosted pieces whose paid figures are not in yet, or with no ad found (M10) | No impressions | | 505,000 | Assumed |
+| K08 | Organic share | Campaign tiles, against Social plan I9 (at least 20%) | `campaign_daily.organic_share` | Organic views / (organic + paid views), over pieces whose split is known (M13; Abhishek, 17 December 2026). Not split views are left out of both sides | No organic views | | 0.7013 | Assumed |
+| K09 | Paid 6-second focused views (TikTok) | Campaign tiles, against Social plan N11 | `paid_ad_daily.views_6s` from Ian's `focused_6s`: TikTok's 6-second focused view (`engaged_view`) | Sum over matched TikTok ads to date; shown apart, never added to impressions (M4) | No matched TikTok ad | V6 | 75,500 | Assumed |
+| K10 | ThruPlays (Meta) | Campaign tiles | `paid_ad_daily.thruplays` | Sum over matched Meta ads, Instagram placement; shown apart (M4) | No matched Meta ad | O9 | 54,000 | Assumed |
+| K11 | Ad impressions | Campaign tiles | `paid_ad_daily.impressions` | Sum over matched ads; shown apart, never added | No matched ad | | 1,320,000 | Assumed |
+| K12 | Screenshot views, day 7 and day 14 | Piece table, beside the fetched figure | Pieces AF, AH | Shown as typed, as a check; used in K01 only where no reading exists (D7) | Not typed | V1 | C021: 33,000 | Assumed |
+
+### 2.2 Engagements
+
+| # | Figure | Shown where | Source | How it is worked out | Empty when | Rests on | Test value | Status |
+|---|---|---|---|---|---|---|---|---|
+| K13 | Engagements, total | Piece table | Apify: TikTok likes + comments + shares + saves (reposts apart); Instagram likes + comments. Screenshot: Pieces AG, AI | From the same reading as K01. Instagram labelled "likes and comments only". Screenshot views bring the screenshot's engagement figure (M5) | No total views; Instagram likes hidden | | C001: 26,600 | Assumed |
+| K14 | Engagements, paid | Piece table, tiles | `paid_ad_daily` likes, comments, shares (Ian's new fields) | From matched ads to date: TikTok likes + comments + shares (TikTok reports no saves), Meta likes + comments (M5) | As K05 | O5, V9 | 3,241 | Assumed |
+| K15 | Engagements, organic | Piece table, tiles | Worked out | Total less paid, only when not boosted or paid in; below 0 left empty (M5). On TikTok it includes saves by paid viewers | As K05 | V9 | 44,319 | Assumed |
+| K16 | Engagements, blended | Tiles | Worked out | Organic + paid (M10) | Both empty | | 47,560 | Assumed |
+| K17 | Engagement rate, organic | Tiles, against Campaign B45 | Worked out | Organic engagements / organic views, over pieces whose engagements count (not likes hidden) and whose split is known (M7) | Denominator 0 or empty | | 0.0793 (target 0.05) | Assumed |
+| K18 | Engagement rate, paid | Tiles | Worked out | Paid engagements / paid views, same pieces, paid in only (M7) | As K17 | V2, V9 | 0.0107 | Assumed |
+| K19 | Engagement rate, blended | Tiles | Worked out | (Organic + paid engagements) / (organic + paid views) of those pieces (M7) | As K17 | | 0.0552 | Assumed |
+
+### 2.3 Money
+
+| # | Figure | Shown where | Source | How it is worked out | Empty when | Rests on | Test value | Status |
+|---|---|---|---|---|---|---|---|---|
+| K20 | Creator spend | Tiles (Netlink staff; brand team only for transparent clients) | Pieces AJ (client cost), `piece_daily.creator_cost_rp` | Each piece's client cost from the day it posts; 0 before (M6) | No piece posted | | Rp 53,000,000 | Assumed |
+| K21 | Paid spend | Tiles | `paid_ad_daily.spend_rp` | Sum over matched ads to date, whatever the split state (M4) | No matched ad | O1 | Rp 24,700,000 | Assumed |
+| K22 | Cost per view, organic | Tiles | Worked out | Creator cost of pieces whose organic views are known / organic views (M8) | Denominator 0 or empty | V1 | Rp 42.31 | Assumed |
+| K23 | Cost per view, paid | Tiles | Worked out | Paid spend of pieces with paid in / paid views (M8) | As K22 | V2, O1 | Rp 50.00 | Assumed |
+| K24 | Cost per view, blended | Tiles | Worked out | (Creator spend + paid spend) / impressions, all pieces (M8) | As K22 | V1, O1 | Rp 51.25 | Assumed |
+| K25 | Cost per 6-second focused view | Tiles, against Social plan N (planned cost per view) | Worked out | TikTok paid spend / paid 6-second views (M8) | As K22 | V6, O1 | Rp 200.00 | Assumed |
+| K26 | Cost per ThruPlay | Tiles | Worked out | Meta paid spend (Instagram placement) / ThruPlays (M8) | As K22 | O1, O9 | Rp 177.78 | Assumed |
+
+### 2.4 Progress and trust
+
+| # | Figure | Shown where | Source | How it is worked out | Empty when | Rests on | Test value | Status |
+|---|---|---|---|---|---|---|---|---|
+| K27 | Time elapsed | Pace line | Campaign B40, B42 | (Day - start + 1) / (end - start + 1), at most 1 (M9) | Before start | | 0.7143 | Assumed |
+| K28 | Goal elapsed | Pace line | Worked out | Impressions / impressions target (M9) | No impressions | | 0.7580 | Assumed |
+| K29 | Pace and status | Header, pace line | Worked out; band from Social plan I10 | Goal elapsed / time elapsed; on pace within the band (0.90 to 1.10), else ahead or behind; before start "not started"; empty while impressions are unknown (M9) | No impressions | | 1.0612, on pace | Assumed |
+| K30 | Pieces posted of planned | Header | `campaign_daily.pieces_posted`, `pieces_planned` | Matched pieces not dropped; posted on or before the day (3.11) | Never | | 14 of 15 | Assumed |
+| K31 | Paid figures complete to | Header | `paid_loads.complete_to` per platform; `campaign_daily.paid_complete` | Newest load's day less `paid_lag_days`, capped at the latest day with rows (P6). A test campaign uses its own campaign_daily (spec 13.3) | No load yet | O2, O3 | TikTok 14 January, Meta 13 January 2027 | Assumed |
+| K32 | Unchecked mark | Beside every figure | `weekly_checks` | On until KOL operations marks that week checked (M11) | Never | | All unchecked | Assumed |
+| K33 | Top three and weakest three pieces | Campaign screen | `v_piece_now` | Organic views against the piece's planned views (Pieces I). Rule to be written in step 2j-2 | Fewer than four pieces with organic views | V1 | Not in the known totals yet | To decide |
+
+### 2.5 Proposed, not built
+
+| # | Figure | Why it is not built | Needs |
+|---|---|---|---|
+| K34 | Organic 6-second views | Not needed on the screens (Abhishek, 17 December 2026). For planning, the team assumes organic 6-second views are 65% of organic 1-second views; this is an estimate and may change. Recorded here only; no figure is worked out from it | Nothing unless a screen needs it |
+
+## 3. Assumptions to check
+
+| # | Assumption | What it changes | How to check | Who | Status |
+|---|---|---|---|---|---|
+| V1 | TikTok's public view count (Apify `playCount`) is TikTok's own view figure: plays started, once per impression session, organic plus Spark paid. Abhishek's experience is that it reads higher than the creator's Studio screenshot; no source confirms or explains that yet | K01, K03, K06, every cost per view | Friday: 3 to 5 TikTok posts read by Apify and, the same hour, by TikTok's own API (the Accounts API `video_views`, which needs the post's owner to connect the account to the TikTok Social connector); for a boosted one, the Spark ad's plays started from the ads API. Studio screenshots are not expected to match exactly | Thalia, in Friday's real-link test; Abhishek decides | Open |
+| V2 | Settled by Abhishek, 17 December 2026: TikTok paid views are loaded as `video_play_actions` (plays started), which counts the same way as the organic view count | K05, K06, K18, K23 | Ian's 1b-1 answer (Change log row 13, 17 December 2026): today's "views" column is 2-second views on TikTok and video plays on Meta. So TikTok needs `video_play_actions` added as `views_1s`; the API offers it. Subtracting 2-second views from a play count would overstate organic by roughly 30% of the paid plays (2-second views were 67% to 71% of plays started in two of our accounts) | Ian, step 2d-1 | Settled; waiting for the load |
+| V3 | Instagram: `videoPlayCount` equals the app's Views | K01, K03 | 3 to 5 known reels: `videoPlayCount` and `igPlayCount` against the Views in the app | Thalia, Friday (2i-3); setting `instagram_views_field` | Open (already planned) |
+| V4 | Every paid view of a boosted piece is inside that post's public view count, so organic = total less paid | K05, K06 | TikTok: true for Spark Ads, false for ads that run as a separate ad post. Instagram: boosts and partnership ads appear in the post's Views; ads run as a separate post do not. Kristian confirms how KOL boosts are bought; Ian whether the load says the ad type | Kristian, Ian | Open |
+| V5 | Meta video plays and Instagram Views count the same thing (a play started) | K05, K06 for Instagram | Settled by source (part 1) | | Settled |
+| V6 | Ian's `focused_6s` is TikTok's 6-second focused view (`engaged_view`), not `video_watched_6s` | K09, K25 | Abhishek confirmed, 17 December 2026. The two differ by a few points (37.8% against 41.3% of impressions in one account) | Abhishek | Settled |
+| V7 | Organic share is organic / (organic + paid) | K08 | Abhishek, 17 December 2026 | Abhishek | Settled |
+| V8 | An organic 6-second figure | K34 | Not needed on the screens (Abhishek, 17 December 2026) | | Closed |
+| V9 | Saves by paid viewers on TikTok count as organic, because TikTok's ad report has no saves metric | K14, K15, K17, K18 | Small on test data (73 of 47,560 engagements). If it matters, TikTok saves can be left out of the total as well | Abhishek | Open, built as written |
+
+The spec's own open assumptions (O1 spend before tax, O2 the ad day, O3 when a load is complete, O5 Ian's new fields,
+O6 which loads hold creative rows, O7 photo posts, O9 Meta placement) stay in part 10 of the spec and are named in
+"Rests on" above.
+
+## 4. TikTok's own API instead of Apify: what was checked (17 December 2026)
+
+| Route | What it gives | Can it replace Apify for creators' posts? |
+|---|---|---|
+| TikTok ads connector (Marketing API), our ad accounts | Paid figures per ad: spend, impressions, plays started, 2-second, 6-second, focused views, quartiles, likes, comments, shares. The Spark Ads list gives each authorised post's id, caption, video length and permission dates (30 days, then expired), but **no view, like or comment counts** of the post | No: paid only. Already the source of Ian's load |
+| TikTok Social connector (Accounts API) | For one TikTok account that has logged in to our app: per post `video_views`, `reach`, likes, comments, shares, favorites (saves), average watch time, full-video rate and the retention curve (which would give a measured organic 6-second share). Some figures arrive 24 to 48 hours late | Only for creators who log in and authorise our app, one by one. Today it is connected to Abhishek's personal account (no videos). TikTok has required an access application for this permission since 20 March 2026 |
+
+Verdict for the launch on 22 December 2026: keep Apify for TikTok and Instagram. A creator authorisation route (in the creator's contract) is a later improvement for TikTok, with Apify kept as the fallback.
+
+## 5. Change log of this register
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 17 December 2026 | First version: 34 figures, the platform view definitions, 8 assumptions to check |
+| 0.2 | 17 December 2026 | Abhishek's answers: paid views are plays started (V2), paid 6-second is the focused view (V6), organic share = organic / (organic + paid) (V7, K08), no organic 6-second figure (V8, K34; 65% planning estimate recorded). TikTok has no paid saves (V9). Test values updated. Part 4 added: what TikTok's own API can and cannot give |

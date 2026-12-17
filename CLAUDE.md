@@ -10,8 +10,9 @@ dashboard v0.1 (`context/build/reporting-dashboard/`). The whole KOL build pack 
 manager's files, the workbook template v0.7, the data team's package) is in `context/`: start at `context/README.md`.
 Never edit `context/`: the build manager refreshes it. Build plan and steps: the live
 checklist, the Claude Sheet https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f (tabs Checklist, Guide, Change log;
-see `docs/CHECKLIST.md`); specification of the jobs: `docs/SPEC-DATA-JOBS.md`. The specification wins
-over this file and the guide; if it is silent or seems wrong, stop and ask.
+see `docs/CHECKLIST.md`); specification of the jobs: `docs/SPEC-DATA-JOBS.md`; what every screen figure
+means, where it comes from and how far it is checked: `docs/METRICS.md` (keep it in step, spec G16). The
+specification wins over this file and the guide; if it is silent or seems wrong, stop and ask.
 
 ## The team
 Abhishek: approvals, every merge into `main`, Google admin, the dashboard screens. Thalia: the data
