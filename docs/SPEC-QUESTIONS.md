@@ -92,7 +92,8 @@ If a ruling differs from what was built, the change is made on the data jobs bra
 
 ## Step 2h-3, the Apify fetcher (Thalia's Claude, 17 December 2026)
 
-Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **waiting for Abhishek**. Each point was built
+Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **waiting for Abhishek** (F1 to F5 need a ruling,
+F6 to F23 a yes). Each point was built
 as written in "Built"; none is meant to change a figure in `test/KNOWN-TOTALS.md` (the tests say whether it does).
 
 ### A. Need a ruling (security, or what people see)
@@ -121,3 +122,9 @@ as written in "Built"; none is meant to change a figure in `test/KNOWN-TOTALS.md
 | F15 | The dates on the fetcher's issues | The morning of the reading (reading date + 1), not the clock when a late webhook arrives | A run handled after midnight of the next day would otherwise count as another morning | The Jakarta date of processing |
 | F16 | When nothing is sent | The merge starts straight after the 00:15 start (no run to wait for) | "Once both platforms' runs have ended" holds at once | Do not start the merge |
 | F17 | Webhook while the 30-minute check holds the lock (G9) | `job_runs` says skipped, and the route answers 503 so Apify calls again later; a call for a run that is not ours is answered 200 and changes nothing | A skipped webhook would otherwise leave the run to the next check | Answer 200 and rely on the check |
+| F18 | The first good answer sets `platform_post_id` (A2) | Any answer with no error and not flagged `other post` sets it, a `handle differs` or `posting day differs` answer included | Those answers are the right post, only with another author name or day; matches the seed (C003, C004) | Only an answer that passes A3 and A4 |
+| F19 | An answer with no post id | A2 is not checked and `platform_post_id` is not set; the figures are stored | Nothing to compare | Treat it as an error answer |
+| F20 | `instagram_views_field` names a field the answer does not have | The reading is stored with empty views (still a row without an error) | The setting is changed only by an admin, after step 2i-3 | Refuse the setting, or store the row as an error so it is fetched again |
+| F21 | Format and campaign state as typed | Formats are compared without regard to capital letters (`video`, `Video`); a campaign whose state is empty (B48 unreadable) is fetched, as it is not completed | 5.1 only says "not completed" | Fetch only campaigns whose state is `live` |
+| F22 | A link answered for a piece that has since left the plan | The answer counts in `answered` and `failed` as usual; no reading is stored, as there is no piece to hold it | A reading needs a content code | Store it under the content code the run was started for (that code is not kept) |
+| F23 | `fetch_runs.started_at` and `finished_at` | Apify's own `startedAt` and `finishedAt` of the run; the job's clock only when Apify gives none | The run strip shows when Apify ran, not when the answer was read | The job's clock always |
