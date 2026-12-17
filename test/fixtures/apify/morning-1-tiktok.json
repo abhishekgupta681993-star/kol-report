@@ -1,0 +1,86 @@
+[
+ {
+  "id": "7450000000000000001",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001?is_from_webapp=1",
+  "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
+  "playCount": 410000,
+  "diggCount": 20000,
+  "commentCount": 1000,
+  "shareCount": 600,
+  "collectCount": 500,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_alpha",
+   "fans": 1200000
+  },
+  "createTimeISO": "2027-01-08T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000002",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
+  "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
+  "playCount": 150000,
+  "diggCount": 7000,
+  "commentCount": 350,
+  "shareCount": 200,
+  "collectCount": 200,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_alpha",
+   "fans": 1200000
+  },
+  "createTimeISO": "2027-01-09T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000003",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "playCount": 60000,
+  "diggCount": 3600,
+  "commentCount": 200,
+  "shareCount": 100,
+  "collectCount": 80,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo_official",
+   "fans": 80000
+  },
+  "createTimeISO": "2027-01-10T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000010",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
+  "playCount": 40000,
+  "diggCount": 2000,
+  "commentCount": 100,
+  "shareCount": 50,
+  "collectCount": 40,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo",
+   "fans": 80000
+  },
+  "createTimeISO": "2027-01-09T05:00:00.000Z"
+ },
+ {
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
+  "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
+  "error": "Post not found or private"
+ },
+ {
+  "id": "7450000000000009999",
+  "submittedVideoUrl": "https://www.tiktok.com/@someone_else/video/7450000000000000099",
+  "playCount": 1,
+  "diggCount": 0,
+  "commentCount": 0,
+  "shareCount": 0,
+  "collectCount": 0,
+  "repostCount": 0,
+  "authorMeta": {
+   "name": "someone_else",
+   "fans": 10
+  },
+  "createTimeISO": "2027-01-01T00:00:00.000Z"
+ }
+]

@@ -1,0 +1,55 @@
+{
+ "about": "Each case changes morning 1 of sheet A as shown; the sheet must not be read, with the reason given. Yesterday's plan stays.",
+ "base": "sheets/FIXTURE-SHEET-A-morning-1.json",
+ "cases": [
+  {
+   "check": "S1",
+   "change": {
+    "Flow!A1": "version text replaced by 'version 0.5'"
+   },
+   "reason": "not read: workbook version ... is not 0.6 or 0.7"
+  },
+  {
+   "check": "S2",
+   "change": {
+    "tabs": "remove the tab 'Digital ops'"
+   },
+   "reason": "not read: tab Digital ops is missing"
+  },
+  {
+   "check": "S3",
+   "change": {
+    "Pieces!E4": "Content code"
+   },
+   "reason": "not read: Pieces E4 says Content code, expected Content code (made here)"
+  },
+  {
+   "check": "S4",
+   "change": {
+    "Campaign!B22": "MP-2701-999"
+   },
+   "reason": "not read: B22 is MP-2701-999, LinkTrace links this sheet to MP-2701-901"
+  },
+  {
+   "check": "S5",
+   "change": {
+    "Campaign!B23": "KC-2701-912"
+   },
+   "reason": "not read: B23 KC-2701-912 does not sit under MP-2701-901"
+  },
+  {
+   "check": "S6",
+   "change": {
+    "Campaign!B42": 46388
+   },
+   "reason": "not read: the campaign dates are missing or reversed"
+  },
+  {
+   "check": "Google 403",
+   "change": {
+    "api": "spreadsheets.get answers 403"
+   },
+   "reason": "not read: the sheet is not shared with the service account, or was moved"
+  }
+ ]
+}

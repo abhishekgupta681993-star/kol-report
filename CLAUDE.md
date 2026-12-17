@@ -10,7 +10,7 @@ dashboard v0.1 (`context/build/reporting-dashboard/`). The whole KOL build pack 
 manager's files, the workbook template v0.7, the data team's package) is in `context/`: start at `context/README.md`.
 Never edit `context/`: the build manager refreshes it. Build plan and steps: the live
 checklist, the Claude Sheet https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f (tabs Checklist, Guide, Change log;
-see `docs/CHECKLIST.md`); specification of the jobs: `docs/SPEC-DATA-JOBS.md` (once written). The specification wins
+see `docs/CHECKLIST.md`); specification of the jobs: `docs/SPEC-DATA-JOBS.md`. The specification wins
 over this file and the guide; if it is silent or seems wrong, stop and ask.
 
 ## The team

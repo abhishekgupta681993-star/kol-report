@@ -1,0 +1,8 @@
+{
+ "split_on": true,
+ "read_photo_posts": false,
+ "instagram_views_field": "videoPlayCount",
+ "paid_lag_days": 1,
+ "paid_restate_days": 14,
+ "transparent_clients": []
+}

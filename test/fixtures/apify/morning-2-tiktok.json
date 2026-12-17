@@ -1,0 +1,76 @@
+[
+ {
+  "id": "7450000000000000001",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
+  "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
+  "playCount": 452000,
+  "diggCount": 22500,
+  "commentCount": 1100,
+  "shareCount": 700,
+  "collectCount": 550,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_alpha",
+   "fans": 1201000
+  },
+  "createTimeISO": "2027-01-08T05:00:00.000Z"
+ },
+ {
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
+  "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
+  "error": "Post not found or private"
+ },
+ {
+  "id": "7450000000000000003",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
+  "playCount": 75000,
+  "diggCount": 4300,
+  "commentCount": 250,
+  "shareCount": 120,
+  "collectCount": 100,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo_official",
+   "fans": 81000
+  },
+  "createTimeISO": "2027-01-10T05:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000004",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
+  "playCount": 64000,
+  "diggCount": 3200,
+  "commentCount": 180,
+  "shareCount": 90,
+  "collectCount": 80,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo",
+   "fans": 81000
+  },
+  "createTimeISO": "2027-01-10T18:00:00.000Z"
+ },
+ {
+  "id": "7450000000000000010",
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
+  "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
+  "playCount": 46000,
+  "diggCount": 2300,
+  "commentCount": 110,
+  "shareCount": 60,
+  "collectCount": 45,
+  "repostCount": 12,
+  "authorMeta": {
+   "name": "tt_bravo",
+   "fans": 81000
+  },
+  "createTimeISO": "2027-01-09T05:00:00.000Z"
+ },
+ {
+  "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
+  "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
+  "error": "Post not found or private"
+ }
+]

@@ -1,0 +1,82 @@
+{
+ "about": "Each run the fetcher starts, in order. status_at_30_minutes is what Apify answers at the 30-minute check; a RUNNING run is aborted and started once more.",
+ "runs": [
+  {
+   "morning": 1,
+   "platform": "tiktok",
+   "attempt": 1,
+   "runId": "run-tt-1",
+   "datasetId": "ds-tt-1",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.019,
+   "items": "apify/morning-1-tiktok.json"
+  },
+  {
+   "morning": 1,
+   "platform": "instagram",
+   "attempt": 1,
+   "runId": "run-ig-1",
+   "datasetId": "ds-ig-1",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.0102,
+   "items": "apify/morning-1-instagram.json"
+  },
+  {
+   "morning": 2,
+   "platform": "tiktok",
+   "attempt": 1,
+   "runId": "run-tt-2",
+   "datasetId": "ds-tt-2",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.019,
+   "items": "apify/morning-2-tiktok.json"
+  },
+  {
+   "morning": 2,
+   "platform": "instagram",
+   "attempt": 1,
+   "runId": "run-ig-2a",
+   "datasetId": "ds-ig-2a",
+   "status_at_30_minutes": "RUNNING",
+   "status": "ABORTED",
+   "usageTotalUsd": 0.002,
+   "items": null
+  },
+  {
+   "morning": 2,
+   "platform": "instagram",
+   "attempt": 2,
+   "runId": "run-ig-2b",
+   "datasetId": "ds-ig-2b",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.0102,
+   "items": "apify/morning-2-instagram.json"
+  },
+  {
+   "morning": 3,
+   "platform": "tiktok",
+   "attempt": 1,
+   "runId": "run-tt-3",
+   "datasetId": "ds-tt-3",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.016,
+   "items": "apify/morning-3-tiktok.json"
+  },
+  {
+   "morning": 3,
+   "platform": "instagram",
+   "attempt": 1,
+   "runId": "run-ig-3",
+   "datasetId": "ds-ig-3",
+   "status_at_30_minutes": "SUCCEEDED",
+   "status": "SUCCEEDED",
+   "usageTotalUsd": 0.0079,
+   "items": "apify/morning-3-instagram.json"
+  }
+ ]
+}

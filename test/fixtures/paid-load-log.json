@@ -1,0 +1,45 @@
+{
+ "about": "Rows of the stand-in for v_load_log.",
+ "rows": [
+  {
+   "run_id": "load-20270112",
+   "source": "creative_daily",
+   "started_at": "2027-01-12T07:50:00+07:00",
+   "finished_at": "2027-01-12T08:30:00+07:00",
+   "ok": true,
+   "rows": 1180
+  },
+  {
+   "run_id": "load-20270113",
+   "source": "creative_daily",
+   "started_at": "2027-01-13T07:30:00+07:00",
+   "finished_at": "2027-01-13T08:10:00+07:00",
+   "ok": true,
+   "rows": 1200
+  },
+  {
+   "run_id": "load-20270114a",
+   "source": "creative_daily",
+   "started_at": "2027-01-14T06:00:00+07:00",
+   "finished_at": "2027-01-14T06:50:00+07:00",
+   "ok": false,
+   "rows": 0
+  },
+  {
+   "run_id": "load-20270114b",
+   "source": "creative_daily",
+   "started_at": "2027-01-14T07:05:00+07:00",
+   "finished_at": "2027-01-14T07:40:00+07:00",
+   "ok": true,
+   "rows": 1210
+  },
+  {
+   "run_id": "load-20270115",
+   "source": "creative_daily",
+   "started_at": "2027-01-15T11:10:00+07:00",
+   "finished_at": "2027-01-15T11:50:00+07:00",
+   "ok": true,
+   "rows": 640
+  }
+ ]
+}
