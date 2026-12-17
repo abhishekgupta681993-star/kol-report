@@ -3,6 +3,12 @@
 The same file is imported into the Claude Sheet (review copy) and converted into the Google Sheet (final copy).
 Run: python3 build_xlsx.py [path to kol-report]
 """
+import sys as _sys
+if "--force" not in _sys.argv:  # RETIRED 17 December 2026: the Claude Sheet is the master of the checklist and guide
+    _sys.exit("Retired: the live checklist is the Claude Sheet https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f. "
+              "This file is the record of v0.4; running it would overwrite docs/CHECKLIST.md. Use --force only to rebuild the record.")
+_sys.argv = [a for a in _sys.argv if a != "--force"]
+
 import os, re, sys
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side

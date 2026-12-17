@@ -3,6 +3,12 @@
 Writes docs/CHECKLIST.md into the kol-report repository and checklist.csv here (for the Google Sheet).
 Edit the ROWS below, never the outputs. Guide letters point to docs/GUIDE.md in kol-report.
 """
+import sys as _sys
+if "--force" not in _sys.argv:  # RETIRED 17 December 2026: the Claude Sheet is the master of the checklist and guide
+    _sys.exit("Retired: the live checklist is the Claude Sheet https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f. "
+              "This file is the record of v0.4; running it would overwrite docs/CHECKLIST.md. Use --force only to rebuild the record.")
+_sys.argv = [a for a in _sys.argv if a != "--force"]
+
 import csv, os, sys
 
 KOL = sys.argv[1] if len(sys.argv) > 1 else "/home/user/kol-report"

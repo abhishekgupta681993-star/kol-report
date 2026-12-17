@@ -8,8 +8,9 @@ by the data team, and shows them on a dashboard for Netlink staff and the brand 
 "KOL reporting system: data flow and design v0.3" (as text: `docs/design/WHITEBOARD-v0.3.md`) and the demo
 dashboard v0.1 (`context/build/reporting-dashboard/`). The whole KOL build pack (KoLINKS specifications, the build
 manager's files, the workbook template v0.7, the data team's package) is in `context/`: start at `context/README.md`.
-Never edit `context/`: the build manager refreshes it. Build plan: `docs/CHECKLIST.md`;
-steps: `docs/GUIDE.md`; specification of the jobs: `docs/SPEC-DATA-JOBS.md` (once written). The specification wins
+Never edit `context/`: the build manager refreshes it. Build plan and steps: the live
+checklist, the Claude Sheet https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f (tabs Checklist, Guide, Change log;
+see `docs/CHECKLIST.md`); specification of the jobs: `docs/SPEC-DATA-JOBS.md` (once written). The specification wins
 over this file and the guide; if it is silent or seems wrong, stop and ask.
 
 ## The team
@@ -29,7 +30,8 @@ This repository holds everything for the reporting build. Enable another reposit
 | Abhishek (dashboard session) | `Netlink-IT-Team/netlink-code-site` | 4e-1 to 4e-3 (the LinkTrace changes) |
 
 ## Rules
-1. When asked "give me the steps for step <n>", follow "How to use it" at the top of `docs/GUIDE.md`.
+1. When asked "give me the steps for step <n>", follow "How to use it" in `docs/GUIDE.md` (it reads the sheet's
+   Guide tab).
 2. Code only on a branch, one branch per checklist step. Merge into `main` only on Abhishek's word. Never
    force-push. Never push to the personal backup repository. Keep `.github/workflows/copy-to-personal.yml`.
 3. No secret in any file, message or log: no password, key, token or database address with a password. Values are
@@ -42,3 +44,6 @@ This repository holds everything for the reporting build. Enable another reposit
 6. Never connect to the VPS or the live database from a session; the step's owner runs server commands.
 7. Every build matches `test/KNOWN-TOTALS.md`; show the check output, never claim a pass without it.
 8. Plain English; dates like 18 December 2026; times in WIB; money in Rupiah with the unit written; no em dashes.
+9. When a task is finished, run the close-step skill (`.claude/skills/close-step/`) before anything is marked
+   Done: it sets the status with proof, checks the tasks that follow and logs every change. Task text changes only
+   that way or through the build manager.

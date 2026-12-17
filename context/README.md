@@ -9,8 +9,8 @@ master of these files is Abhishek's own repository, which the team does not open
 
 | Order | File | Why |
 |---|---|---|
-| 1 | `../docs/CHECKLIST.md` | Every task: who, by when, what it involves, what it starts after |
-| 2 | `../docs/GUIDE.md` | The steps behind each task |
+| 1 | The live checklist, https://claude.ai/artifact/4rqohHNsjEUNspRaKvB15f | Every task, the guide steps (Guide tab) and the Change log; `../docs/CHECKLIST.md` says how to use it |
+| 2 | `../.claude/skills/close-step/SKILL.md` | What to do when a task is finished |
 | 3 | `../docs/design/WHITEBOARD-v0.3.md` | The approved design (whiteboard v0.3, approved 17 December 2026), as readable text |
 | 4 | `build/reporting-dashboard/` | The approved demo dashboard v0.1 (open the .html in a browser) and its plan with the known totals |
 | 5 | `build/00-STATE.md` | Where the build stands, decisions and open questions |
@@ -24,7 +24,7 @@ master of these files is Abhishek's own repository, which the team does not open
 | `build/` | The build manager's files: state, inventory, architecture review, task list, sprints, change list, card flow, change log, card descriptions, project plan, PM playbook and log; interface demos; the intended-system drawing v0.3 and part 8 (how to pick up a card) as PDFs; the Trello card lists |
 | `build/working/` | The reads behind the reporting design (16 December 2026): LinkTrace, Supabase, db-migrations, the campaign workbook, the Apify actors, the board, and the audit of whiteboard v0.1 |
 | `build/whiteboard-reporting/` | The script and elements that draw the reporting whiteboard; `export_md.py` writes the readable copy in `docs/design/` |
-| `build/reporting-build/` | The source of the checklist (`build_checklist.py`), the sheet builder, the latest checklist workbook, and the script that refreshes this folder |
+| `build/reporting-build/` | The retired source of checklist v0.4 (a record only: the Claude Sheet is the master), and the script that refreshes this folder |
 | `build/client-status-2026-12-15/` | The one-slide client status of 15 December 2026 |
 | `workbook-template/` | The campaign workbook template v0.7 (blank and a worked example), its guide, column map, report view, QC note, the template owner's notes and the prompt for the build manager |
 | `data-team-package-v0.3/` | The latest package given to the data team (8 December 2026): the PDF, its first part as text, the invented sample grid |
