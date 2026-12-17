@@ -19,7 +19,7 @@ Abhishek. Keep it quick: one task closed is a few minutes of work, not a review 
   `engine = "workbook"`. Read `guide( items = ["topic.sheets"] )` once if you have not used Sheets in this session.
 - Tab **Checklist**, one row per task, header in row 1:
   A Step, B Flow, C Day, D By, E Checklist task, F What it involves, G Who, H Starts after, I What to do,
-  J Guide, K Status, L Proof and notes, M Knock-on, N What changed elsewhere.
+  J Guide, K Status, L Proof and notes, M Knock-on, N What changed elsewhere, O Finished (WIB).
 - Tab **Guide**: A Guide step, B Part, C Title, D Steps, E Done when, F Used by checklist steps.
 - Tab **Change log**: A Date, B Step closed, C Steps changed, D What changed, E Why, F Whose Claude,
   G Needs Abhishek (No / Yes, waiting / Approved / Not approved), H Abhishek's decision.
@@ -58,7 +58,10 @@ Abhishek. Keep it quick: one task closed is a few minutes of work, not a review 
 
 5. **Write it down**, in one `applyEdits` where you can:
    - this task's row: K Status `Done`, L the proof with the date, M Knock-on (`No change`, `Changed` or
-     `Needs Abhishek`), N the steps changed or proposed, in a few words;
+     `Needs Abhishek`), N the steps changed or proposed, in a few words, O the date and time the task was
+     finished, in WIB, written as `{"dateTime":"2026-12-18T14:05:00"}`. Ask the person for the time if this
+     conversation does not show it; never guess it, and leave O empty if they do not know. The Leaderboard tab
+     works out hours ahead of target from O against the row's Day and By;
    - the rows and guide steps you fixed;
    - one new row at the bottom of the Change log: today's date, the step, the steps changed (or "none"), what
      changed or is proposed, why, whose Claude you are (for example "Thalia's Claude"), and Needs Abhishek
