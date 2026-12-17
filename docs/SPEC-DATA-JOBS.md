@@ -1,7 +1,8 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.2, 17 December 2026, steps 1e-1 and 1e-2, written by Abhishek's Claude (build manager). Waiting for
-Abhishek's merge (step 1e-3). Changes from 0.1 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
+Version 0.3, 17 December 2026, written by Abhishek's Claude (build manager): 0.2 (steps 1e-1 to 1e-3, merged) plus
+the test campaign of option A (Abhishek, 17 December 2026) and the metric register. Waiting for Abhishek's merge.
+Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
 decisions D1 to D10 as recommended there), the workbook column map v0.7
 (`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
 011) and the merged set-up scripts `db/setup.sql` and `db/setup-test.sql`.
@@ -23,6 +24,7 @@ Parts:
 10. Open assumptions, waiting for answers
 11. Where this differs from the whiteboard, and why
 12. Knock-on for other checklist steps
+13. The test campaign (test copy only)
 
 ## 1. Ground rules for every job
 
@@ -41,6 +43,8 @@ Parts:
 | G11 | **One campaign's failure never stops the others.** Each campaign, platform run or ad is handled on its own; its failure is recorded and the job moves on. |
 | G12 | **Every run is logged** in `job_runs`, and the job's own log table where it has one (`sheet_reads`, `fetch_runs`, `paid_loads`). This feeds the run strip on the dashboard. |
 | G13 | **Codes are matched without regard to capital letters**, after trimming spaces. Creator keys are stored lower case: handle without "@", lower case, `" \| "`, platform lower case (`sample_creator_01 \| tiktok`). |
+| G15 | **Test data is never touched by the jobs.** A campaign with `is_test_data = true` (part 13) is skipped by every job: the sheet reader does not read it, the fetcher sends none of its links, the paid copier does not count it among our campaigns, the merge does not rebuild it, and no job raises, updates or closes an issue or unmatched ad marked `is_test_data`. Its rows change only through the load command of part 13 |
+| G16 | **Every figure on a screen has a row in `docs/METRICS.md`** (the metric register): what it means, where it comes from, how it is worked out, what it rests on and how far it has been checked. A change to a rule in parts 3 to 7 that changes a figure changes the register in the same commit. If the two disagree, the build stops and the build manager settles it |
 | G14 | **Each job is one function** that a timer, the Refresh click or the Apify webhook can call. How the VPS starts them (systemd timers calling a script or an internal route with `CRON_SECRET`) is set in step 1f-2. |
 
 ## 2. The settings the jobs read
@@ -102,6 +106,7 @@ sheet read.
 | last_read_at | timestamptz | Set by the sheet reader |
 | last_read_result | text | `ok`, or `not read: <reason>` |
 | first_seen_at | timestamptz | The first morning the campaign was found |
+| is_test_data | boolean not null default false | True only for a campaign loaded by part 13. Never set by a job |
 
 ### 3.2 creators (one row per approved creator account in a campaign). Written by the sheet reader
 
@@ -258,6 +263,7 @@ replaced the same day by an answer with figures (a second run that morning). No 
 | first_seen, last_seen | date | |
 | spend_rp | numeric(16,2) | Its spend to date, so the biggest come first |
 | resolved_at | timestamptz | Set when a later copy finds it matched |
+| is_test_data | boolean not null default false | True only for rows loaded by part 13 |
 
 ### 3.10 piece_daily (stored, rebuilt by the merge)
 
@@ -299,7 +305,7 @@ Every figure is the campaign's total **to date** at the end of that Jakarta day.
 | cpv_organic, cpv_paid, cpv_blended | numeric(12,4) | Part 7, M8 |
 | cost_per_6s, cost_per_thruplay | numeric(12,4) | Part 7, M8 |
 | time_elapsed, goal_elapsed, pace | numeric(8,4) | Part 7, M9 |
-| status | text, check in (`on pace`, `ahead`, `behind`, `not started`) | Part 7, M9 |
+| status | text, check in (`on pace`, `ahead`, `behind`, `not started`); empty when the pace is unknown | Part 7, M9 |
 | paid_complete | boolean not null | True when the paid figures of every platform with a boosted piece cover that day |
 
 ### 3.12 Housekeeping tables
@@ -307,8 +313,8 @@ Every figure is the campaign's total **to date** at the end of that Jakarta day.
 | Table | Key | Columns | Written by |
 |---|---|---|---|
 | sheet_reads | id (bigint identity) | mp_code, started_at, finished_at, trigger (`timer`, `refresh`), result (`ok`, `not read`), reason, workbook_version, rows_added, rows_changed, rows_dropped, rows_refused | Sheet reader |
-| job_runs | id (bigint identity) | job (`sheet_reader`, `fetcher`, `paid_copier`, `merge`), trigger (`timer`, `refresh`, `webhook`, `retry`, `after <job>`), started_at, finished_at, result (`ok`, `partial`, `failed`, `skipped`), detail (one line, no secrets) | Every job |
-| issues | id (bigint identity); unique on (kind, mp_code, subject) while open | kind (part 8), mp_code, subject (a content code, set-up code, ad id or sheet row), detail, raised_by (job), first_seen, last_seen, urgent (boolean), resolved_at | Every job |
+| job_runs | id (bigint identity) | job (`sheet_reader`, `fetcher`, `paid_copier`, `merge`, `load_test_campaign`), trigger (`timer`, `refresh`, `webhook`, `retry`, `after <job>`), started_at, finished_at, result (`ok`, `partial`, `failed`, `skipped`), detail (one line, no secrets) | Every job |
+| issues | id (bigint identity); unique on (kind, mp_code, subject) while open | kind (part 8), mp_code, subject (a content code, set-up code, ad id or sheet row), detail, raised_by (job), first_seen, last_seen, urgent (boolean), resolved_at, is_test_data (boolean not null default false) | Every job; part 13 for test rows |
 | settings | key (text) | value (jsonb), changed_by, changed_at | Admin on the site |
 | users | email (text) | name, role (`admin`, `staff`, `brand`), active, last_sign_in_at | Site (step 2j-1, 4c-2) |
 | brand_access | email + brand | (both text) | Admin on the site |
@@ -465,7 +471,7 @@ transaction per campaign (delete its rows, insert the new).
 | M6 | **Creator cost.** The piece's `client_cost_rp` from its posting day; 0 before it |
 | M7 | **Engagement rates.** Over the pieces whose engagements are counted (not likes hidden) and whose `paid_state` is `not boosted` or `paid in`: organic = their `eng_organic` / their `views_organic`; paid = their `eng_paid` / their `views_paid`; blended = (organic + paid engagements) / (organic + paid views) of those pieces. Empty when the denominator is 0 or empty. So `er_organic` is not `eng_organic / views_organic` of the campaign row when a piece has likes hidden |
 | M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
-| M9 | **Pace.** Before `start_date`: `not started`. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
+| M9 | **Pace.** Before `start_date`: `not started`. On or after it while impressions are empty: pace and status empty. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
 | M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic` and `views_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
 | M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
@@ -508,6 +514,9 @@ longer come up. Who acts is shown on the screen.
    migrations, create stand-ins for `kolinks_codes`, `v_paid_source` and `v_load_log`, load the fixtures, run the jobs
    in order (sheet reader, fetcher, paid copier, merge) and compare with the known totals (guide G4, G5).
 4. **Run twice.** Every job is run a second time on the same inputs; the tables must not change (G10).
+5. **The test campaign on the test copy.** The same reference model also writes `test/seed/test-campaign.json`, the
+   end state of the invented campaign after the third morning. Part 13 loads it into the test copy, so the screens can
+   be checked against `test/KNOWN-TOTALS.md` before the jobs have run on real campaigns (steps 3-6 and 4a-1).
 
 ## 10. Open assumptions, waiting for answers
 
@@ -541,10 +550,62 @@ Each is built as written here and changed only through this file.
 | Step | What this specification means for it |
 |---|---|
 | 1e-2 | Fixtures and known totals as part 9; also `test/fixtures/template-headers.json` from the blank v0.7 template |
-| 1f-1 | The first migration makes every table of part 3 with the row level security of G2 |
-| 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 05:30, the fetcher at 06:00 and the paid copier every 30 minutes from 06:30 to 23:30 |
+| 1f-1 | The first migration makes every table of part 3 with the row level security of G2, including `is_test_data` on campaigns, unmatched_ads and issues. The skeleton also carries the load command of part 13 (`npm run load-test-campaign`) |
+| 1f-2 | `scripts/vps/env.example` adds `LINKTRACE_SCHEMA`; the timers start the sheet reader at 05:30, the fetcher at 06:00 and the paid copier every 30 minutes from 06:30 to 23:30; `scripts/vps/load-test-campaign.sh` runs the load command as the site's user (test copy only) |
+| 3-6 (new, guide F6) | Ian loads the test campaign into the test copy and puts the row counts in Proof and notes |
+| 4a-1 | Walks the test campaign against `test/KNOWN-TOTALS.md` and ticks each figure's test value in `docs/METRICS.md` |
+| 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
+
+## 13. The test campaign (test copy only)
+
+Added in version 0.3 on Abhishek's choice of option A (17 December 2026). The invented campaign of part 9 lives in the
+repository; this part puts its end state into the test copy so that the screens can be walked against the known
+totals on Monday (step 4a-1), before the jobs have run on real campaigns.
+
+### 13.1 The seed
+
+`test/seed/test-campaign.json`, written by `test/tools/make_fixtures.py` with the fixtures and the known totals,
+never edited by hand. It holds, for MP-2701-901 only, the rows of campaigns, creators, paid_lines, pieces,
+post_readings, paid_ad_daily, unmatched_ads, piece_daily (every day), campaign_daily (every day from the start date)
+and issues, each keyed by its column names in part 3, and `row_counts`. It leaves out paid_loads, fetch_runs,
+sheet_reads and job_runs, which belong to the whole copy. Every name, code, link and figure is invented (Demo data).
+
+### 13.2 The load command
+
+`npm run load-test-campaign`, a script of the site, started on the VPS by `scripts/vps/load-test-campaign.sh`.
+
+| # | Step |
+|---|---|
+| L1 | Refuse unless `APP_ENV` is `test`. Refuse if a campaigns row with the seed's MP code exists with `is_test_data = false` |
+| L2 | Take the advisory lock `load_test_campaign` (G9) and work in one transaction |
+| L3 | Delete the earlier load: the seed campaign's rows in campaigns, creators, paid_lines, pieces, piece_daily, campaign_daily and issues; post_readings of the seed's content codes; paid_ad_daily and unmatched_ads rows whose platform, account and ad id are in the seed |
+| L4 | Insert the seed, table by table, in the order of 13.1; `campaigns.is_test_data`, `issues.is_test_data` and `unmatched_ads.is_test_data` are true |
+| L5 | Count each table's rows for the campaign, compare with `row_counts`, print them, and roll back if any differs |
+| L6 | Write a `job_runs` row: job `load_test_campaign`, trigger `refresh`, result and the counts in detail |
+
+Running it twice leaves the same rows (G10).
+
+### 13.3 How the site treats it
+
+1. The jobs never touch it (G15).
+2. Every screen that names the campaign shows the mark "Demo data" beside its name.
+3. The paid coverage date shown for a test campaign is the latest day of its own `campaign_daily` with
+   `paid_complete` true (13 January 2027 in the seed), not `paid_loads`, which belongs to the real campaigns.
+4. `visible_to_brand` is false in the seed. For the brand sign-in check of step 4a-1 an admin switches it on in the
+   site, and off again afterwards.
+5. On the live copy the command refuses (L1), so the test campaign can never reach a client's screen.
+
+## Changes in version 0.3 (17 December 2026)
+
+| Part | Change | Why |
+|---|---|---|
+| G15, 3.1, 3.9, 3.12, 13 | `is_test_data` on campaigns, unmatched_ads and issues; the jobs never touch test rows; the load command and `load_test_campaign` in job_runs | Abhishek chose option A: the Monday walk on the test copy needs the invented campaign loaded there |
+| 9 | Point 5: the seed comes from the same reference model as the known totals | One source for the test figures |
+| G16 | Every screen figure has a row in `docs/METRICS.md` | Abhishek, 17 December 2026: keep each metric's source and calculation so every assumption can be checked and fixed |
+| 3.11, M9 | Status and pace are empty on or after the start date while impressions are unknown | Writing the seed showed the rule was silent for those days; unknown is empty (G5) |
+| 12 | 1f-1, 1f-2, new 3-6, 4a-1, 2j-2 and 2j-3 | Knock-on of the above |
 
 ## Changes in version 0.2 (17 December 2026)
 

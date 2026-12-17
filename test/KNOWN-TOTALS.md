@@ -1,6 +1,6 @@
 # KOL Reporting: known totals of the invented test campaign
 
-Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.2.
+Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.3.
 
 Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by editing this file or the fixtures (guide G5).
 
@@ -124,7 +124,7 @@ Not on 14 January: C010 (dropped; its rows run 9 to 13 January), C015 (not poste
 
 ## 3. campaign_daily for MP-2701-901
 
-5 to 11 January: no reading yet, so impressions and every sum are empty; pieces_posted counts the pieces posted by that day. From 12 January:
+5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and ad_impressions count from each piece's posting day (spec M4, M6); on 11 January they are 11 pieces, Rp 41,500,000, Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. From 12 January:
 
 | Column | 12 January | 13 January | 14 January |
 |---|---|---|---|
