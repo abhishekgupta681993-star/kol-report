@@ -1,0 +1,16 @@
+# Runs the Apify 30-minute check at 00:45 and 01:15 WIB of one copy once; started by kolreport-fetch-check@<copy>.timer.
+[Unit]
+Description=KOL Reporting Apify 30-minute check at 00:45 and 01:15 WIB (%i copy)
+After=network-online.target kolreport@%i.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kolreport
+Group=kolreport
+ExecStart=/srv/kolreport/%i/scripts/vps/run-job.sh %i fetch-check
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

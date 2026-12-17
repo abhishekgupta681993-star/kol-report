@@ -1,0 +1,12 @@
+# The Apify 30-minute check at 00:45 and 01:15 WIB: times are Jakarta time (decision D10), whatever the server's own time zone.
+# Turn on: systemctl enable --now kolreport-fetch-check@test.timer (live: @live). List: systemctl list-timers 'kolreport*'
+[Unit]
+Description=KOL Reporting Apify 30-minute check at 00:45 and 01:15 WIB (%i copy)
+
+[Timer]
+OnCalendar=*-*-* 00:45:00 Asia/Jakarta
+OnCalendar=*-*-* 01:15:00 Asia/Jakarta
+Persistent=false
+
+[Install]
+WantedBy=timers.target

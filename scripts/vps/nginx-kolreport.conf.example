@@ -1,0 +1,37 @@
+# Nginx in front of the two copies: kolreport.uplink.id (live, port 3110) and kolreport-test.uplink.id (test,
+# port 3111). Save as /etc/nginx/sites-available/kolreport, link it into sites-enabled, run nginx -t, reload, then
+# let certbot add HTTPS: certbot --nginx -d kolreport.uplink.id -d kolreport-test.uplink.id
+# The ports must match PORT in /etc/kolreport/live.env and /etc/kolreport/test.env. LinkTrace's own file
+# (ports 3100 and 3101) is not touched.
+
+server {
+    listen 80;
+    server_name kolreport.uplink.id;
+    client_max_body_size 5m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3110;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 300s;
+    }
+}
+
+server {
+    listen 80;
+    server_name kolreport-test.uplink.id;
+    client_max_body_size 5m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3111;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 300s;
+    }
+}

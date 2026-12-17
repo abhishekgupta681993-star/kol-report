@@ -14,7 +14,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "load-test-campaign": "tsx scripts/load-test-campaign.ts",
     "fixtures": "python3 test/tools/make_fixtures.py",
-    "test:db": "bash test/db/run.sh"
+    "test:db": "bash test/db/run.sh",
+    "job": "tsx scripts/run-job.ts"
   },
   "dependencies": {
     "next": "^16.5.1",

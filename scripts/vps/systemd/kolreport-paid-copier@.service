@@ -1,0 +1,16 @@
+# Runs the paid copier every 30 minutes, 06:30 to 23:30 WIB of one copy once; started by kolreport-paid-copier@<copy>.timer.
+[Unit]
+Description=KOL Reporting paid copier every 30 minutes, 06:30 to 23:30 WIB (%i copy)
+After=network-online.target kolreport@%i.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=kolreport
+Group=kolreport
+ExecStart=/srv/kolreport/%i/scripts/vps/run-job.sh %i paid-copier
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true

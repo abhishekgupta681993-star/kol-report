@@ -23,7 +23,23 @@ Next.js with TypeScript on Node 22, the `postgres` library and Auth.js, in LinkT
 | `npm run test:db` | Checks the migration and the load on a throwaway local PostgreSQL inside a Claude session (invented data only) |
 | `npm run build`, `npm run lint`, `npm run typecheck` | Build and checks |
 
-The settings (names only) are in `scripts/vps/env.example` (step 1f-2); values are typed on the VPS by their holders.
+| `npm run job -- <name>` | Runs one job once, as the timers do: sheet-reader, fetcher, fetch-check, paid-copier, merge. A job not yet built logs a "skipped" run |
+
+## On the VPS (step 1f-2)
+
+Two copies beside LinkTrace: `/srv/kolreport/live` (port 3110, kolreport.uplink.id) and `/srv/kolreport/test`
+(port 3111, kolreport-test.uplink.id), run by the `kolreport` user, settings in `/etc/kolreport/<copy>.env`.
+
+| File in `scripts/vps/` | What it is | Guide |
+|---|---|---|
+| `env.example` | The names of every setting, grouped by who types the value | F1, F2 |
+| `deploy.sh live\|test [commit]` | Migrations, build, restart, then the health check; refuses a settings file whose APP_ENV does not match the copy | F3 |
+| `systemd/` | The site (`kolreport@`) and the timers: sheet reader 00:05, fetcher 00:15, 30-minute check 00:45 and 01:15, paid copier every 30 minutes from 06:30 to 23:30, all Jakarta time | F4 |
+| `run-job.sh <copy> <job>` | What each timer runs | F4 |
+| `load-test-campaign.sh` | Loads the test campaign into the test copy only | F6 |
+| `nginx-kolreport.conf.example`, `sudoers-kolreport` | The web server for the two addresses; the restart the site's user may do | 2b, 4f |
+
+Values are typed on the VPS by their holders, never put in a file here.
 
 This repository is the master copy. `main` is copied automatically to a backup in Abhishek's personal GitHub
 (once step 4f-2 is done): never push to the backup by hand.

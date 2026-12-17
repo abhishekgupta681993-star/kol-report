@@ -69,4 +69,24 @@ r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEM
 check "live schema migrates" "$r" "Applied: 001_tables.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
 check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 20
+echo "4. Server scripts (scripts/vps), against a stand-in /srv and /etc"
+STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"
+printf 'APP_ENV=test\nDATABASE_URL=%s\nDATABASE_SCHEMA=kol_report_test\nDATABASE_PREPARE=false\n' "$DATABASE_URL" > "$STAND/etc/test.env"
+export KOLREPORT_ROOT="$STAND/srv" KOLREPORT_ETC="$STAND/etc" NODE_BIN="$(command -v node)"
+for j in sheet-reader fetcher fetch-check paid-copier merge; do
+  out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test "$j" 2>&1)"
+  check "run-job.sh test $j" "$(echo "$out" | grep -c 'skipped, .*not built yet')" 1
+done
+check "job runs logged as skipped" "$($Q -c "select count(*) from kol_report_test.job_runs where trigger='timer' and result='skipped'")" 5
+check "fetch-check logged as the fetcher" "$($Q -c "select count(*) from kol_report_test.job_runs where job='fetcher' and detail like '30-minute check:%'")" 1
+r="$("$ROOT/scripts/vps/run-job.sh" test nonsense 2>&1 || true)"
+check "unknown job refused" "$(echo "$r" | grep -c 'Unknown job')" 1
+$Q -c "update kol_report_test.campaigns set is_test_data=true" >/dev/null
+out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/load-test-campaign.sh" 2>&1)"
+check "load-test-campaign.sh loads" "$(echo "$out" | grep -c 'loaded (Demo data)')" 1
+r="$("$ROOT/scripts/vps/load-test-campaign.sh" live 2>&1 || true)"
+check "load-test-campaign.sh refuses live" "$(echo "$r" | grep -c '^Refused')" 1
+sed -i 's/^APP_ENV=test/APP_ENV=production/' "$STAND/etc/test.env"
+r="$("$ROOT/scripts/vps/load-test-campaign.sh" 2>&1 || true)"
+check "load-test-campaign.sh refuses a non-test settings file" "$(echo "$r" | grep -c '^Refused')" 1
 [ $fail = 0 ] && echo "All checks passed." || { echo "Some checks failed."; exit 1; }
