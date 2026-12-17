@@ -25,6 +25,8 @@
 -- Later (decision D6): when the data team loads the paid tables into public, the data team's owner re-creates the
 -- two views on public (create or replace view, same columns). Nothing else changes. If the data team ever drops
 -- and re-creates the staging tables, the two views must be made again: run sections 4 and 5 once more.
+-- Step 2d-3 (17 December 2026): db/paid-views-v2.sql adds the data team's new columns to v_paid_source; after
+-- running sections 4 and 5 again, run that file too.
 
 -- 1 and 2. The login and its schema
 create role kol_report_app login;
