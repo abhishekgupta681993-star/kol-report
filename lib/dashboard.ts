@@ -160,9 +160,8 @@ function baseFig(ctx: Ctx, mode: Figures["mode"], rows: Row[], cs: Row[]): Omit<
   const lens = ctx.sel.lens;
   const parts = addParts(rows.map(pieceParts));
   const r = rates(parts);
-  // K37 (to decide): in a date range creator fees count on the posting day (R5), so with no piece posted inside the
-  // range the organic cost per view would read Rp 0. It is shown as not known instead.
-  if (ranged(ctx) && !rows.some((p) => Number(p.c_posted_in_range ?? 0) > 0)) r.cpvO = null;
+  // K37 (step 2j-6): each creator fee is spread from its posting day to the campaign's last day (spec M6), so a
+  // range carries its share of the fees and organic cost per view needs no special case.
   const { er, cpv } = lensRates(r, lens);
   return {
     mode, lens, parts, rates: r, views: lensViews(parts, lens), er, cpv,
@@ -190,7 +189,7 @@ function campaignFigures(ctx: Ctx, rows: Row[], cs: Row[]): Figures {
   return {
     ...b, target, plan, pace, status: paceStatus(pace, band), plan6s, target6s,
     // K36: (creator budget + paid budget) / views target, against the blended cost per view only
-    // and only to date: a range's spend and views do not line up with the whole budget (K37)
+    // and only to date: the plan spreads the budget over the whole campaign, a range's spend does not (K37)
     planCpv: (lens === "overall" || lens === "blended") && !ranged(ctx) && allTarget && budgets ? budgets / allTarget : null,
   };
 }

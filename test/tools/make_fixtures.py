@@ -625,7 +625,12 @@ def piece_rows():
             r["impr"] = pt["impr"] if pt else 0
             r["tt_spend"] = pt["tt_spend"] if pt else 0
             r["meta_spend"] = pt["meta_spend"] if pt else 0
-            r["cost"] = p["AJ_m3"] if p["AJ_m3"] is not None else p["AJ"]
+            # Spec M6 (0.6, Abhishek 17 December 2026, K37 reading B): the fee is spread evenly over the days from
+            # the posting day to the campaign's last day; the running total on a day is the fee times the share of
+            # those days elapsed, rounded to the rupiah cent. A piece posted after the last day carries its whole fee.
+            fee = p["AJ_m3"] if p["AJ_m3"] is not None else p["AJ"]
+            span = max(1, (END - p["X"]).days + 1)
+            r["cost"] = None if fee is None else round(fee * min(span, (day - p["X"]).days + 1) / span, 2)
             out[(n, day)] = r
             day += timedelta(days=1)
     return out
@@ -931,7 +936,7 @@ def f(v, dp=0):
     if isinstance(v, float) and dp:
         return f"{v:,.{dp}f}"
     if isinstance(v, float):
-        return f"{v:,.0f}" if v.is_integer() else f"{v:,.4f}"
+        return f"{v:,.0f}" if v.is_integer() else (f"{v:,.2f}" if abs(v) >= 1000 else f"{v:,.4f}")  # rupiah: 2 decimals
     return f"{v:,}" if isinstance(v, int) else str(v)
 
 
@@ -1098,8 +1103,10 @@ w("## 3. campaign_daily for " + MP)
 w("")
 w("5 to 11 January: no reading yet, so impressions and every view, engagement, rate, cost per view, pace and "
   "status figure are empty (spec M9). pieces_posted, creator_spend_rp, paid_spend_rp, views_paid_6s, thruplays and "
-  "ad_impressions count from each piece's posting day (spec M4, M6); on 11 January they are 11 pieces, "
-  "Rp 41,500,000, Rp 14,500,000 and 40,500 6-second views. Every day is in `test/seed/test-campaign.json`. "
+  "ad_impressions count from each piece's posting day (spec M4, M6; creator fees spread from the posting day to "
+  "18 January); on 11 January they are " + f"{campaign_row(d(11))['posted']} pieces, creator spend Rp "
+  + f(campaign_row(d(11))["creator"]) + ", paid spend Rp " + f(campaign_row(d(11))["pspend"]) + " and "
+  + f(campaign_row(d(11))["f6"]) + " 6-second views. Every day is in `test/seed/test-campaign.json`. "
   "From 12 January:")
 w("")
 cols = [("pieces_planned", "planned"), ("pieces_posted", "posted"), ("impressions", "imp"), ("views_organic", "vorg"),
@@ -1217,7 +1224,7 @@ for cs in CHECK_CASES:
 def range_totals(d_from, d_to, platform=None):
     e = min(d_to, LAST_RD)
     t = dict(planned=0, posted_in=0, views=None, org=None, paid=None, ns=None, eo=None, eo_v=None, ep=None, ep_v=None,
-             creator=None, spend=None, missing=[])
+             creator=None, spend=None, cost_org=None, missing=[])
     def add(k, v):
         if v is not None:
             t[k] = (t[k] or 0) + v
@@ -1253,9 +1260,13 @@ def range_totals(d_from, d_to, platform=None):
             add("ep", dep); add("ep_v", dp)
         if zero:
             t["posted_in"] += 1
-            add("creator", end["cost"])
-        else:
-            add("creator", 0)
+            dc = end["cost"]
+        else:  # the fee's share of the days in the range (M6): running total at the end less the day before
+            raw = PR.get((n, d_from - timedelta(days=1)))
+            dc = None if end["cost"] is None else round(end["cost"] - ((raw or {}).get("cost") or 0), 2)
+        add("creator", dc)
+        if do is not None:
+            add("cost_org", dc)
         add("spend", end["spend"] - (b["spend"] or 0))
     return t
 
@@ -1269,7 +1280,7 @@ w("## 7. A date range: 13 to 14 January 2027 (step 2j-5)")
 w("")
 w("Each piece's figures in the range are its running totals on 14 January less those on 12 January; a piece posted "
   "in the range starts from 0; organic, paid and engagements count only when known on both days; creator spend "
-  "counts when the posting day is in the range (docs/METRICS.md part 2.6, R1 to R6). With no range the figures are "
+  "is the fees' share of the range's days, each fee spread from its posting day to 18 January (docs/METRICS.md part 2.6, R1 to R6, M6). With no range the figures are "
   "section 3's for 14 January.")
 w("")
 w("| Figure | Campaign | TikTok | Instagram |")
@@ -1277,7 +1288,8 @@ w("|---|---|---|---|")
 for lab, k in [("Pieces in the sums", "planned"), ("Posted in the range", "posted_in"), ("Views", "views"),
                ("Organic", "org"), ("Paid", "paid"), ("Not split", "ns"), ("Organic engagements", "eo"),
                ("Organic views behind the engagement rate", "eo_v"), ("Paid engagements", "ep"),
-               ("Creator spend (Rp)", "creator"), ("Paid spend (Rp)", "spend")]:
+               ("Creator spend (Rp)", "creator"), ("Creator spend behind organic cost per view (Rp)", "cost_org"),
+               ("Paid spend (Rp)", "spend")]:
     w(f"| {lab} | {f(RT[k])} | {f(RT_TT[k])} | {f(RT_IG[k])} |")
 w("")
 w("Counted from 0 because the piece has no reading on 12 January (rule R3): " +

@@ -30,8 +30,8 @@ export function rp(n: unknown, words = false): string {
   const v = num(n);
   if (v === null) return DASH;
   if (!words) return "Rp " + fmt(v);
-  if (v >= 1e9) return "Rp " + (Math.floor(v / 1e8) / 10).toFixed(1).replace(/\.0$/, "") + " billion";
-  if (v >= 1e6) return "Rp " + (Math.floor(v / 1e5) / 10).toFixed(1).replace(/\.0$/, "") + " million";
+  if (v >= 1e9) return "Rp " + (Math.round(v / 1e8) / 10).toFixed(1).replace(/\.0$/, "") + " billion";
+  if (v >= 1e6) return "Rp " + (Math.round(v / 1e5) / 10).toFixed(1).replace(/\.0$/, "") + " million";
   return "Rp " + fmt(v);
 }
 

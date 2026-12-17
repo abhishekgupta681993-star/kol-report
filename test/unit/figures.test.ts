@@ -76,6 +76,8 @@ test("house formats", () => {
   assert.equal(compact(709000), "709K");
   assert.equal(rp(53000000, true), "Rp 53 million");
   assert.equal(rp(24700000, true), "Rp 24.7 million");
+  assert.equal(rp(11585889.13, true), "Rp 11.6 million"); // rounded, not cut off (step 2j-6)
+  assert.equal(rp(17185889.13, true), "Rp 17.2 million");
   assert.equal(rpUnit(51.25), "Rp 51.25");
   assert.equal(pct(0.701286), "70.1%");
   assert.equal(pct(null), "–");

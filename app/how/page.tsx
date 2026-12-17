@@ -129,7 +129,7 @@ const SUMS: [string, string][] = [
   ["Not split", "Views of boosted pieces whose paid figures are not in yet, or with no ad found"],
   ["Organic share", "Organic views divided by organic plus paid views; minimum from the Social plan"],
   ["Engagement rate", "Engagements divided by views of the same kind: organic, paid or blended"],
-  ["Cost per view", "Creator spend by organic views; paid spend by paid views; both by all views (blended). Lower is better"],
+  ["Cost per view", "Creator spend by organic views; paid spend by paid views; both by all views (blended). Each creator fee is spread evenly from its posting day to the campaign\u2019s last day. Lower is better"],
   ["Pace", "Views against the target, divided by the share of the campaign's days gone; on pace within 10%"],
   ["TikTok 6-second views, ThruPlays", "Bought measures, shown apart and never added to views; the 6-second plan from the Social plan"],
   ["A date range", "Each piece's running totals on the last day less those on the day before the range"],

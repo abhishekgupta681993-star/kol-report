@@ -11,7 +11,9 @@
 --      0 and marked base_missing, so the screen can say its figures include days before the range.
 --   R4 Organic, paid and engagement figures count only when they are known on both days; otherwise the piece's views
 --      in the range are not split.
---   R5 Creator spend counts on the day the piece posts, so it counts when the posting day is in the range.
+--   R5 Creator spend is a running total too: each fee is spread evenly from its posting day to the campaign's last day
+--      (spec M6, step 2j-6), so the range takes the end day's total less the day before "from"; a piece posted in the
+--      range starts from 0.
 --   R6 Paid spend, 6-second views, ThruPlays and ad impressions are differences of running totals, as R2.
 create or replace function f_piece_range(d_from date, d_to date)
 returns table (
@@ -41,7 +43,7 @@ as $$
       e.eng_organic as e_eo, e.eng_paid as e_ep, e.creator_cost_rp as e_creator, e.paid_spend_rp as e_spend,
       e.views_paid_6s as e_6s, e.thruplays as e_thru, e.ad_impressions as e_adimp,
       b.views_total as b_views, b.views_organic as b_org, b.views_paid as b_paid,
-      b.eng_organic as b_eo, b.eng_paid as b_ep, b.paid_spend_rp as b_spend,
+      b.eng_organic as b_eo, b.eng_paid as b_ep, b.paid_spend_rp as b_spend, b.creator_cost_rp as b_creator,
       b.views_paid_6s as b_6s, b.thruplays as b_thru, b.ad_impressions as b_adimp
     from p
     left join piece_daily e on e.content_code = p.content_code and e.date = p.e_day
@@ -77,8 +79,9 @@ as $$
            when y.from_zero then y.e_thru else y.e_thru - coalesce(y.b_thru, 0) end as d_thru,
       case when not y.live or y.e_adimp is null then null
            when y.from_zero then y.e_adimp else y.e_adimp - coalesce(y.b_adimp, 0) end as d_adimp,
-      case when y.live and y.zero_base then y.e_creator
-           when y.live then 0 end as d_creator
+      case when not y.live then null
+           when y.zero_base then y.e_creator
+           else y.e_creator - coalesce(y.b_creator, 0) end as d_creator
     from y
   )
   select
