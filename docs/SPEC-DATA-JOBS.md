@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.8, 18 December 2026, written by Abhishek's Claude (build manager); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.10, 18 December 2026, written by Abhishek's Claude (build manager); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8; on main it follows 0.8, and 0.9, workbook v0.8 of step 1e-8, joins it when 1e-8 merges with 2h-6). Version 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -351,11 +351,20 @@ timer, starts the fetcher; started by Refresh, starts the merge (G17).
 1. Take the file id from `google_sheet_url`. Call `spreadsheets.get` (titles of the tabs only), then
    `spreadsheets.values.batchGet` with `valueRenderOption=UNFORMATTED_VALUE` and
    `dateTimeRenderOption=SERIAL_NUMBER`, for: `Flow!A1`, `Campaign!A1:B80`, `'Social plan'!A1:X62`,
-   `'KOL grid'!A22:BW222`, `Pieces!A4:AQ404`, `LinkTrace!A1:B10`.
+   `'KOL grid'!A22:BW222`, `Pieces!A4:AQ404`, `LinkTrace!A1:B10`. Ask only for the ranges whose tab is in the tab
+   list: Google refuses the whole request when one range names a missing tab, so a sheet with no LinkTrace tab is
+   read without it (step 1e-7). KOL grid columns C, U and Z arrive inside the range: they are dropped on arrival,
+   never stored, logged or put in an issue (G7).
 2. A date cell arrives as a serial number: day 0 is 30 December 1899. A date that arrives as text is read only in
-   the forms `15 December 2026` and `2026-12-15`; anything else is a row issue.
+   the forms `15 December 2026` and `2026-12-15`. Anything else: the row is kept, that cell is stored empty, and
+   issue `unreadable_cell` is raised, its subject the tab and cell (`Pieces X12`), its detail the text found
+   (ruling R1, Abhishek, 18 December 2026).
 3. On a Google error 429 or 5xx, wait 60 seconds and try once more. On 403 or 404: `not read: the sheet is not
    shared with the service account, or was moved` (no retry).
+4. A value outside its list is treated the same way (R1): a platform other than TikTok or Instagram (KOL grid E,
+   Social plan C), a size group other than Mega, Macro, Micro or Nano, a campaign state (B48) other than Planning,
+   Live or Completed. The cell is stored empty, the row is kept, issue `unreadable_cell`. A piece whose platform is
+   empty is not fetched until the cell is corrected.
 
 ### 4.3 Checks on the whole sheet (any failure: the sheet is not read, yesterday's plan stays)
 
@@ -377,7 +386,7 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 |---|---|---|
 | R1 | A Pieces row with a creator key (B) has E equal to `<B23>-C` and the row less 4 in three digits (row 11 is `-C007`) | The row is refused: issue `code_does_not_match_row`, naming the row |
 | R2 | (Removed in version 0.2: R1 ties every code to its row, so two rows that pass R1 can never share a code) | |
-| R3 | The content code is in LinkTrace (`kind = 'CONTENT'`) with the same creator key (compared lower case). This is also the moved-row check (decision D3) | Not in LinkTrace: `match_state = 'not in linktrace'`, issue `not_in_linktrace`. Another creator key: `match_state = 'creator differs'`, issue `creator_differs`. Either way the piece is stored, its readings stay, it is not fetched and not in the sums |
+| R3 | The content code is in LinkTrace (`kind = 'CONTENT'`) with the same creator key (compared lower case). This is also the moved-row check (decisions D2 and D3) | Not in LinkTrace: `match_state = 'not in linktrace'`, issue `not_in_linktrace`. Another creator key: `match_state = 'creator differs'`, issue `creator_differs`. Either way the piece is stored, its readings stay, it is not fetched and not in the sums |
 | R4 | The creator key is an Approved row of the KOL grid | `match_state = 'creator not approved'`, issue `creator_not_approved`. Stored, not fetched, not in the sums |
 | R5 | Pieces AK = `Yes`, or LinkTrace's state `cancelled` | `dropped = true`; `dropped_on` set the first time (part 3.4: the day before the read's Jakarta date). Not fetched; it leaves the sums from that day; earlier readings stay. Issue `dropped` (information, closed after 7 days) |
 | R6 | The post link: LinkTrace's `post_link` when set, else Pieces Y with `link_source = 'sheet'` and an issue `link_only_in_sheet` ("Click Update from the sheet in LinkTrace"), except when the content code is not in LinkTrace (R3), where `not_in_linktrace` already asks for the same action. Both set and different: LinkTrace's is used, issue `link_differs` | Links are normalised before any comparison: `https`, host lower case, no query string, no trailing slash. A TikTok post link must be `https://www.tiktok.com/@<handle>/video/<digits>` (or `/photo/<digits>`); an Instagram post link `https://www.instagram.com/reel/<code>`, `/reels/<code>` or `/p/<code>`. A short link (`vt.tiktok.com`, `instagr.am`) or any other shape: `link_state = 'not a post link'`, issue `bad_link` |
@@ -392,7 +401,10 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 
 In one transaction per campaign: upsert the campaign row; upsert creators, paid lines and pieces by key; delete the
 rows that left the sheet (R9 and part 3.2 keep those with readings); write the `sheet_reads` counts (added, changed,
-dropped, refused). Then close every issue this job raised before for this campaign that did not come up again
+dropped, refused). Added and changed count creators, paid lines and pieces, not the campaign row; dropped counts rows
+that left the plan (deleted, or newly `missing from sheet`), and a piece newly marked Dropped counts as changed;
+refused counts the rows refused by R1 and R11 (ruling R3). Every run writes its `sheet_reads` row, a second run the
+same morning included, so the run strip shows each read (ruling R2). Then close every issue this job raised before for this campaign that did not come up again
 (`resolved_at = now()`).
 
 ## 5. Job 2: the Apify fetcher (when the sheet reader ends; 00:30 at the latest)
@@ -418,16 +430,27 @@ One run per platform with all its links (in runs of at most 1,000 links). The ex
 The run is started with `POST https://api.apify.com/v2/acts/<actor>/runs`, the key in the `Authorization: Bearer`
 header (never in the address), and an ad hoc webhook for `ACTOR.RUN.SUCCEEDED`, `ACTOR.RUN.FAILED`,
 `ACTOR.RUN.TIMED_OUT` and `ACTOR.RUN.ABORTED` to `<AUTH_URL>/api/jobs/apify-webhook`, carrying `CRON_SECRET` in a
-header. A `fetch_runs` row is written with `status = 'running'`.
+header. Apify takes an ad hoc webhook only as a base64 parameter of the start address, so `CRON_SECRET`, inside the
+webhook's header template, travels in that parameter, to Apify over HTTPS; it is never logged (ruling R5; after
+go-live the webhook gets a secret of its own). A `fetch_runs` row is written with `status = 'running'`.
+
+A run that cannot be started (Apify refuses it or does not answer): no `fetch_runs` row, as Apify gave no run id; the
+job's result is `partial` with the reason; issue `fetch_not_started`, urgent, its subject the platform and reading
+date (`TikTok 2027-01-14`); those links get no reading that day and are sent again the next morning (ruling R7).
+Check C3 counts only the links a run was sent, so this issue is what shows the gap.
 
 ### 5.2 When a run ends
 
-1. The webhook (or the 30-minute check below) reads the run; a call without the right secret is refused.
+1. The webhook (or the 30-minute check below) reads the run. The webhook address is open without sign-in, as
+   Apify cannot sign in; it refuses any call whose `Authorization` header is not `Bearer <CRON_SECRET>`, compared in
+   constant time, and reads the run from Apify itself, never from the call's body (ruling R4).
 2. Read every item: `GET https://api.apify.com/v2/datasets/<dataset id>/items?clean=true&format=json`, in pages.
 3. Match each item to a piece by the link it echoes (TikTok `submittedVideoUrl`, Instagram `inputUrl`), normalised
    as in R6. An item that echoes no link we sent counts in `unmatched_items` and is not stored.
 4. Store one `post_readings` row per matched link (part 3.5), then the counts and `usageTotalUsd` in `fetch_runs`.
 5. A link sent with no item back is a failed read: issue `read_failed`.
+6. Once no run of the reading date is still going, the fetcher closes every open issue it raised that did not come
+   up that morning (ruling R6).
 
 **The 30-minute check.** Every 15 minutes from 00:30 to 02:30 the check looks at each run of the reading date that
 has not been handled. A run that has ended (a lost webhook) is handled at once. For a run started 30 minutes ago or
@@ -440,7 +463,7 @@ second run has not ended 30 minutes later, it is aborted, marked `timed out`, an
 
 | # | Check | If it fails |
 |---|---|---|
-| A1 | The answer has no error (`errorCode` or `error`) | A row with `error_code` and no figures; issue `read_failed`. Three reading days in a row with no figures: the issue is marked urgent |
+| A1 | The answer has no error (`errorCode` or `error`) | A row with `error_code` and no figures; issue `read_failed`. Three reading days in a row with no figures: the issue is marked urgent (a day with no answer and a day with an error both count, so it is urgent once seen on three mornings in a row: ruling R6) |
 | A2 | The post id equals the piece's `platform_post_id`; the first good answer sets it | Figures stored with `flag = 'other post'`; issue `link_points_elsewhere`. The merge ignores flagged readings |
 | A3 | The author's handle equals the creator key's handle (lower case) | Figures stored with `flag = 'handle differs'`; issue `handle_differs`. The merge uses them |
 | A4 | The post's time, turned into Jakarta time, falls on the date posted (X) | `flag = 'posting day differs'`; issue `posting_day_differs`. The sheet's date is used |
@@ -508,11 +531,13 @@ longer come up. Who acts is shown on the screen.
 | creator_differs, missing_from_sheet | sheet reader | KOL Planner | Put the piece back on its own row |
 | creator_not_approved | sheet reader | KOL Planner | Check the creator's status (KOL grid Y) |
 | dropped | sheet reader | (information) | None |
+| unreadable_cell (subject: the tab and cell) | sheet reader (R1) | KOL Executive for the Pieces tab; KOL Planner for every other tab | Type the date as 15 December 2026, or a value from the template's list |
 | link_only_in_sheet, link_differs | sheet reader | Workbook owner | Update from the sheet in LinkTrace |
 | bad_link, posted_no_link | sheet reader | KOL Executive | Correct the link in Pieces Y |
 | boost_paid_line_unknown | sheet reader | Digital Planner | Correct Pieces AD |
 | read_failed (urgent after three days) | fetcher | KOL Executive | Open the link; check it is public |
 | link_points_elsewhere, handle_differs, posting_day_differs | fetcher | KOL Executive | Check the link and the date posted |
+| fetch_not_started (urgent) | fetcher (R7) | Build team | Read the job log; the links go again the next morning |
 | unmatched ads (from `unmatched_ads`) | paid copier | Digital ops | Rename the ad with its creative name |
 | boost_mismatch | paid copier | Digital Planner | Mark the piece Boosted and its paid line |
 | duplicate_paid_rows, paid_copy_failed | paid copier | Ian | Check the load |
@@ -677,6 +702,24 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.10 (18 December 2026)
+
+Abhishek's rulings of step 1e-7 on the readings the sheet reader and the Apify fetcher were built on
+(`docs/SPEC-QUESTIONS.md` on the data jobs branch; the recommendations in `docs/1e-7-RECOMMENDED-RULINGS.md`):
+- R1 (points 1, 8, 9): a date in another form, or a platform, size group or campaign state outside its list: the row
+  is kept, the cell stored empty, new issue `unreadable_cell` (4.2 steps 2 and 4, part 8). Migration
+  008_ruled_issues.sql names who acts in Needs attention: the Pieces tab the KOL Executive, other tabs the KOL Planner.
+- R2 (point 3): every run writes its `sheet_reads` row (4.5); test/KNOWN-TOTALS.md section 5 now names `job_runs` and
+  `sheet_reads` as the two tables a second run adds to.
+- R3 (point 4): what the `sheet_reads` counts mean (4.5).
+- R4 and R5 (F1, F2): the webhook address is open without sign-in and guarded by `CRON_SECRET`, which travels to
+  Apify inside the start address (5.1, 5.2); a separate webhook secret after go-live.
+- R6 (F3, F4): when the fetcher closes its issues (5.2 step 6); what counts as three days in a row (A1).
+- R7 (F5): a run that cannot be started raises the urgent issue `fetch_not_started` (5.1, part 8).
+- R8: a branch rule on main in GitHub, so only repository admins push to main (checklist, not this file).
+- Also: 4.2 asks only for the ranges whose tab exists and drops KOL grid C, U and Z on arrival (G7); R3 names
+  decisions D2 and D3. No figure in test/KNOWN-TOTALS.md changes. F10 and F16 were settled by 0.8 (G17).
 
 ## Changes in version 0.8 (18 December 2026)
 
