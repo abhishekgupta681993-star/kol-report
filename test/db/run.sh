@@ -167,6 +167,20 @@ check "run-job.sh test sheet-reader without its Google key: failed and logged, t
 check "fetch-check logged as the fetcher" "$($Q -c "select count(*) from kol_report_test.job_runs where job='fetcher' and detail like '30-minute check:%'")" 1
 r="$("$ROOT/scripts/vps/run-job.sh" test nonsense 2>&1 || true)"
 check "unknown job refused" "$(echo "$r" | grep -c 'Unknown job')" 1
+# The settings command (step 4b-4, guide F7): one setting of one copy, one audit_log line, the person who ran it.
+S="$ROOT/scripts/vps/set-setting.sh"
+r="$(SUDO_USER=ian-test "$S" test split_on true 2>&1)"
+check "set-setting.sh test split_on true: prints old and new, sets it, one audit line with who ran it" "$(echo "$r" | grep -c '^split_on: false to true (schema kol_report_test)')|$($Q -c "select value from kol_report_test.settings where key='split_on'")|$($Q -c "select email || ' / ' || action || ' / ' || detail from kol_report_test.audit_log where action like 'setting %'")" "1|true|vps: ian-test / setting split_on / false to true"
+r="$(SUDO_USER=ian-test "$S" test split_on true 2>&1)"
+check "the same value again changes nothing and writes no audit line" "$(echo "$r" | grep -c 'already true')|$($Q -c "select count(*) from kol_report_test.audit_log where action like 'setting %'")" "1|1"
+r="$("$S" test split_ON true 2>&1 || true)"; r2="$("$S" test split_on yes 2>&1 || true)"; r3="$("$S" test paid_lag_days 15 2>&1 || true)"
+check "unknown setting, a value of the wrong kind and one out of range are refused" "$(echo "$r" | grep -c 'is not a setting')$(echo "$r2" | grep -c 'takes true or false')$(echo "$r3" | grep -c 'from 0 to 14')" 111
+r="$("$S" test transparent_clients '["No Such Client"]' 2>&1 || true)"
+check "transparent_clients: only clients that have a campaign" "$(echo "$r" | grep -c 'no campaign has the client')" 1
+r="$("$S" live split_on true 2>&1 || true)"; r2="$("$S" both split_on true 2>&1 || true)"
+check "a copy with no settings file, or no such copy, is refused" "$(echo "$r" | grep -c 'No live settings file')$(echo "$r2" | grep -c 'Say which copy')" 11
+SUDO_USER=ian-test "$S" test split_on false >/dev/null
+check "set back: split_on false, two audit lines, nothing else changed" "$($Q -c "select value from kol_report_test.settings where key='split_on'")|$($Q -c "select count(*) from kol_report_test.audit_log where action like 'setting %'")|$($Q -c "select count(*) from kol_report_test.settings")" "false|2|6"
 $Q -c "update kol_report_test.campaigns set is_test_data=true" >/dev/null
 out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/load-test-campaign.sh" 2>&1)"
 check "load-test-campaign.sh loads" "$(echo "$out" | grep -c 'loaded (Demo data)')" 1
