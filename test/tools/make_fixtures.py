@@ -2,7 +2,7 @@
 
 Run from the repository root:  python3 test/tools/make_fixtures.py
 Everything here is invented (Demo data): the client, brand, creators, codes, links and figures.
-The reference model at the bottom follows docs/SPEC-DATA-JOBS.md version 0.7. A build matches the known totals;
+The reference model at the bottom follows docs/SPEC-DATA-JOBS.md version 0.9. A build matches the known totals;
 a figure that does not match is never fixed by changing this file without the build manager.
 """
 import json, os, copy
@@ -14,6 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FIX = os.path.join(ROOT, "test", "fixtures")
 TEMPLATE = os.path.join(ROOT, "context", "workbook-template",
                         "Template - Social system campaign workbook - v0.7 - blank.xlsx")
+TEMPLATE_08 = os.path.join(ROOT, "context", "workbook-template",
+                           "Template - Social system campaign workbook - v0.8 - blank.xlsx")
 WIB = timezone(timedelta(hours=7))
 
 
@@ -55,48 +57,53 @@ def write(path, obj):
 # ---------------------------------------------------------------------------------------------------------------
 # 1. The template's labels (check S2 and S3)
 # ---------------------------------------------------------------------------------------------------------------
-wb = openpyxl.load_workbook(TEMPLATE)
-
-
 def row_values(ws, row, first, last):
     return [ws.cell(row=row, column=c).value if ws.cell(row=row, column=c).value is not None else ""
             for c in range(col_index(first) + 1, col_index(last) + 2)]
 
 
-campaign_col_a = [wb["Campaign"].cell(row=r, column=1).value or "" for r in range(1, 81)]
-linktrace_col_a = [wb["LinkTrace"].cell(row=r, column=1).value or "" for r in range(1, 11)]
-social_hdr = row_values(wb["Social plan"], 23, "A", "X")
-grid_hdr = row_values(wb["KOL grid"], 22, "A", "BW")
-pieces_hdr = row_values(wb["Pieces"], 4, "A", "AQ")
-flow_a1 = wb["Flow"]["A1"].value
+def letters_of(i):
+    n, out = i + 1, ""
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(65 + r) + out
+    return out
 
-headers = {
-    "source": "Template - Social system campaign workbook - v0.7 - blank.xlsx",
-    "required_tabs": ["Flow", "Campaign", "Social plan", "Discovery", "KOL grid", "Pieces", "Quality check",
-                      "Digital ops", "Report", "Brands", "Lists"],
-    "allowed_extra_tabs": ["LinkTrace", "Buzzers"],
-    "campaign_column_a": {f"A{r}": campaign_col_a[r - 1] for r in (6, 14, 22, 23, 24, 25, 40, 42, 48, 54)},
-    "social_plan_row_23": {chr(65 + i): v for i, v in enumerate(social_hdr) if v},
-    "kol_grid_row_22": {},
-    "pieces_row_4": {},
-}
-for i, v in enumerate(grid_hdr):
-    if v:
-        n = i + 1
-        letters = ""
-        while n:
-            n, r = divmod(n - 1, 26)
-            letters = chr(65 + r) + letters
-        headers["kol_grid_row_22"][letters] = v
-for i, v in enumerate(pieces_hdr):
-    if v:
-        n = i + 1
-        letters = ""
-        while n:
-            n, r = divmod(n - 1, 26)
-            letters = chr(65 + r) + letters
-        headers["pieces_row_4"][letters] = v
+
+def read_template(path, social_last):
+    """The labels of one blank template (checks S2 and S3)."""
+    wb_ = openpyxl.load_workbook(path)
+    t = dict(
+        campaign_col_a=[wb_["Campaign"].cell(row=r, column=1).value or "" for r in range(1, 81)],
+        linktrace_col_a=[wb_["LinkTrace"].cell(row=r, column=1).value or "" for r in range(1, 11)],
+        linktrace_row_13=row_values(wb_["LinkTrace"], 13, "A", "M"),
+        social_hdr=row_values(wb_["Social plan"], 23, "A", social_last),
+        grid_hdr=row_values(wb_["KOL grid"], 22, "A", "BW"),
+        pieces_hdr=row_values(wb_["Pieces"], 4, "A", "AQ"),
+        flow_a1=wb_["Flow"]["A1"].value,
+    )
+    t["headers"] = {
+        "source": os.path.basename(path),
+        "required_tabs": ["Flow", "Campaign", "Social plan", "Discovery", "KOL grid", "Pieces", "Quality check",
+                          "Digital ops", "Report", "Brands", "Lists"],
+        "allowed_extra_tabs": ["LinkTrace", "Buzzers"],
+        "campaign_column_a": {f"A{r}": t["campaign_col_a"][r - 1] for r in (6, 14, 22, 23, 24, 25, 40, 42, 48, 54)},
+        "social_plan_row_23": {letters_of(i): v for i, v in enumerate(t["social_hdr"]) if v},
+        "kol_grid_row_22": {letters_of(i): v for i, v in enumerate(t["grid_hdr"]) if v},
+        "pieces_row_4": {letters_of(i): v for i, v in enumerate(t["pieces_hdr"]) if v},
+    }
+    return t
+
+
+T07 = read_template(TEMPLATE, "X")
+T08 = read_template(TEMPLATE_08, "AB")
+campaign_col_a, linktrace_col_a = T07["campaign_col_a"], T07["linktrace_col_a"]
+social_hdr, grid_hdr, pieces_hdr, flow_a1 = T07["social_hdr"], T07["grid_hdr"], T07["pieces_hdr"], T07["flow_a1"]
+headers = T07["headers"]
+headers_08 = dict(T08["headers"])
+headers_08["linktrace_row_13"] = {letters_of(i): v for i, v in enumerate(T08["linktrace_row_13"]) if v}
 write("template-headers.json", headers)
+write("template-headers-v0.8.json", headers_08)
 
 # ---------------------------------------------------------------------------------------------------------------
 # 2. The invented campaign
@@ -192,6 +199,34 @@ paid_lines = [  # row, C, E, F, G, J, K, L, M, N, O, V, W, X
 ]
 
 
+# Workbook v0.8 (spec 0.9, step 1e-8): the same campaign as morning 1, with Social plan O as the line number, the
+# set-up codes on the LinkTrace tab, and Instagram paid planned per ThruPlay (I12 0.25). Line 33 becomes Instagram
+# Views on CPV at Rp 80 per ThruPlay (J stays 1,000,000: 20,000,000 / 80 / 0.25); row 34 keeps a wrong O ("Line 07").
+LINE_08 = {32: "Line 01", 33: "Line 02", 34: "Line 07", 35: "Line 04"}
+SETUP_08 = [  # code, Social plan row, This upload, Recorded in LinkTrace
+    (f"{DP}-S01", 32, "Unchanged", "Done"),
+    (f"{DP}-S02", 33, "Unchanged", "Done"),
+    (f"{DP}-S04", 35, "New", "Not done"),   # not in kolinks_codes: setup_not_in_linktrace, as in v0.7
+]
+PL_08 = {
+    32: {"AB": "OK"},
+    33: {"N": 80, "V": "CPV", "Z": 0.25, "AA": 250000, "AB": "OK"},
+    34: {"AB": "OK"},
+    35: {"Z": 0.25, "AA": 75000, "AB": "OK"},
+}
+SOCIAL_08 = {"I12": 0.25, "N12": 400000, "S12": 80, "AA62": 325000}
+PL_BY_ROW = {pl[0]: pl for pl in paid_lines}
+AD_08 = {f"{DP}-S01": "Line 01", f"{DP}-S02": "Line 02", f"{DP}-S09": "Line 09"}
+LT_ROWS_08 = (
+    [["Plan code", c, "Campaign", str(r), "", "", "", "", "Unchanged", "Done", "4 January 2027"]
+     for c, r in ((MP, 22), (KC, 23), (DP, 24), (ST, 25))]
+    + [["Set-up code", c, "Social plan", str(r), PL_BY_ROW[r][12].replace("_IG_CPM", "_IG_CPV"), PL_BY_ROW[r][13],
+        "", "", up, done,
+        "4 January 2027" if done == "Done" else ""]
+       for (c, r, up, done) in SETUP_08]   # line 33 is bought on CPV in v0.8, so LinkTrace names its campaign _IG_CPV
+)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # 3. The sheets, as spreadsheets.values.batchGet returns them (UNFORMATTED_VALUE, SERIAL_NUMBER)
 # ---------------------------------------------------------------------------------------------------------------
@@ -215,19 +250,20 @@ def setc(g, top_row, cell_col, cell_row, value):
     g[cell_row - top_row][col_index(cell_col)] = value
 
 
-def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP):
+def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP, v08=False):
+    tpl = T08 if v08 else T07
     camp = grid(80, 2)
     for r in range(1, 81):
-        camp[r - 1][0] = campaign_col_a[r - 1]
+        camp[r - 1][0] = tpl["campaign_col_a"][r - 1]
     vals = {6: "Demo Biscuit", 7: "Demo Client", 14: "Crunch Week", 15: serial(d(5)), 22: mp, 23: kc, 24: dp, 25: ST,
             37: "TikTok, Instagram", 40: serial(START), 41: 2, 42: serial(END), 43: 60000000, 44: 40000000,
             45: 0.05, 48: "Live", 54: serial(d(3))}
     for r, v in vals.items():
         camp[r - 1][1] = v
 
-    social = grid(62, 24)
-    for c, v in zip("ABCDEFGHIJKLMNOPQRSTUVWX", social_hdr):
-        setc(social, 1, c, 23, v)
+    social = grid(62, 28 if v08 else 24)
+    for i, v in enumerate(tpl["social_hdr"]):
+        setc(social, 1, letters_of(i), 23, v)
     for r, v in {5: 0.6, 6: 4, 7: 8, 8: 0.25, 9: 0.2, 10: 0.1}.items():
         setc(social, 1, "I", r, v)
     for r, v in {5: 5000000, 6: 4, 7: 500000, 8: 2000000, 9: 400000, 10: 1600000, 11: 400000}.items():
@@ -235,12 +271,21 @@ def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP):
     for i, pl in enumerate(paid_lines):
         row, C, E, F, G, J, K, L, M, N, O, V, W, X = pl
         setc(social, 1, "A", row, i + 1)
+        if v08:   # v0.8: O the line number, W the count of set-up codes on the LinkTrace tab, X the ad group parts
+            O, W, X = LINE_08[row], sum(1 for c in SETUP_08 if c[1] == row and c[3] == "Done"), X.split("_", 1)[1]
+            N, V = PL_08[row].get("N", N), PL_08[row].get("V", V)
         for col, v in zip(["C", "E", "F", "G", "J", "K", "L", "M", "N", "O", "V", "W", "X"],
                           [C, E, serial(F), serial(G), J, K, L, M, N, O, V, W, X]):
             setc(social, 1, col, row, v)
+        if v08:
+            for col in ("Y", "Z", "AA", "AB"):
+                setc(social, 1, col, row, PL_08[row].get(col, ""))
+    if v08:
+        for cell, v in SOCIAL_08.items():
+            setc(social, 1, "".join(ch for ch in cell if ch.isalpha()), int("".join(ch for ch in cell if ch.isdigit())), v)
 
     kgrid = grid(201, col_index("BW") + 1)
-    for i, v in enumerate(grid_hdr):
+    for i, v in enumerate(tpl["grid_hdr"]):
         kgrid[0][i] = v
     for (row, h, plat, fol, tier, Pv, Qv, Vv, BS, Y, AN) in creators:
         for col, v in zip(["B", "C", "D", "E", "H", "I", "P", "Q", "U", "V", "Y", "Z", "AN", "BS"],
@@ -249,7 +294,7 @@ def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP):
             setc(kgrid, 22, col, row, v)
 
     pcs = grid(401, col_index("AQ") + 1)
-    for i, v in enumerate(pieces_hdr):
+    for i, v in enumerate(tpl["pieces_hdr"]):
         pcs[0][i] = v
     for p in P:
         if morning in p["empty_on"]:
@@ -260,31 +305,40 @@ def build_sheet(morning, version_text=None, mp=MP, kc=KC, dp=DP):
         creative = f"KOL_{p['E']}_{p['G']}s_Brand@{p['H']}s" if p["fmt"] != "Story" else ""
         cells = {"B": key(p["handle"]), "C": "(name not read)", "D": p["n"] if p["row"] != 22 else 1, "E": p["E"],
                  "F": p["fmt"], "G": p["G"], "H": p["H"], "I": I, "W": serial(p["X"]) if p["X"] else "",
-                 "X": serial(p["X"]) if p["X"] else "", "Y": p["Y"], "AB": p["AB"], "AC": p["AC"], "AD": p["AD"],
+                 "X": serial(p["X"]) if p["X"] else "", "Y": p["Y"], "AB": p["AB"], "AC": p["AC"], "AD": AD_08.get(p["AD"], p["AD"]) if v08 else p["AD"],
                  "AE": creative, "AF": p["AF"] if p["AF"] is not None else "",
                  "AG": p["AG"] if p["AG"] is not None else "", "AJ": AJ, "AK": p["AK"].get(morning, ""),
                  "AP": p["AP"]}
         for col, v in cells.items():
             setc(pcs, 4, col, p["row"], v)
 
-    lt = grid(10, 2)
+    lt = grid(13 + len(LT_ROWS_08), 13) if v08 else grid(10, 2)
     for r in range(1, 11):
-        lt[r - 1][0] = linktrace_col_a[r - 1]
-    for r, v in {3: "Crunch Week", 4: "version 0.7", 5: "4 January 2027, 10:05 WIB", 6: "planning lead (demo)",
-                 7: "Google Sheets link", 8: "8 January 2027", 9: "KOL Planner (demo)"}.items():
+        lt[r - 1][0] = tpl["linktrace_col_a"][r - 1]
+    for r, v in {3: "Crunch Week", 4: "version 0.8" if v08 else "version 0.7", 5: "4 January 2027, 10:05 WIB",
+                 6: "planning lead (demo)", 7: "Google Sheets link", 8: "8 January 2027", 9: "KOL Planner (demo)"}.items():
         lt[r - 1][1] = v
+    if v08:   # the code rows LinkTrace writes from row 14 (column map v0.8 section 10)
+        for i, v in enumerate(tpl["linktrace_row_13"]):
+            lt[12][i] = v
+        for k, r in enumerate(LT_ROWS_08):
+            for i, v in enumerate(r):
+                lt[13 + k][i] = v
 
-    a1 = flow_a1 if version_text is None else flow_a1.replace("version 0.7", version_text)
+    base = tpl["flow_a1"]
+    a1 = base if version_text is None else base.replace("version 0.8" if v08 else "version 0.7", version_text)
     tabs = headers["required_tabs"] + ["LinkTrace", "Buzzers"]
     return {
         "spreadsheets.get": {"sheets": [{"properties": {"title": t}} for t in tabs]},
         "values.batchGet": {"valueRanges": [
             {"range": "Flow!A1", "majorDimension": "ROWS", "values": [[a1]]},
             {"range": "Campaign!A1:B80", "majorDimension": "ROWS", "values": trim(camp)},
-            {"range": "'Social plan'!A1:X62", "majorDimension": "ROWS", "values": trim(social)},
+            {"range": "'Social plan'!A1:AB62" if v08 else "'Social plan'!A1:X62", "majorDimension": "ROWS",
+             "values": trim(social)},
             {"range": "'KOL grid'!A22:BW222", "majorDimension": "ROWS", "values": trim(kgrid)},
             {"range": "Pieces!A4:AQ404", "majorDimension": "ROWS", "values": trim(pcs)},
-            {"range": "LinkTrace!A1:B10", "majorDimension": "ROWS", "values": trim(lt)},
+            {"range": "LinkTrace!A1:M1000" if v08 else "LinkTrace!A1:B10", "majorDimension": "ROWS",
+             "values": trim(lt)},
         ]},
     }
 
@@ -294,6 +348,13 @@ for m in (1, 2, 3):
     s["spreadsheetId"] = SHEET_A
     s["read_on"] = MORNINGS[m].isoformat()
     write(f"sheets/{SHEET_A}-morning-{m}.json", s)
+s8 = build_sheet(1, v08=True)
+s8["spreadsheetId"] = SHEET_A
+s8["read_on"] = MORNINGS[1].isoformat()
+s8["about"] = ("Morning 1 of sheet A in workbook version 0.8 (spec 0.9, step 1e-8): the same campaign, figures and "
+               "pieces; Social plan O holds the line number, the set-up codes are on the LinkTrace tab (rows 14 on), "
+               "Instagram paid is planned per ThruPlay. Expected rows: test/KNOWN-TOTALS.md section 8.")
+write(f"sheets/{SHEET_A}-morning-1-v0.8.json", s8)
 sc = build_sheet(1, version_text="version 0.5", mp="MP-2701-921", kc="KC-2701-922", dp="DP-2701-923")
 sc["spreadsheetId"] = SHEET_C
 write(f"sheets/{SHEET_C}.json", sc)
@@ -304,7 +365,7 @@ sheet_cases = {
     "base": f"sheets/{SHEET_A}-morning-1.json",
     "cases": [
         {"check": "S1", "change": {"Flow!A1": "version text replaced by 'version 0.5'"},
-         "reason": "not read: workbook version ... is not 0.6 or 0.7"},
+         "reason": "not read: workbook version ... is not 0.6, 0.7 or 0.8"},
         {"check": "S2", "change": {"tabs": "remove the tab 'Digital ops'"}, "reason": "not read: tab Digital ops is missing"},
         {"check": "S3", "change": {"Pieces!E4": "Content code"},
          "reason": "not read: Pieces E4 says Content code, expected " + headers["pieces_row_4"]["E"]},
@@ -952,8 +1013,9 @@ w("# KOL Reporting: known totals of the invented test campaign")
 w("")
 w("Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, "
   "which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: "
-  "`docs/SPEC-DATA-JOBS.md` version 0.7 (the nightly checks of section 6 from 0.5; creator fees spread in sections "
-  "2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7).")
+  "`docs/SPEC-DATA-JOBS.md` version 0.9 (the nightly checks of section 6 from 0.5; creator fees spread in sections "
+  "2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7; workbook version 0.8 in section 8 "
+  "from 0.9).")
 w("")
 w("Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A "
   "figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by "
@@ -1307,6 +1369,55 @@ for lab, k in [("Pieces in the sums", "planned"), ("Posted in the range", "poste
 w("")
 w("Counted from 0 because the piece has no reading on 12 January (rule R3): " +
   ", ".join(code(n) for n in sorted(RT["missing"])) + ".")
+w("")
+w("## 8. Workbook version 0.8: morning 1 read from a v0.8 copy (step 1e-8)")
+w("")
+w(f"The sheet reader on `sheets/{SHEET_A}-morning-1-v0.8.json` (13 January 2027 00:05; spec 0.9, rules S1, S3, R11, "
+  "R12 and 3.3a) gives the same rows as on the v0.7 copy of morning 1 (sheet reader only, before the fetcher), "
+  "except for what this section lists. Labels: `test/fixtures/template-headers-v0.8.json`.")
+w("")
+w("| Table | What differs from the v0.7 copy |")
+w("|---|---|")
+w(f"| campaigns | workbook_version 0.8; thruplay_rate 0.25 (I12); paid_thruplay_target 400,000 (N12); thruplay_plan "
+  "325,000 (AA62); planned_cost_per_thruplay_rp 80 (S12). Every other column the same |")
+w("| paid_lines | The three rows below. Social plan row 34 is refused as before: O says `Line 07`, expected `Line 03` "
+  "(issue code_does_not_match_row, Social plan row 34) |")
+w("| paid_line_codes | Two rows, from the LinkTrace tab (source `linktrace tab`): " + f"{DP}-S01 on line 1 (tab row 18) "
+  f"and {DP}-S02 on line 2 (tab row 19), both in_linktrace yes, with the tab's campaign and ad group names. "
+  f"{DP}-S04 (tab row 20) is `Not done`: not a code yet, not stored |")
+w("| pieces | Same 19 rows and states; paid_line holds the typed `Line 01`, `Line 02`, `Line 09`; paid_line_no 1 for "
+  f"{code(1)}, 2 for {code(5)} and {code(7)}, empty for {code(15)} (issue boost_paid_line_unknown, as before) |")
+w(f"| issues | setup_not_in_linktrace for {DP}-S04 is not raised; no_setup_code `Line 04` is raised instead (Digital "
+  "ops: line 4 has a budget, the campaign is live, and the LinkTrace tab has no recorded code for it). Every other "
+  "issue the same |")
+w("| sheet_reads | workbook_version 0.8 |")
+w("")
+w("| Line | Row | Platform | Buying | setup_code | Cost per view (Rp) | Cost per ThruPlay (Rp) | 1-second views planned "
+  "| 6-second views planned | ThruPlay rate | ThruPlays planned | Buying exception | Campaign and ad group name | "
+  "in_linktrace | line_check |")
+w("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+w(f"| 1 | 32 | tiktok | CPV | {DP}-S01 | 50 | | 1,600,000 | 400,000 | | | | empty | yes | OK |")
+w(f"| 2 | 33 | instagram | CPV | {DP}-S02 | | 80 | 1,000,000 | | 0.25 | 250,000 | | empty | yes | OK |")
+w("| 4 | 35 | instagram | RF | empty | 10 | | 300,000 | | 0.25 | 75,000 | | empty | no | OK |")
+w("")
+w("Line 2 is Instagram Views bought on CPV: N is the cost per ThruPlay, so planned_cost_per_view_rp is empty and J "
+  "(20,000,000 / 80 / 0.25 = 1,000,000) is unchanged, which keeps every planned view figure of sections 1 to 7. "
+  "AA62 = 250,000 + 75,000; S12 = 20,000,000 / 250,000.")
+w("")
+w("Variations, each on its own copy of this file:")
+w("")
+w("| Change | Expected |")
+w("|---|---|")
+w(f"| LinkTrace tab row 20 ({DP}-S04) J `Done` | {DP}-S04 stored on line 4 with in_linktrace no (it is not in "
+  f"`linktrace-codes.json`); paid line 4 setup_code {DP}-S04, in_linktrace no; issue setup_not_in_linktrace "
+  f"{DP}-S04; no no_setup_code |")
+w(f"| A second tab row for line 1: `Set-up code`, {DP}-S03, `Social plan`, `32`, J `Done` (and {DP}-S03 added to "
+  "LinkTrace as SETUP under the DP code) | Line 1 has two codes in paid_line_codes; paid_lines.setup_code stays "
+  f"{DP}-S01 (the first on the tab) |")
+w("| Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign) |")
+w("| Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |")
+w("| Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan "
+  "O23 says Set-up code (made here), expected Paid line (number)` |")
 write("check-cases.json", {
     "about": ("Demo data. One case per nightly accuracy check (spec part 14.2), each applied on its own to the "
               "fixtures of the three mornings. 'where' says whether the change goes into an input file before the jobs "
@@ -1355,7 +1466,7 @@ seed = {
               "sheet_reads and job_runs, which belong to the whole copy, and the two other fixture campaigns. Every "
               "issue's first_seen and last_seen is the third morning (15 January 2027): the seed does not replay when "
               "each issue was first raised."),
-    "spec_version": "0.7",
+    "spec_version": "0.9",
     "campaign": MP,
     "tables": {},
 }
@@ -1367,6 +1478,7 @@ T["campaigns"] = [dict(
     live_on=d(8).isoformat(), impressions_target=2000000, organic_views_target=400000, paid_views_target=1600000,
     paid_6s_target=400000, organic_share_min=0.2, pace_band=0.1, creator_budget_rp=60000000, paid_budget_rp=40000000,
     organic_er_target=0.05, sheet_file_id=SHEET_A, workbook_version="0.7", visible_to_brand=False,
+    thruplay_rate=None, paid_thruplay_target=None, thruplay_plan=None, planned_cost_per_thruplay_rp=None,
     last_read_at=iso(wib(15, 0, 6)), last_read_result="ok", first_seen_at=iso(wib(13, 0, 6)), is_test_data=True)]
 
 T["creators"] = [dict(mp_code=MP, creator_key=f"{h} | {plat.lower()}", handle=h, platform=plat.lower(), followers=fol,
@@ -1374,11 +1486,18 @@ T["creators"] = [dict(mp_code=MP, creator_key=f"{h} | {plat.lower()}", handle=h,
                       sheet_row=row)
                  for (row, h, plat, fol, tier, Pv, Qv, Vv, BS, Y, AN) in creators if Y == "Approved"]
 
-T["paid_lines"] = [dict(setup_code=O, mp_code=MP, platform=C.lower(), objective=E, start_date=F.isoformat(),
-                        end_date=G.isoformat(), budget_rp=M, planned_cost_per_view_rp=N, planned_views_1s=J,
-                        planned_views_6s=(L if L != "" else None), buying=V, campaign_name=W, ad_group_name=X,
-                        in_linktrace=O in (f"{DP}-S01", f"{DP}-S02"), sheet_row=row)
+T["paid_lines"] = [dict(mp_code=MP, line_no=row - 31, setup_code=O, platform=C.lower(), objective=E,
+                        start_date=F.isoformat(), end_date=G.isoformat(), budget_rp=M, planned_cost_per_view_rp=N,
+                        planned_views_1s=J, planned_views_6s=(L if L != "" else None), buying=V, campaign_name=W,
+                        ad_group_name=X, in_linktrace=O in (f"{DP}-S01", f"{DP}-S02"), buying_exception=None,
+                        thruplay_rate=None, planned_thruplays=None, planned_cost_per_thruplay_rp=None, line_check=None,
+                        sheet_row=row)
                    for (row, C, E, F, G, J, K, L, M, N, O, V, W, X) in paid_lines if row != 34]
+# A v0.6 or v0.7 sheet has one set-up code per line, in Social plan O (spec 3.3a)
+T["paid_line_codes"] = [dict(setup_code=l["setup_code"], mp_code=MP, line_no=l["line_no"], in_linktrace=l["in_linktrace"],
+                             campaign_name=l["campaign_name"], ad_group_name=l["ad_group_name"], source="social plan",
+                             sheet_row=l["sheet_row"]) for l in T["paid_lines"]]
+LINE_OF_CODE = {l["setup_code"]: l["line_no"] for l in T["paid_lines"]}
 
 PL_END = {pl[10]: pl[4] for pl in paid_lines}
 pieces_seed = []
@@ -1403,7 +1522,7 @@ for p in P:
         date_posted=X.isoformat() if X else None,
         post_link=link_of(p) if ls != "no link" else None, link_source=src or None, link_state=ls,
         lt_state="live" if p["in_lt"] else "not in linktrace", match_state=ms, boosted=p["AB"] == "Yes",
-        boost_code=p["AC"] or None, paid_line=p["AD"] or None,
+        boost_code=p["AC"] or None, paid_line=p["AD"] or None, paid_line_no=LINE_OF_CODE.get(p["AD"]),
         creative_name=f"KOL_{p['E']}_{p['G']}s_Brand@{p['H']}s" if p["fmt"] != "Story" else None,
         day7_views=p["AF"], day7_eng=p["AG"], day14_views=None, day14_eng=None, client_cost_rp=last_AJ,
         dropped=dr == "yes", dropped_on=DROPPED_ON[n].isoformat() if n in DROPPED_ON else None,

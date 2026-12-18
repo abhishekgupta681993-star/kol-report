@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.8, 18 December 2026, written by Abhishek's Claude (build manager); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.9, 18 December 2026, written by Abhishek's Claude (build manager); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -8,8 +8,8 @@ creator fee from its posting day to the campaign's last day (M6, step 2j-6, Abhi
 settles the contradictions the cross-check of step 1e-5 found between this file, the fixtures, the seed, the known
 totals and the register.
 Changes from 0.1 and 0.2 are listed at the end. Built from the approved whiteboard v0.3 (`docs/design/WHITEBOARD-v0.3.md`, sections 3 to 7, with
-decisions D1 to D10 as recommended there), the workbook column map v0.7
-(`context/workbook-template/03-COLUMN-MAP-v0.7.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
+decisions D1 to D10 as recommended there), the workbook column maps v0.7 and v0.8
+(`context/workbook-template/03-COLUMN-MAP-v0.7.md`, `03-COLUMN-MAP-v0.8.md`), LinkTrace's view `kolinks_codes` (netlink-code-site migration
 011) and the merged set-up scripts `db/setup.sql` and `db/setup-test.sql`.
 
 This file wins over the guide and CLAUDE.md. If it is silent or seems wrong, the builder's Claude stops and asks;
@@ -107,8 +107,12 @@ sheet read.
 | pace_band | numeric(6,4) | Social plan I10 (0.10 today) |
 | creator_budget_rp, paid_budget_rp | numeric(16,2) | Campaign B43, B44 |
 | organic_er_target | numeric(6,4) | Campaign B45 |
+| thruplay_rate | numeric(6,4) | Social plan I12 (v0.8; empty for v0.6 and v0.7) |
+| paid_thruplay_target | bigint | Social plan N12 (v0.8: paid 1-second views x I12; empty before) |
+| thruplay_plan | bigint | Social plan AA62 (v0.8: the planned ThruPlays of the Instagram paid lines; the plan of K39; empty before) |
+| planned_cost_per_thruplay_rp | numeric(12,2) | Social plan S12 (v0.8; empty before) |
 | sheet_file_id | text | From LinkTrace's `google_sheet_url` (the id between `/d/` and `/edit`) |
-| workbook_version | text, check in (`0.6`, `0.7`) | Flow A1 |
+| workbook_version | text, check in (`0.6`, `0.7`, `0.8`) | Flow A1 |
 | visible_to_brand | boolean not null default false | Set by an admin on the site. The sheet reader never changes it |
 | last_read_at | timestamptz | Set by the sheet reader |
 | last_read_result | text | `ok`, or `not read: <reason>` |
@@ -137,19 +141,38 @@ pieces has a reading; then it stays, and an issue is raised (part 8, `creator_no
 
 | Column | Type | From |
 |---|---|---|
-| setup_code (key) | text | Social plan O, rows 32 to 61. Must be in LinkTrace |
-| mp_code | text not null | The campaign |
+| mp_code + line_no (key) | text, integer | The campaign; the Social plan row less 31 (row 32 is line 1, up to line 30) |
+| setup_code | text, unique when given | v0.6 and v0.7: Social plan O (R11). v0.8: the line's first set-up code on the LinkTrace tab (3.3a); empty while it has none. Every code of the line is in paid_line_codes |
 | platform | text, check in (`tiktok`, `instagram`) | Social plan C, lower case |
 | objective | text | Social plan E |
 | start_date, end_date | date | Social plan F, G. The end date extends a boosted piece's stop date |
 | budget_rp | numeric(16,2) | Social plan M |
-| planned_cost_per_view_rp | numeric(12,2) | Social plan N (per 6-second view on TikTok, per 1-second view on Instagram) |
+| planned_cost_per_view_rp | numeric(12,2) | Social plan N (per 6-second view on TikTok, per 1-second view on Instagram); empty on a v0.8 Instagram line bought on CPV, where N is per ThruPlay |
+| planned_cost_per_thruplay_rp | numeric(12,2) | v0.8: Social plan N on an Instagram line bought on CPV; empty otherwise |
 | planned_views_1s | bigint | Social plan J |
 | planned_views_6s | bigint | Social plan L (TikTok) |
 | buying | text | Social plan V (`CPV`, `CPM`, `RF`) |
-| campaign_name, ad_group_name | text | Social plan W, X |
-| in_linktrace | boolean not null | Whether LinkTrace holds the set-up code |
+| buying_exception | text | v0.8: Social plan Y (`CPM` on an Instagram Views line); empty before |
+| thruplay_rate | numeric(6,4) | v0.8: Social plan Z (Instagram lines); empty before |
+| planned_thruplays | bigint | v0.8: Social plan AA (Instagram lines); empty before |
+| line_check | text | v0.8: Social plan AB (`OK` or what is wrong); empty before |
+| campaign_name, ad_group_name | text | v0.6 and v0.7: Social plan W, X. v0.8: empty (the names belong to each code, 3.3a) |
+| in_linktrace | boolean not null | Whether LinkTrace holds at least one of the line's set-up codes |
 | sheet_row | integer | The Social plan row |
+
+### 3.3a paid_line_codes (one row per set-up code). Written by the sheet reader
+
+New in version 0.9. From workbook v0.8 digital operations make the set-up codes in LinkTrace, one per ad group, so a
+paid line can have several; the paid copier and the checks read the codes from here, whatever the version.
+
+| Column | Type | From |
+|---|---|---|
+| setup_code (key) | text | v0.6 and v0.7: Social plan O. v0.8: LinkTrace tab B, on a row with A `Set-up code`, C `Social plan`, D the line's Social plan row (written as text), I not `Dropped` and J `Done` (column map v0.8, section 10). A row with J `Not done` is not a code yet and is not stored |
+| mp_code, line_no | text, integer | The campaign; the line (from O's row, or the tab's D less 31) |
+| in_linktrace | boolean not null | Whether `kolinks_codes` holds the code (`kind = 'SETUP'`) under B24 |
+| campaign_name, ad_group_name | text | v0.6 and v0.7: Social plan W, X. v0.8: LinkTrace tab E, F |
+| source | text, check in (`social plan`, `linktrace tab`) | Where the code was read |
+| sheet_row | integer | The Social plan row (v0.6, v0.7) or the LinkTrace tab row (v0.8) |
 
 ### 3.4 pieces (one row per agreed piece). Written by the sheet reader; platform_post_id by the fetcher
 
@@ -172,7 +195,8 @@ pieces has a reading; then it stays, and an issue is raised (part 8, `creator_no
 | match_state | text, check in (`matched`, `not in linktrace`, `creator differs`, `creator not approved`, `missing from sheet`) | Worked out each read (part 4, R3, R4 and R9) |
 | boosted | boolean not null default false | Pieces AB (`Yes`) |
 | boost_code | text | Pieces AC |
-| paid_line | text | Pieces AD (a set-up code) |
+| paid_line | text | Pieces AD as typed: a set-up code in v0.6 and v0.7, the line's number (`Line 01`) in v0.8 |
+| paid_line_no | integer | The paid line AD names (R12): the line whose set-up code it is (v0.6, v0.7) or whose number it is (v0.8); empty when it names none |
 | creative_name | text | Pieces AE |
 | day7_views, day7_eng | bigint | Pieces AF, AG |
 | day14_views, day14_eng | bigint | Pieces AH, AI |
@@ -350,8 +374,9 @@ timer, starts the fetcher; started by Refresh, starts the merge (G17).
 
 1. Take the file id from `google_sheet_url`. Call `spreadsheets.get` (titles of the tabs only), then
    `spreadsheets.values.batchGet` with `valueRenderOption=UNFORMATTED_VALUE` and
-   `dateTimeRenderOption=SERIAL_NUMBER`, for: `Flow!A1`, `Campaign!A1:B80`, `'Social plan'!A1:X62`,
-   `'KOL grid'!A22:BW222`, `Pieces!A4:AQ404`, `LinkTrace!A1:B10`.
+   `dateTimeRenderOption=SERIAL_NUMBER`, for: `Flow!A1`, `Campaign!A1:B80`, `'Social plan'!A1:AB62`,
+   `'KOL grid'!A22:BW222`, `Pieces!A4:AQ404`, `LinkTrace!A1:M1000`. The same ranges for every version: a v0.6 or
+   v0.7 sheet's Social plan Y to AB and LinkTrace rows 11 on are not read.
 2. A date cell arrives as a serial number: day 0 is 30 December 1899. A date that arrives as text is read only in
    the forms `15 December 2026` and `2026-12-15`; anything else is a row issue.
 3. On a Google error 429 or 5xx, wait 60 seconds and try once more. On 403 or 404: `not read: the sheet is not
@@ -361,9 +386,9 @@ timer, starts the fetcher; started by Refresh, starts the merge (G17).
 
 | # | Check | Reason shown when it fails |
 |---|---|---|
-| S1 | Flow A1 contains `version 0.6` or `version 0.7` | `not read: workbook version <text> is not 0.6 or 0.7` |
+| S1 | Flow A1 contains `version 0.6`, `version 0.7` or `version 0.8`; the version decides the labels (S3) and how the rows are read (3.3, 3.3a, R11, R12) | `not read: workbook version <text> is not 0.6, 0.7 or 0.8` |
 | S2 | The eleven named tabs are present (Flow, Campaign, Social plan, Discovery, KOL grid, Pieces, Quality check, Digital ops, Report, Brands, Lists); a tab named `LinkTrace` is allowed; Buzzers is allowed in 0.7 | `not read: tab <name> is missing` |
-| S3 | The header rows match the template's labels: Social plan row 23, KOL grid row 22, Pieces row 4, and Campaign column A labels at A6, A14, A22 to A25, A40, A42, A48, A54. The expected labels are in `test/fixtures/template-headers.json` (step 1e-2), taken from the blank v0.7 template; v0.6 sheets match the same labels for the columns read | `not read: <tab> <cell> says <found>, expected <label>` |
+| S3 | The header rows match the template's labels: Social plan row 23, KOL grid row 22, Pieces row 4, and Campaign column A labels at A6, A14, A22 to A25, A40, A42, A48, A54. The expected labels are in `test/fixtures/template-headers.json` (step 1e-2), taken from the blank v0.7 template; v0.6 sheets match the same labels for the columns read. A v0.8 sheet is checked against `test/fixtures/template-headers-v0.8.json`, from the blank v0.8 template: Social plan row 23 to AB (O23, W23 and X23 changed, Y23 to AB23 new), Pieces AD4 `Paid line (KoLINKS)`, and LinkTrace row 13 (A13 `Kind` to M13 `Note`) | `not read: <tab> <cell> says <found>, expected <label>` |
 | S4 | Campaign B22 equals the MP code this sheet was found under | `not read: B22 is <code>, LinkTrace links this sheet to <code>` |
 | S5 | B23 is a KC code whose LinkTrace parent is B22; B24, when given, a DP code whose parent is B22; B25, when given, the MP's parent | `not read: <cell> <code> does not sit under <mp>` |
 | S6 | B40 and B42 are dates and B42 is not before B40 | `not read: the campaign dates are missing or reversed` |
@@ -384,13 +409,14 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 | R7 | The link's platform equals the piece's platform, and the link sits on one piece only across every campaign not completed | `wrong platform` or `used twice`: not fetched, issue `bad_link` naming every row that holds it |
 | R8 | A piece with no link (neither LinkTrace's nor Pieces Y) | `link_state = 'no link'`, a story or a piece not yet posted included; issue `posted_no_link` only when Date posted (X) is set and the format is not Story |
 | R9 | A piece stored before is no longer in the sheet (its row is empty) | If it has readings: kept, `match_state = 'missing from sheet'`, issue `missing_from_sheet`. If not: deleted |
-| R10 | Stop date: the latest of the day after the campaign ends (B42 + 1), the day after day 14 from posting (X + 15), and, if boosted, the end date of its paid line | Worked out; empty until X is set |
-| R11 | A paid line row (Social plan 32 to 61) with C filled has O equal to `<B24>-S` and the row less 31 in two digits; the code is in LinkTrace (`kind = 'SETUP'`) | Code wrong: row refused, issue `code_does_not_match_row`. Not in LinkTrace: stored with `in_linktrace = false`, issue `setup_not_in_linktrace` |
-| R12 | A boosted piece (AB = Yes) names a paid line (AD) that exists in this campaign | Stored as typed, issue `boost_paid_line_unknown` |
+| R10 | Stop date: the latest of the day after the campaign ends (B42 + 1), the day after day 14 from posting (X + 15), and, if boosted, the end date of its paid line (`paid_line_no`) | Worked out; empty until X is set |
+| R11 | A paid line row (Social plan 32 to 61) with C filled. v0.6 and v0.7: O equals `<B24>-S` and the row less 31 in two digits, and that code is the line's one row in paid_line_codes. v0.8: O equals `Line ` and the row less 31 in two digits (`Line 01`); the line's codes are the LinkTrace tab rows of 3.3a with D = the row, each matching `<B24>-S` and two digits | O wrong: row refused, issue `code_does_not_match_row` (and its tab rows are not stored). A tab code of another shape: not stored, issue `code_does_not_match_row` naming the tab row. A code not in LinkTrace: stored with `in_linktrace = false`, issue `setup_not_in_linktrace` |
+| R12 | A boosted piece (AB = Yes) names a paid line (AD) that exists in this campaign: in v0.6 and v0.7 the set-up code of a stored line, in v0.8 the number of a stored line (`Line 01`) | Stored as typed with `paid_line_no` empty, issue `boost_paid_line_unknown` |
+| R13 | v0.8, a live campaign (B48 `Live`): every stored paid line with a budget (M) above 0 has at least one set-up code in paid_line_codes | Issue `no_setup_code` naming the line (`Line 04`): digital operations make the code in LinkTrace. Before the campaign is live the line just waits (the workbook says "Not yet") |
 
 ### 4.5 Writing
 
-In one transaction per campaign: upsert the campaign row; upsert creators, paid lines and pieces by key; delete the
+In one transaction per campaign: upsert the campaign row; upsert creators, paid lines, paid line codes and pieces by key; delete the
 rows that left the sheet (R9 and part 3.2 keep those with readings); write the `sheet_reads` counts (added, changed,
 dropped, refused). Then close every issue this job raised before for this campaign that did not come up again
 (`resolved_at = now()`).
@@ -454,12 +480,12 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 | # | Rule |
 |---|---|
 | P1 | **When.** Every 30 minutes from 06:30 to 23:30. It copies when `v_load_log` has a run with `ok = true` and a `finished_at` later than the last one copied (any `source`: open assumption O6), and once at the first check of the day in any case. Otherwise it writes `job_runs` "skipped: no new load" and stops |
-| P2 | **Which ads.** Codes are read out of names with two patterns: content code `KC-\d{4}-\d{3}-C\d{3}`, set-up code `DP-\d{4}-\d{3}-S\d{2}` (first match, case-insensitive). An ad is ours when its name carries one of our content codes, or its campaign name carries one of our set-up codes or the DP code of one of our campaigns. Our campaigns: every campaign not completed, plus those completed in the last `paid_restate_days` days |
+| P2 | **Which ads.** Codes are read out of names with two patterns: content code `KC-\d{4}-\d{3}-C\d{3}`, set-up code `DP-\d{4}-\d{3}-S\d{2}` (first match, case-insensitive). An ad is ours when its name carries one of our content codes, or its campaign name carries one of our set-up codes (paid_line_codes of our campaigns, whatever the workbook version) or the DP code of one of our campaigns. Our campaigns: every campaign not completed, plus those completed in the last `paid_restate_days` days |
 | P3 | **The latest name.** For each ad (platform, account_id, ad_id), the name on its row with the latest date (then the latest `loaded_at`) decides its content code, for every day of that ad |
 | P4 | **Match state.** `matched`: the content code is one of our pieces. `code unknown`: a content code that is not ours. `unmatched`: no content code. `facebook placement`: a Meta row whose placement is Facebook (kept, shown apart, never counted). Unmatched and code unknown ads in our campaigns go to `unmatched_ads`; a matched ad whose campaign name has no set-up code goes there with reason `no set-up code` and still counts |
 | P5 | **Copy every day again.** Every day of every one of our ads is copied each time, in one transaction per ad (delete that ad's rows, insert the new), so restated figures are picked up. A key that appears more than once in the source is kept once (the latest `loaded_at`) with `duplicate_rows` counting them, and issue `duplicate_paid_rows` |
 | P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` |
-| P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code differs from the piece's paid line (AD): counted, issue `boost_mismatch` for the Digital Planner |
+| P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code is not one of the codes of the piece's paid line (paid_line_codes with the piece's `paid_line_no`; a line may have several in v0.8): counted, issue `boost_mismatch` for the Digital Planner |
 | P8 | **If it fails.** Nothing is changed for that ad or platform; issue `paid_copy_failed`; the screens keep "Not yet in" for days not complete |
 
 Until Ian's new fields arrive, `views_1s`, `likes`, `comments`, `shares`, `saves` and `placement` are empty: the
@@ -511,6 +537,7 @@ longer come up. Who acts is shown on the screen.
 | link_only_in_sheet, link_differs | sheet reader | Workbook owner | Update from the sheet in LinkTrace |
 | bad_link, posted_no_link | sheet reader | KOL Executive | Correct the link in Pieces Y |
 | boost_paid_line_unknown | sheet reader | Digital Planner | Correct Pieces AD |
+| no_setup_code (v0.8) | sheet reader | Digital ops | Make the line's set-up code in LinkTrace |
 | read_failed (urgent after three days) | fetcher | KOL Executive | Open the link; check it is public |
 | link_points_elsewhere, handle_differs, posting_day_differs | fetcher | KOL Executive | Check the link and the date posted |
 | unmatched ads (from `unmatched_ads`) | paid copier | Digital ops | Rename the ad with its creative name |
@@ -582,6 +609,10 @@ Each is built as written here and changed only through this file.
 | 2k-1, 2k-2, 3-7, 4a-4, 4b-5, 6b-1, 8-1 | The accuracy checks of part 14 |
 | 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
+| 2h-6 (Thalia, Monday) | The sheet reader accepts v0.8 (version 0.9): S1, S3 by version, 3.1's four ThruPlay columns, 3.3 keyed by line number, 3.3a, `paid_line_no`, R10 to R13; migration 006 is merged with this version; tested on `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` against `test/KNOWN-TOTALS.md` section 8, with sections 1 to 7 unchanged |
+| 2j-7 (build manager, Monday) | K39: Meta ThruPlays against `campaigns.thruplay_plan` (Social plan AA62), as the TikTok 6-second card; empty plan (v0.6, v0.7): "no ThruPlay plan in the workbook yet" |
+| 4b-1 (Thalia's paid copier) | P2 reads our set-up codes from paid_line_codes; P7 compares the ad's code with every code of the piece's paid line |
+| LinkTrace session (step 4e) | LinkTrace accepts v0.8 first (the template owner's note of 17 December 2026); until it does, every campaign stays on v0.7 and this version's v0.8 rules are not used |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
 
 ## 13. The test campaign (test copy only)
@@ -593,7 +624,7 @@ totals on Monday (step 4a-1), before the jobs have run on real campaigns.
 ### 13.1 The seed
 
 `test/seed/test-campaign.json`, written by `test/tools/make_fixtures.py` with the fixtures and the known totals,
-never edited by hand. It holds, for MP-2701-901 only, the rows of campaigns, creators, paid_lines, pieces,
+never edited by hand. It holds, for MP-2701-901 only, the rows of campaigns, creators, paid_lines, paid_line_codes, pieces,
 post_readings, paid_ad_daily, unmatched_ads, piece_daily (every day), campaign_daily (every day from the start date)
 and issues, each keyed by its column names in part 3, and `row_counts`. It leaves out paid_loads, fetch_runs,
 sheet_reads and job_runs, which belong to the whole copy. Every name, code, link and figure is invented (Demo data).
@@ -606,7 +637,7 @@ sheet_reads and job_runs, which belong to the whole copy. Every name, code, link
 |---|---|
 | L1 | Refuse unless `APP_ENV` is `test`. Refuse if a campaigns row with the seed's MP code exists with `is_test_data = false` |
 | L2 | Take the advisory lock `load_test_campaign` (G9) and work in one transaction |
-| L3 | Delete the earlier load: the seed campaign's rows in campaigns, creators, paid_lines, pieces, piece_daily, campaign_daily and issues; post_readings of the seed's content codes; paid_ad_daily and unmatched_ads rows whose platform, account and ad id are in the seed |
+| L3 | Delete the earlier load: the seed campaign's rows in campaigns, creators, paid_lines, paid_line_codes, pieces, piece_daily, campaign_daily and issues; post_readings of the seed's content codes; paid_ad_daily and unmatched_ads rows whose platform, account and ad id are in the seed |
 | L4 | Insert the seed, table by table, in the order of 13.1; `campaigns.is_test_data`, `issues.is_test_data` and `unmatched_ads.is_test_data` are true |
 | L5 | Count each table's rows for the campaign, compare with `row_counts`, print them, and roll back if any differs |
 | L6 | Write a `job_runs` row: job `load_test_campaign`, trigger `refresh`, result and the counts in detail |
@@ -677,6 +708,25 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.9 (18 December 2026)
+
+Step 1e-8, from Abhishek's decision of 18 December 2026 (Change log row 74): the reader accepts workbook version 0.8
+as well as 0.6 and 0.7. Source: the template owner's note and column map v0.8 (17 December 2026), copied into
+`context/workbook-template/`.
+
+- S1 accepts `version 0.8`; S3 checks a v0.8 sheet against `test/fixtures/template-headers-v0.8.json`. The read
+  ranges widen to `'Social plan'!A1:AB62` and `LinkTrace!A1:M1000` for every version.
+- 3.1: `workbook_version` accepts 0.8; four new columns for the ThruPlay plan (I12, N12, AA62, S12), the source of
+  K39 in `docs/METRICS.md`.
+- 3.3: paid lines are keyed by campaign and line number; `setup_code` may be empty; new columns from Social plan Y to
+  AB and N as the cost per ThruPlay on an Instagram CPV line. New 3.3a `paid_line_codes`: every set-up code of every
+  line, from Social plan O (v0.6, v0.7) or the LinkTrace tab (v0.8).
+- 3.4: `paid_line_no`. R10 and R12 use it; R11 reads O as `Line nn` in v0.8; new R13 and issue `no_setup_code`
+  (Digital ops). P2 and P7 read the codes from paid_line_codes.
+- `db/migrations/006_workbook_08.sql`; the seed carries `paid_line_codes` and `paid_line_no`; the test load deletes
+  and counts the new table. New fixture `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` and `test/KNOWN-TOTALS.md`
+  section 8. No figure of sections 1 to 7 of the known totals changes.
 
 ## Changes in version 0.8 (18 December 2026)
 

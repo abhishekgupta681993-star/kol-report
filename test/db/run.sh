@@ -45,8 +45,8 @@ Q="$PSQL -d kol -tA"
 fail=0
 check() { if [ "$2" = "$3" ]; then echo "  ok   $1: $2"; else echo "  FAIL $1: got $2, want $3"; fail=1; fi; }
 check "tables without row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r' and not relrowsecurity")" 0
-check "tables in the test schema (19 of spec part 3, plus schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 20
-check "reader policies" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 19
+check "tables in the test schema (20 of spec part 3, plus schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 21
+check "reader policies" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 20
 check "settings rows" "$($Q -c "select count(*) from kol_report_test.settings")" 6
 check "campaign marked test data" "$($Q -c "select is_test_data from kol_report_test.campaigns")" t
 check "issues not marked" "$($Q -c "select count(*) from kol_report_test.issues where not is_test_data")" 0
@@ -68,11 +68,18 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
-check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 20
-echo "4. The screens' views (db/migrations/002_views.sql) against test/KNOWN-TOTALS.md, 14 January 2027"
+check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 21
 V="$PSQL -d kol -tA -F, -c"
+echo "   Workbook version 0.8 (db/migrations/006_workbook_08.sql, spec 0.9, step 1e-8)"
+check "paid lines keyed by campaign and line number" "$($V "select string_agg(line_no || ':' || coalesce(setup_code, '-'), ' ' order by line_no) from kol_report_test.paid_lines")" "1:DP-2701-903-S01 2:DP-2701-903-S02 4:DP-2701-903-S04"
+check "paid_line_codes from Social plan O for a v0.7 sheet" "$($V "select string_agg(line_no || ':' || setup_code || ':' || in_linktrace || ':' || source, ' ' order by line_no) from kol_report_test.paid_line_codes")" "1:DP-2701-903-S01:true:social plan 2:DP-2701-903-S02:true:social plan 4:DP-2701-903-S04:false:social plan"
+check "boosted pieces carry their line number (Line 09 names no line)" "$($V "select string_agg(right(content_code, 4) || ':' || coalesce(paid_line_no::text, '-'), ' ' order by content_code) from kol_report_test.pieces where boosted")" "C001:1 C005:2 C007:2 C015:-"
+check "version 0.8 accepted, 0.9 refused" "$($Q -c "begin; update kol_report_test.campaigns set workbook_version = '0.8'; rollback;" 2>&1 | grep -c ERROR),$($Q -c "begin; update kol_report_test.campaigns set workbook_version = '0.9'; rollback;" 2>&1 | grep -c 'violates check constraint')" "0,1"
+check "a v0.8 line may wait for its set-up code; a code sits on one line only" "$($Q -c "begin; insert into kol_report_test.paid_lines (mp_code, line_no, in_linktrace) values ('MP-2701-901', 3, false), ('MP-2701-901', 5, false); select count(*) from kol_report_test.paid_lines where setup_code is null; rollback;" | grep -E '^[0-9]+$'),$($Q -c "begin; insert into kol_report_test.paid_lines (mp_code, line_no, setup_code, in_linktrace) values ('MP-2701-901', 3, 'DP-2701-903-S01', true); rollback;" 2>&1 | grep -c 'duplicate key')" "2,1"
+check "no_setup_code goes to Digital ops" "$($Q -c "begin; insert into kol_report_test.issues (kind, mp_code, subject, is_test_data) values ('no_setup_code','MP-2701-901','Line 02',true); select who || '/' || kind_group from kol_report_test.v_needs_attention where kind = 'no_setup_code'; rollback;" | grep -E '/')" "Digital ops/fix"
+echo "4. The screens' views (db/migrations/002_views.sql) against test/KNOWN-TOTALS.md, 14 January 2027"
 check "views in the test schema" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='v' and relname in ('v_campaign_now','v_campaign_curve','v_piece_now','v_creator_now','v_by_size','v_by_platform','v_campaign_sums','v_piece_curve','v_piece_ads')")" 9
 check "views read with the asker's rights (14 views, none without)" "$($Q -c "select count(*) filter (where reloptions::text like '%security_invoker=true%') || ',' || count(*) filter (where reloptions is null or reloptions::text not like '%security_invoker=true%') from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='v' and relname like 'v\_%'")" "14,0"
 check "v_campaign_now: day, impressions, organic, paid, not split, share, pace, status" "$($V "select as_of, impressions, views_organic, views_paid, views_not_split, organic_share, pace, status from kol_report_test.v_campaign_now")" "2027-01-14,1516000,709000,302000,505000,0.701286,1.0612,on pace"
