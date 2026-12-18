@@ -1,4 +1,5 @@
-// Every path needs a session except the sign-in page, the auth routes and the health check.
+// Every path needs a session except the sign-in page, the auth routes, the health check and the Apify webhook
+// (which Apify calls without a session; the route itself refuses any call without CRON_SECRET, spec 5.2.1).
 // Every response says noindex, nofollow.
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
@@ -6,7 +7,7 @@ import { authConfig } from "./auth.config";
 
 const { auth } = NextAuth(authConfig);
 
-const PUBLIC = [/^\/sign-in(\/.*)?$/, /^\/api\/auth(\/.*)?$/, /^\/api\/health$/, /^\/robots\.txt$/];
+const PUBLIC = [/^\/sign-in(\/.*)?$/, /^\/api\/auth(\/.*)?$/, /^\/api\/health$/, /^\/api\/jobs\/apify-webhook$/, /^\/robots\.txt$/];
 
 export default auth((req) => {
   const path = req.nextUrl.pathname;
