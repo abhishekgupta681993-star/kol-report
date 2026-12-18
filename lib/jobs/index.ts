@@ -3,6 +3,7 @@
 // on before every job exists (step 3-4) and the run strip shows what happened.
 import type postgres from "postgres";
 import { fetchCheck, startFetch } from "./fetcher";
+import { runPaidCopier } from "./paid-copier";
 import { runSheetReader } from "./sheet-reader";
 
 export type JobName = "sheet_reader" | "fetcher" | "paid_copier" | "merge";
@@ -37,6 +38,10 @@ export const JOBS: Record<string, JobEntry> = {
     job: "fetcher", label: "Apify fetcher, 30-minute check", builtIn: "2h-3", then: merge,
     run: (tx, trigger) => fetchCheck(tx, { trigger }),
   },
-  "paid-copier": { job: "paid_copier", label: "paid copier", builtIn: "4b-1", then: merge },
+  // G17 point 4: the paid copier runs after the staging load (P1) and starts the merge.
+  "paid-copier": {
+    job: "paid_copier", label: "paid copier", builtIn: "4b-1", then: merge,
+    run: (tx, trigger) => runPaidCopier(tx, { trigger }),
+  },
   merge: { job: "merge", label: "merge", builtIn: "4b-2" },
 };

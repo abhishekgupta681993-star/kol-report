@@ -1,8 +1,8 @@
 // npm run test:db, section 7: the sheet reader and the Apify fetcher (steps 2h-2, 2h-3) on the three mornings of
 // test/KNOWN-TOTALS.md, in the order it gives: sheet reader 00:05, fetcher 00:15, the webhooks as each run ends, the
 // 30-minute checks at 00:45 and 01:15. The fixture Apify (test/tools/fake-apify.ts) stands in for Apify; LinkTrace is
-// a stand-in view in code_site_test. Invented data only (guide G4). The paid copier and the merge are not built yet,
-// so only the tables these two jobs write are compared here; the full match is step 2h-4.
+// a stand-in view in code_site_test. Invented data only (guide G4). Only the tables these two jobs write are compared
+// here; the paid copier is section 8 (test/db/paid-copier.ts), and the merge is not built yet (4b-2).
 //   DATABASE_URL: the test login; ADMIN_URL: the same database as postgres, to fill the stand-in view.
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";

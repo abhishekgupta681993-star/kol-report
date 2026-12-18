@@ -206,3 +206,52 @@ What the step changed in the code, rule by rule (code change or as built):
 | R13 (`no_setup_code`) | Code change |
 | 4.5 (lines by key; codes written; a line gives up a code before another line takes it) | Code change. The last part is an addition of this step: `setup_code` is unique across lines, so a code that moves line would otherwise fail the write |
 | Part 5 (fetcher), G17, rulings R1 to R8 | As built |
+
+## Step 4b-1, the paid copier (Thalia's Claude, 18 December 2026)
+
+Branch `claude/wonderful-bohr-2vapol`, started from the 2h-6 branch `claude/dazzling-maxwell-uz3kn8` (b33944c, which
+holds main d2721b6), because P2 and P7 read `paid_line_codes` (spec 0.9, migration 006), which is not on main until 2h-6
+merges; main is taken in once it has. Built from spec part 6 and guide H3: `lib/jobs/paid-copier.ts`. Status:
+**nine assumptions and one note, waiting for the build manager**. Where part 6 is silent the code had to do something,
+so each point below is an **assumption** of Thalia's Claude, not a rule: it holds only until the build manager rules,
+and a different ruling means a code change. Each was written here when it was chosen. None changes a figure in
+`test/KNOWN-TOTALS.md`: paid_ad_daily (29 rows), unmatched_ads (3), paid_loads (2), issues 22 and 23, and open issues
+1 to 23 all match after the three mornings, and sections 1 to 8 still match, so none was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| P-Q1 | Which of an ad's rows decides whether it is ours, and its set-up code (P2, P4, P7) | P3: the name on the latest row decides the content code. P2 and P4 say "its campaign name", without saying which row's | **Assumption:** The same latest row (latest date, then latest `loaded_at`) decides the content code, the set-up code and the DP code used for ownership, unmatched_ads and P7. Each stored row still keeps the set-up code of its own campaign name (3.7) | Ours when any row's campaign name carries one of our codes | A ruling on P2 naming the row. Fairly sure: ads seldom move campaign |
+| P-Q2 | An ad that stops being ours (renamed out of our codes, or its campaign completed more than `paid_restate_days` ago) | P5: "every day of every one of our ads is copied each time" | **Assumption:** Its rows copied before are kept as they are, and its unmatched_ads row and issues are not touched; only ads that are ours this copy are deleted and copied again | Delete the rows of an ad that was copied before and is no longer ours | A ruling on P5; Digital ops can say how often an ad is renamed away from a piece's code. Unsure |
+| P-Q3 | "Completed in the last `paid_restate_days` days" (P2) | No completion date is stored (3.1 has `state` and `end_date`) | **Assumption:** Read from the campaign's end date: a completed campaign stays ours while `end_date` is on or after today less `paid_restate_days` | A `completed_on` column written by the sheet reader when the state turns Completed | A ruling on P2, or a column in 3.1. Fairly sure: a campaign completes on or soon after its end date |
+| P-Q4 | complete_to on a platform where no account carries one of our ads (P6) | "never later than the latest date that has rows for each account that carries one of our ads" | **Assumption:** No cap: the newest load's Jakarta day less `paid_lag_days`, so a piece marked Boosted with no ad becomes `boosted with no ad` once the day is covered (M4), not `paid not yet in` for ever | Leave complete_to empty on that platform | A ruling on P6. Fairly sure |
+| P-Q5 | P7 when the matched ad has no set-up code, or the boosted piece has no paid line number | P7: "whose set-up code is not one of the codes of the piece's paid line" | **Assumption:** No `boost_mismatch`: an ad with no set-up code is already in unmatched_ads ("no set-up code"), and a piece whose line is unknown already has `boost_paid_line_unknown`. The detail names the ad and the code: "ad <id>, piece not marked Boosted" (as the seed) or "ad <id>, set-up code <code> is not a code of paid line <n>" | Raise `boost_mismatch` in both cases too | A ruling on P7. Fairly sure |
+| P-Q6 | "Once at the first check of the day in any case" (P1) | P1 | **Assumption:** A run copies when `paid_loads` shows no copy yet that Jakarta day, so a first check that fails is made again at the next one; the detail says "copied again: first copy of the day" | Copy only on the 06:30 run | A ruling on P1. Sure |
+| P-Q7 | No successful load in `v_load_log` at all (P1, P6) | Silent | **Assumption:** Skipped, "skipped: no successful load in the load log yet": complete_to cannot be dated without a load | Copy the rows anyway, with complete_to empty | A ruling on P1. Sure: Ian's load runs every morning |
+| P-Q8 | The subject of `paid_copy_failed` (P8, part 8) | Part 8: the subject is "a content code, set-up code, ad id or sheet row" | **Assumption:** The ad id when one ad cannot be written (its campaign as mp_code); `TikTok` or `Meta` when a platform's complete_to cannot be worked out; `paid views` when the views cannot be read (no campaign). Needs attention sends all three to Ian (migration 006) | One subject per platform for a failed read | A ruling on part 8's subjects. Fairly sure |
+| P-Q9 | An ad of ours whose rows are all Facebook placement (P4) | "Unmatched and code unknown ads in our campaigns go to unmatched_ads" | **Assumption:** Not put in unmatched_ads: its rows are `facebook placement`, never counted, so its name needs no fixing for the report (as the seed's model). An ad with Instagram rows as well is judged on its name as usual | Put it in unmatched_ads by its name like any other ad | A ruling on P4. Fairly sure |
+
+A note, not an assumption (the spec is clear; the seed differs):
+
+| # | Point | Spec says | Built | The seed | What would settle it |
+|---|---|---|---|---|---|
+| P-N1 | `paid_ad_daily.ad_name` of a renamed ad | 3.7: "ad_name, campaign_name: As loaded" | As loaded, each row its own name. tt-ad-1001's rows of 8 and 9 January keep "C001 draft boost" | `test/seed/test-campaign.json` holds the latest name on every row of the ad | The build manager makes the seed as 3.7 says (`make_fixtures.py`), or changes 3.7 to "the latest name". No screen reads `paid_ad_daily.ad_name` (`v_piece_ads` does not), so no figure depends on it |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| P1 (copy after a new successful load, any source; once a day in any case; otherwise "skipped: no new load") | Code change (new). Assumptions P-Q6, P-Q7 |
+| P2 (the two patterns, first match, any capital letters; ours by content code, set-up code from `paid_line_codes` of our campaigns whatever the workbook version, or DP code; our campaigns) | Code change (new). Assumptions P-Q1, P-Q3. The view is first sieved in the database by the three code lists, as it holds every Mayora ad |
+| P3 (the latest name decides the content code for every day of the ad) | Code change (new) |
+| P4 (match states; unmatched_ads with its three reasons; a matched ad with no set-up code still counts) | Code change (new). Assumption P-Q9 |
+| P5 (every day of every ad again, one transaction per ad; a duplicated key kept once, latest `loaded_at`, `duplicate_rows`, issue `duplicate_paid_rows`) | Code change (new). Each ad is a savepoint inside the job's transaction. The issue's subject is "<ad id>, <day in full>", as issue 23 of the known totals |
+| P6 (complete_to, has_views_1s, has_placement) | Code change (new). Assumption P-Q4. The cap reads all rows of each account that carries one of our ads; has_views_1s and has_placement stay true once true ("True once", 3.8) |
+| P7 (boost_mismatch against every code of the piece's paid line, spec 0.9) | Code change (new). Assumption P-Q5 |
+| P8 (nothing changed for that ad or platform; `paid_copy_failed`) | Code change (new). Assumption P-Q8. Each read of the views runs on its own savepoint's handle, so a failed read leaves the job's transaction usable and the issue is written |
+| 3.7 (placement `''` for null or nothing; Meta values compared without capital letters: stored in lower case; ad_name and campaign_name as loaded) | Code change (new). Note P-N1 |
+| 3.8, 3.9 (paid_loads; unmatched_ads, resolved when a later copy finds the ad matched; rows marked `is_test_data` never touched) | Code change (new) |
+| Part 8 (the copier closes its own issues of our campaigns that did not come up again; none after a failure) | Code change (new) |
+| G15 (a test campaign is not ours) | Code change (new) |
+| G9, G12, G17 point 4 (lock, job_runs, then the merge) | As built (`lib/jobs/run.ts`); the job is now registered in `lib/jobs/index.ts` (code change) |
+| G10 (run twice) | As built by P5: a second run with the same views is skipped; a second copy of the same views leaves the same rows but their copy times |
+| `test/db/run.sh` section 5 (the paid copier no longer logs "not built yet"; without the paid views it fails, raises `paid_copy_failed` and starts no merge) | Code change |
