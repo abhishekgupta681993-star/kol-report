@@ -8,7 +8,7 @@ is a script you paste into your own signed-in browser. Never paste a sign-in cod
 ## Step 4a-1 (18:30, guide M2): walk the six levels
 
 1. Sign in on the test copy as staff, with Google.
-2. Open `test/screens/walk-test-copy.js` from the branch on GitHub, press **Raw**, select all and copy.
+2. Open `test/screens/walk-test-copy.js` on GitHub (Netlink-IT-Team/kol-report, main), press **Raw**, select all and copy.
 3. On the test copy, press F12 (on a Mac Cmd+Option+J) and open **Console**. If Chrome asks, type `allow pasting`.
 4. Paste and press Enter. It opens the 112 pages out of sight, one by one (about 3 to 5 minutes), and shows
    "112 of 112". Keep the tab open until it says Done.

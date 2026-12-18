@@ -144,3 +144,27 @@ plays started (TikTok has no 1-second view). K03 now says plays started; whether
 step-1e-5-labels; check.mjs on the content page and How it works at 1440, 768 and 390 pixels: no accessibility issue,
 no console error, no sideways scroll). Checks after the fixes: test:db 58 passed (one new), npm test 31, lint and typecheck clean.
 The screens (test:screens) were not run again: no screen code changed and no known figure moved.
+
+## 4a-1 to 4a-5 and 4c-3, 18 to 21 December 2026: the test copy check (to be filled)
+
+Prepared on 18 December 2026 so each result drops into place. The build manager fills this section on Monday after
+4a-2 (step 4a-3); Abhishek reads it on Tuesday 22 December before 7-1. How each check runs: docs/TEST-COPY-CHECKS.md.
+
+| Step | When | Who | How it is checked | Pass | Result |
+|---|---|---|---|---|---|
+| 4a-1 walk | Fri 18 Dec, 18:30 | Abhishek | `walk-test-copy.js` downloads `screens-test-copy.json`; the build manager runs `python3 test/screens/check-screens.py` on it | 1,084 figures, 0 differ | to fill |
+| 4a-1 staff sign-in | Fri 18 Dec | Thalia | Thalia signs in once with their company Google account (4a-1, 1g-10) | signs in as staff | to fill |
+| 4c-3 visible | Fri 18 Dec, 20:00 | Abhishek | `wall-check.js`, round visible | all pass | to fill |
+| 4c-3 transparent | Fri 18 Dec | Abhishek | `wall-check.js`, round transparent | all pass | to fill |
+| 4c-3 hidden | Fri 18 Dec | Abhishek | `wall-check.js`, round hidden | all pass | to fill |
+| 4c-3 sign-in limits | Fri 18 Dec | Abhishek | Steps 8 to 12 of docs/TEST-COPY-CHECKS.md | each as expected | to fill |
+| 4c-3 undone | Fri 18 Dec | Abhishek | Step 13 | member off, campaign hidden, costs hidden | to fill |
+| 4a-2 three mornings | Mon 21 Dec, 09:30 | Ian, with Ian's Claude | `journalctl -u 'kolreport*' --since "3 days ago" -o short-iso`, secrets blanked, then `node test/tools/read-run-log.js runs.txt` | every morning "as expected" (first and last days are part days) | to fill |
+| 4a-4 real figures | Mon 21 Dec, 10:00 | Asfa, with Asfa's Claude | Guide O3, for the campaign of 3-7 (only if one was linked) | every difference explained | to fill |
+| 4a-5 Apify timing | Mon 21 Dec, 11:00 | Asfa, with Asfa's Claude | One run of about 1,000 links | under 30 minutes | to fill |
+
+What each morning of the weekend should show (scripts/vps/systemd, spec G17), until the jobs not yet merged are
+built: the sheet reader once from 00:05; the fetcher after it, at the latest at 00:30 and 01:00; the 30-minute check
+9 times from 00:30 to 02:30; the paid copier 35 times from 06:30 to 23:30, each logging "not built yet (step 4b-1)"
+until 4b-1 merges; no merge until 4b-2. A job that has not merged by the 17:00 build logs "skipped: not built yet",
+which is expected, not a failure. Any "failed" line goes to Ian the same morning.
