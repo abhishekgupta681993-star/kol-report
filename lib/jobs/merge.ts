@@ -1,13 +1,15 @@
 // Job 4, the merge (docs/SPEC-DATA-JOBS.md part 7, guide H4, step 4b-2). After the fetcher, the paid copier and a
 // Refresh (G17), it rebuilds piece_daily (3.10) and campaign_daily (3.11) for each of our campaigns, one transaction
 // per campaign (delete its rows, insert the new), and raises boosted_no_ad, organic_below_zero and merge_failed
-// (part 8). The nightly checks C1 to C7 (M14, part 14.2) are step 4b-5 and are not here yet.
+// (part 8). Then, M14, the nightly checks C1 to C7 of part 14.2 (lib/jobs/checks.ts, step 4b-5) run on the rows just
+// stored, inside the same transaction, and raise or close data_check_failed.
 //
 // The arithmetic is one pure function, buildCampaign, so the tests can run it on the seed's inputs without a
 // database. The points where part 7 is silent are written in docs/SPEC-QUESTIONS.md (step 4b-2, M-Q1 to M-Q7) as
 // assumptions; each is marked where it is built.
 import type postgres from "postgres";
 import { dayLong } from "../format";
+import { runChecks } from "./checks";
 import { raiseIssues, type Issue } from "./issues";
 import { addDays, jakartaDate } from "./sheet-plan";
 import type { JobOutcome, Trigger } from "./index";
@@ -23,7 +25,7 @@ const OWN_KINDS = ["boosted_no_ad", "organic_below_zero", "merge_failed"];
 type Num = number | string | null | undefined;
 export type CampaignIn = {
   mp_code: string; start_date: string | null; end_date: string | null; state: string | null;
-  impressions_target: Num; pace_band: Num;
+  impressions_target: Num; pace_band: Num; dp_code?: string | null;
 };
 export type PieceIn = {
   content_code: string; mp_code: string; platform: string | null; format: string | null; date_posted: string | null;
@@ -288,7 +290,7 @@ export async function runMerge(tx: Tx, o: MergeOptions): Promise<JobOutcome> {
     .map((r) => [r.platform as string, { complete_to: r.complete_to as string | null, has_placement: !!r.has_placement }]));
   // Every campaign not completed, plus a completed one while its paid figures can still be restated (assumption
   // M-Q1, the paid copier's window); never a test campaign (G15).
-  const camps = (await tx`select mp_code, start_date, end_date, state, impressions_target, pace_band from campaigns
+  const camps = (await tx`select mp_code, dp_code, start_date, end_date, state, impressions_target, pace_band from campaigns
                           where not is_test_data
                             and (state is distinct from 'completed' or end_date >= ${addDays(today, -(Number.isFinite(restate) ? restate : 14))})
                           order by mp_code`) as unknown as CampaignIn[];
@@ -309,9 +311,12 @@ export async function runMerge(tx: Tx, o: MergeOptions): Promise<JobOutcome> {
         await sp`update issues set resolved_at = ${now}, updated_at = now()
                  where raised_by = ${RAISED_BY} and mp_code = ${c.mp_code} and resolved_at is null and not is_test_data
                    and kind = any(${OWN_KINDS}::text[]) and not (kind || '|' || subject = any(${keys}::text[]))`;
-        return built;
+        // M14: the nightly checks on the rows just stored (step 4b-5)
+        const checks = await runChecks(sp, c, now);
+        return { ...built, checks };
       });
-      done.push(`${c.mp_code} ${raised.campaignDays.length} days, ${raised.pieceDays.length} piece days`);
+      done.push(`${c.mp_code} ${raised.campaignDays.length} days, ${raised.pieceDays.length} piece days, ` +
+        (raised.checks.length ? `checks failed: ${raised.checks.map((r) => r.subject).join(", ")}` : "checks passed"));
     } catch (e) {
       // M12: the campaign's last good rows stay; issue merge_failed with its time.
       failed.push(c.mp_code);

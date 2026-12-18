@@ -5,12 +5,14 @@
 // until the morning's copy (08:30, 08:00, 12:00), the merge after each copy (spec G17). The two
 // read-only views are stand-in tables in the test schema, filled by postgres (the site's login may only read them)
 // with what they hold at each run: the rows loaded and the loads ended by then (test/tools/fixture-paid.ts). Invented
-// data only (guide G4). The nightly checks of the merge (C1 to C7) are step 4b-5, so issue 26 is not raised here.
+// data only (guide G4). The merge ends with the nightly checks C1 to C7 (step 4b-5, lib/jobs/checks.ts), so issue 26 and
+// the seven cases of test/fixtures/check-cases.json are checked here too.
 //   DATABASE_URL: the test login; ADMIN_URL: the same database as postgres.
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
 import { fetchCheck, runEnded, startFetch } from "../../lib/jobs/fetcher";
 import type { JobFn } from "../../lib/jobs/index";
+import { runChecks } from "../../lib/jobs/checks";
 import { runMerge } from "../../lib/jobs/merge";
 import { runPaidCopier, type PaidSource, type SourceRow } from "../../lib/jobs/paid-copier";
 import { runOne } from "../../lib/jobs/run";
@@ -165,6 +167,7 @@ async function main() {
   });
 
   const complete: string[] = [];
+  const c3ByMorning: string[] = [];
   for (const { m, day, copy: last } of MORNINGS) {
     console.log(`   Morning ${m} (${day}): sheet reader 00:05, fetcher 00:15, then the paid copier every 30 minutes from 06:30 to ${last}`);
     await readSheet(sql, day, `sheets/FIXTURE-SHEET-A-morning-${m}.json`);
@@ -188,11 +191,16 @@ async function main() {
     if (m === 1) want[0] = "06:30 ok load-20270112";
     check(`morning ${m}: P1, a copy after each new successful load and once at the day's first check; skipped otherwise${m === 2 ? " (load-20270114a failed, ignored)" : ""}`, runs, want);
     complete.push(...(await loads(sql)).map((l) => `${m}: ${l.split(" ").slice(0, 2).join(" ")}`));
+    c3ByMorning.push(...(await sql`select subject || ': ' || detail || case when urgent then ' urgent' else '' end || case when first_seen < ${day} then ' (kept open)' else ' (raised)' end as k
+                                   from issues where kind = 'data_check_failed' and resolved_at is null order by subject`).map((r) => `${m}: ${r.k}`));
     if (m === 1) {
       check("v0.8 (spec 0.9): the same copy as from the v0.7 sheet; our set-up codes from paid_line_codes (S04 is Not done there)",
         [v08.snap, v08.codes], [await snap(sql, "loose"), "DP-2701-903-S01 DP-2701-903-S02"]);
     }
   }
+  check("KNOWN-TOTALS section 6 by morning (step 4b-5): only C3 fires, raised on the first and kept open with its detail updated; C5 passes",
+    c3ByMorning, ["1: C3: 12 January 2027: 8 of 10 readings, 80.0% (raised)", "2: C3: 13 January 2027: 7 of 10 readings, 70.0% (kept open)",
+      "3: C3: 14 January 2027: 7 of 8 readings, 87.5% (kept open)"]);
   check("P6: complete_to after each morning's copy (TikTok, Meta): 12 and 12, 13 and 13, 14 and 13 January", complete, [
     "1: TikTok 2027-01-12", "1: Meta 2027-01-12", "2: TikTok 2027-01-13", "2: Meta 2027-01-13", "3: TikTok 2027-01-14", "3: Meta 2027-01-13"]);
 
@@ -234,9 +242,12 @@ async function main() {
   check("the copier's issues sit on the campaign and go to the Digital Planner and Ian (Needs attention)",
     (await sql`select string_agg(kind || '=' || mp_code || '/' || who, ' ' order by kind) s from v_needs_attention where kind in ('boost_mismatch', 'duplicate_paid_rows')`)[0].s,
     "boost_mismatch=MP-2701-901/Digital Planner duplicate_paid_rows=MP-2701-901/Ian");
-  check("open issues: exactly 1 to 25 of the known totals (the sheet reader's, the fetcher's, the copier's 22 and 23, the merge's 24 and 25; 26 is the checks' of 4b-5)",
+  check("open issues: exactly 1 to 26 of the known totals, KNOWN-TOTALS section 1 complete (the sheet reader's, the fetcher's, the copier's 22 and 23, the merge's 24 and 25, the checks' 26)",
     (await sql`select kind || ': ' || subject as k from issues where resolved_at is null`).map((r) => r.k as string).sort(),
-    [...OPEN_1_TO_23, "boosted_no_ad: KC-2701-902-C007", "organic_below_zero: KC-2701-902-C005"].sort());
+    [...OPEN_1_TO_23, "boosted_no_ad: KC-2701-902-C007", "organic_below_zero: KC-2701-902-C005", "data_check_failed: C3"].sort());
+  check("issue 26 (KNOWN-TOTALS 1 and 6): data_check_failed C3, 14 January 2027: 7 of 8 readings, 87.5%, not urgent, for Thalia",
+    (await sql`select i.subject || ': ' || i.detail || ' / ' || i.urgent || ' / ' || v.who as k from issues i join v_needs_attention v on v.kind = i.kind and v.subject = i.subject
+               where i.kind = 'data_check_failed' and i.resolved_at is null`).map((r) => r.k), ["C3: 14 January 2027: 7 of 8 readings, 87.5% / false / Thalia"]);
   check("the fetcher's tables are as section 7 leaves them (27 readings, 7 runs, cost 0.0843)",
     (await sql`select (select count(*) from post_readings) || ' ' || (select count(*) from fetch_runs) || ' ' || (select sum(cost_usd) from fetch_runs) as s`)[0].s, "27 7 0.0843");
   check("v_needs_attention: the 3 unmatched ads, from unmatched_ads",
@@ -288,7 +299,60 @@ async function main() {
         await merge(tx, at("2027-01-15", "12:30"));
         return [(await tx`select string_agg(concat_ws(':', views_organic, views_paid, views_not_split, eng_organic, round(organic_share, 4)), ' ' order by date) s from campaign_daily where date >= '2027-01-12'`)[0].s,
           (await tx`select string_agg(kind || case when resolved_at is null then ' open' else ' closed' end, ', ' order by kind) s from issues where raised_by = 'merge'`)[0].s];
-      }), ["220000:0:900000:6170:1.0000 353000:0:1074000:12335:1.0000 341000:0:1175000:10960:1.0000", "boosted_no_ad closed, organic_below_zero closed"]);
+      }), ["220000:0:900000:6170:1.0000 353000:0:1074000:12335:1.0000 341000:0:1175000:10960:1.0000", "boosted_no_ad closed, data_check_failed open, organic_below_zero closed"]);
+    // The seven cases of test/fixtures/check-cases.json (step 1e-4), each through the jobs on the third morning's rows
+    type Expect = { subject: string; detail: string; urgent: boolean };
+    const CASES = fixtureJson<{ cases: { id: string; expected_data_check_failed: Expect[] }[] }>("check-cases.json").cases;
+    const camp = { mp_code: "MP-2701-901", state: "live", dp_code: "DP-2701-903" };
+    const openChecks = async (tx: postgres.TransactionSql) => (await tx`select subject, detail, urgent from issues
+        where kind = 'data_check_failed' and mp_code = 'MP-2701-901' and resolved_at is null order by subject`).map((r) => ({ subject: r.subject, detail: r.detail, urgent: r.urgent }));
+    const wantCase = (id: string) => [...CASES.find((c) => c.id === id)!.expected_data_check_failed].sort((a, b) => a.subject.localeCompare(b.subject));
+    const caseRun = (id: string, change: (tx: postgres.TransactionSql) => Promise<unknown>) => trial(async (tx) => { await change(tx); return openChecks(tx); })
+      .then((g) => check(`${id} (KNOWN-TOTALS section 6): exactly its expected data_check_failed issues`, g, wantCase(id)));
+    await caseRun("check-C1", async (tx) => {
+      // after the merge's rebuild, before the checks: the checks read the stored rows
+      await tx`update campaign_daily set views_paid = 312000 where mp_code = 'MP-2701-901' and date = '2027-01-14'`;
+      await runChecks(tx, camp, at("2027-01-15", "12:30"));
+    });
+    await caseRun("check-C2", async (tx) => {
+      await tx`update post_readings set views = 70000 where content_code = 'KC-2701-902-C003' and reading_date = '2027-01-14'`;
+      await merge(tx, at("2027-01-15", "12:30"));
+    });
+    await caseRun("check-C3", async (tx) => {
+      await tx`delete from post_readings where reading_date = '2027-01-14' and content_code in (select content_code from pieces where platform = 'instagram')`;
+      await merge(tx, at("2027-01-15", "12:30"));
+    });
+    await caseRun("check-C4", async (tx) => {
+      await tx`delete from paid_ad_daily where ad_id = 'tt-ad-1001' and date = '2027-01-12'`;
+      await merge(tx, at("2027-01-15", "12:30"));
+    });
+    await caseRun("check-C5", (tx) => merge(tx, at("2027-01-17", "00:45")));
+    await caseRun("check-C6", async (tx) => {
+      await tx`update paid_ad_daily set views_6s = 300000 where ad_id = 'tt-ad-1001' and date = '2027-01-14'`;
+      await merge(tx, at("2027-01-15", "12:30"));
+    });
+    await caseRun("check-C7", async (tx) => {
+      await tx`insert into post_readings (content_code, reading_date, source, views, apify_run_id, raw) values ('KC-2701-902-C021', '2027-01-13', 'apify', 25000, 'case-C7', '{}'::jsonb)`;
+      await merge(tx, at("2027-01-15", "12:30"));
+    });
+    check("part 8: a check that passes on a later night closes its issue (C1 raised, then the next merge rebuilds the row)",
+      await trial(async (tx) => {
+        await tx`update campaign_daily set views_paid = 312000 where mp_code = 'MP-2701-901' and date = '2027-01-14'`;
+        await runChecks(tx, camp, at("2027-01-15", "12:30"));
+        const raised = (await openChecks(tx)).map((r) => r.subject);
+        await merge(tx, at("2027-01-15", "13:00"));
+        return [raised, (await tx`select subject || case when resolved_at is null then ' open' else ' closed' end as k from issues where kind = 'data_check_failed' order by subject`).map((r) => r.k)];
+      }), [["C1 14 January 2027", "C3"], ["C1 14 January 2027 closed", "C3 open"]]);
+    check("assumption C-Q2: with the paid view unreadable, C4 is not worked out and its open issue is left as it was",
+      await trial(async (tx) => {
+        await tx`delete from paid_ad_daily where ad_id = 'tt-ad-1001' and date = '2027-01-12'`;
+        await merge(tx, at("2027-01-15", "12:30"));
+        // a temporary table of the same name is found first, and has none of the view's columns: the read fails
+        await tx`create temporary table v_paid_source (unreadable integer) on commit drop`;
+        const r = await merge(tx, at("2027-01-15", "13:00"));
+        return [r.result, (await openChecks(tx)).map((x) => x.subject)];
+      }), ["ok", ["C3", "C4 TikTok"]]);
+
     check("M12: a campaign that cannot be written keeps its last good rows; merge_failed for the Build team; the next good merge closes it",
       await trial(async (tx) => {
         await tx.unsafe(`create function pg_temp.no_insert() returns trigger language plpgsql as $f$ begin raise exception 'injected for the test'; end $f$;

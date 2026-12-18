@@ -298,3 +298,43 @@ What the step built, rule by rule (code change or as built):
 | G9, G12, G17 (lock, job_runs, started after the fetcher, the paid copier and a Refresh) | As built (`lib/jobs/run.ts`); the merge is now registered in `lib/jobs/index.ts` (code change) |
 | G10 (run twice) | As built by the delete and insert per campaign: a second merge leaves the same rows |
 | `test/db/run.sh` section 5 (the merge no longer logs "not built yet"); section 8 (the merge after the fetcher and after each copy, against the seed and KNOWN-TOTALS sections 2 to 4 and 7, with `test/fixtures/settings.json`: split on) | Code change |
+
+## Step 4b-5, the nightly accuracy checks (Thalia's Claude, 18 December 2026)
+
+Same branch as 4b-1 and 4b-2, `claude/wonderful-bohr-2vapol`, started before 4b-3 merged, as its checklist row allows.
+Built from spec part 14.2, rule M14 and guide H5: `lib/jobs/checks.ts`, the checks as one pure function
+(`nightlyChecks`) over a state read from the stored rows, run at the end of the merge for each campaign rebuilt.
+Status: **seven assumptions, waiting for the build manager**. Where 14.2 is silent the code had to do something, so
+each point below is an **assumption** of Thalia's Claude, not a rule: it holds only until the build manager rules, and
+a different ruling means a code change. Each was written here when it was chosen. None changes a figure in
+`test/KNOWN-TOTALS.md`: section 6 (C3 on each morning: 80.0%, 70.0%, 87.5%; the rest pass), all seven cases of
+`test/fixtures/check-cases.json`, issue 26 and open issues 1 to 26 all match, and sections 1 to 8 still match, so none
+was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| C-Q1 | C3's "due" for one campaign | "Due: the links sent that night (`fetch_runs.links_sent`, the last attempt per platform)"; C3 is one issue per campaign. `fetch_runs` holds every campaign's links together, with no campaign | **Assumption:** Due is the campaign's own links due that night by the fetcher's rule (spec 5.1: matched, link ok, posted by the reading date, not dropped, within the stop date, a format sent), counted after the sheet reader; the reading date is the newest in `fetch_runs`. With one campaign it equals `links_sent` (10, 10 and 8 on the three mornings) | `links_sent` as written, which with two campaigns compares one campaign's readings with every campaign's links | A ruling on 14.2; or `fetch_runs` gaining a count per campaign. Fairly sure it is the intent |
+| C-Q2 | C4 when `v_paid_source` cannot be read | Silent | **Assumption:** C4 is not worked out that night: no C4 issue is raised or closed, and the merge goes on (the paid copier raises `paid_copy_failed` for Ian). The view is read on its own savepoint's handle, so a failed read cannot stop the merge | Raise a C4 issue saying the view could not be read | A ruling on 14.2. Fairly sure |
+| C-Q3 | C5 before the first paid copy (no `complete_to` yet) | "fires when `complete_to` is more than 2 days before today" | **Assumption:** Does not fire: there is no date to be late. On the first live morning the copier sets it from 06:30 | Fire, saying no paid figures are loaded | A ruling on 14.2. Fairly sure |
+| C-Q4 | C3's urgency from one night to the next | "Only C3 can be urgent"; "its detail updated each night" | **Assumption:** The urgency follows the newest night too: a night at 70% or above makes an open C3 not urgent again (the shared issue code otherwise keeps an issue urgent once it was) | Urgent stays until the issue closes | A ruling on 14.2. Sure |
+| C-Q5 | Which ads are "the campaign's ads" in C4 | "Per platform, the campaign's ads" | **Assumption:** The ads of `paid_ad_daily` whose content code is one of the campaign's pieces, whose set-up code is one of its `paid_line_codes`, or whose campaign name carries its DP code (the paid copier's P2), every placement and match state; so Meta's sum includes the Facebook rows (Rp 12,000,000 in the known totals) | Matched ads only | A ruling on 14.2. Sure for the known totals; fairly sure in general |
+| C-Q6 | C7 when a piece's day 7 and day 14 both differ | "one issue per piece" is said for C2, not C7; the subject is `C7 <content code>` | **Assumption:** One issue per piece, the day 7 difference kept | Two issues, one per day, with the day in the subject | A ruling on 14.2. Fairly sure |
+| C-Q7 | An empty plays, impressions or 6-second field in C6 | Silent | **Assumption:** Counts as 0, as the reference model does (`make_fixtures.py`). Today both platforms load plays started (2d-2), so a piece with 6-second views and no plays would fire, which is what C6 is for | Leave a piece with any empty field out of C6 | A ruling on 14.2; Ian's loader keeps the fields filled. Fairly sure |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| M14 (the checks at the end of the merge, for each campaign rebuilt, inside its savepoint) | Code change (new): `runChecks` is called from `lib/jobs/merge.ts` |
+| 14.2 C1 (every day with impressions; empty parts as 0) | Code change (new) |
+| 14.2 C2 (fetched readings with views, other post left out, against the previous one across a failed read; the newest fall; one issue per piece) | Code change (new) |
+| 14.2 C3 (the newest reading date; below 90%, urgent below 70%; one issue per campaign, its detail updated) | Code change (new). Assumptions C-Q1, C-Q4 |
+| 14.2 C4 (per platform, spend to `complete_to`, one row per key on both sides) | Code change (new). Assumptions C-Q2, C-Q5 |
+| 14.2 C5 (live campaign with a boosted piece on the platform; more than 2 days late) | Code change (new). Assumption C-Q3. "A boosted piece" is the merge's (M-Q5: boosted, or a matched ad on its own platform) |
+| 14.2 C6 (plays against impressions first, then 6-second against plays; Facebook rows left out) | Code change (new). Assumption C-Q7 |
+| 14.2 C7 (day 7 and day 14 screenshots against a fetched reading of the same day; gap relative to the fetched figure; information) | Code change (new). Assumption C-Q6 |
+| Part 8 (a check that passes on a later night closes its issue) | Code change (new); C4 is left as it was when not worked out (C-Q2) |
+| Who acts (Thalia; Ian for C4 and C5; C7 information) | As built (migration 005, checked by test:db section 3) |
+| M-Q7 (the merge leaves `data_check_failed` to the checks) | As built |
+| G15 (a test campaign is never checked) | As built: the checks run only for the campaigns the merge rebuilds |
+| `test/db/paid-copier.ts` (section 8: C3 by morning, issue 26, open issues 1 to 26, the seven cases through the jobs) and `test/unit/checks.test.ts` (10) | Code change |
