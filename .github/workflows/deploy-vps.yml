@@ -1,0 +1,60 @@
+# Automatic deploys to the KOL VPS (guide K1 to K4, step 4f-1; the same pattern as LinkTrace's deploy-vps.yml).
+# A push to main deploys the test copy, then, only if the test copy came up, the live copy (both follow main:
+# scripts/vps/deploy.sh). A push that changes only context/ or docs/ deploys nothing. "Run workflow" deploys one
+# copy by hand. Merges into main still happen only on Abhishek's word.
+# It needs three repository secrets, set by a repository admin: VPS_HOST, VPS_SSH_KEY, VPS_KNOWN_HOSTS
+# (and VPS_PORT if SSH is not on port 22). Without them it does nothing, so a copy of this repository elsewhere
+# never deploys. The key can only run "deploy live" or "deploy test" on the VPS (scripts/vps/ssh-deploy.sh).
+name: Deploy to the VPS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "context/**"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      copy:
+        description: Which copy to deploy (both follow main)
+        required: true
+        type: choice
+        options: [test, live]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Deploy over SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          COPIES: ${{ github.event_name == 'workflow_dispatch' && inputs.copy || 'test live' }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ]; then
+            echo "::notice::The VPS deploy secrets are not set in this repository (guide K4), so nothing was deployed."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          for copy in $COPIES; do
+            echo "::group::deploy $copy"
+            ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              "kolreport@$VPS_HOST" "deploy $copy"
+            echo "::endgroup::"
+          done
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
