@@ -3,6 +3,7 @@
 // on before every job exists (step 3-4) and the run strip shows what happened.
 import type postgres from "postgres";
 import { fetchCheck, startFetch } from "./fetcher";
+import { runMerge } from "./merge";
 import { runPaidCopier } from "./paid-copier";
 import { runSheetReader } from "./sheet-reader";
 
@@ -43,5 +44,5 @@ export const JOBS: Record<string, JobEntry> = {
     job: "paid_copier", label: "paid copier", builtIn: "4b-1", then: merge,
     run: (tx, trigger) => runPaidCopier(tx, { trigger }),
   },
-  merge: { job: "merge", label: "merge", builtIn: "4b-2" },
+  merge: { job: "merge", label: "merge", builtIn: "4b-2", run: (tx, trigger) => runMerge(tx, { trigger }) },
 };

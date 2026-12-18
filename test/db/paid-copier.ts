@@ -1,15 +1,17 @@
-// npm run test:db, section 8: the paid copier (step 4b-1, spec part 6, guide H3) on the three mornings of
-// test/KNOWN-TOTALS.md, in the order it gives, in a database of its own: the sheet reader at 00:05, the fetcher after it
-// (00:15, the fixture Apify of test/tools/fake-apify.ts, its runs ending and the 30-minute checks as in section 7),
-// then the copier on its timer, every 30 minutes from 06:30, until the morning's copy (08:30, 08:00, 12:00). The two
+// npm run test:db, section 8: the paid copier (step 4b-1, spec part 6, guide H3) and the merge (step 4b-2, part 7,
+// guide H4) on the three mornings of test/KNOWN-TOTALS.md, in the order it gives, in a database of its own: the sheet
+// reader at 00:05, the fetcher after it (00:15, the fixture Apify of test/tools/fake-apify.ts, its runs ending and the
+// 30-minute checks as in section 7) and the merge after it; then the copier on its timer, every 30 minutes from 06:30,
+// until the morning's copy (08:30, 08:00, 12:00), the merge after each copy (spec G17). The two
 // read-only views are stand-in tables in the test schema, filled by postgres (the site's login may only read them)
 // with what they hold at each run: the rows loaded and the loads ended by then (test/tools/fixture-paid.ts). Invented
-// data only (guide G4). The merge is not built yet (4b-2), so only the tables the copier writes are compared here.
+// data only (guide G4). The nightly checks of the merge (C1 to C7) are step 4b-5, so issue 26 is not raised here.
 //   DATABASE_URL: the test login; ADMIN_URL: the same database as postgres.
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
 import { fetchCheck, runEnded, startFetch } from "../../lib/jobs/fetcher";
 import type { JobFn } from "../../lib/jobs/index";
+import { runMerge } from "../../lib/jobs/merge";
 import { runPaidCopier, type PaidSource, type SourceRow } from "../../lib/jobs/paid-copier";
 import { runOne } from "../../lib/jobs/run";
 import { runSheetReader } from "../../lib/jobs/sheet-reader";
@@ -17,7 +19,7 @@ import { dbLinkTrace } from "../../lib/jobs/sheet-sources";
 import { readSeed } from "../../lib/test-campaign";
 import { FakeApify } from "../tools/fake-apify";
 import { fixturePaid, paidAt, paidRows } from "../tools/fixture-paid";
-import { fixtureSheets, ltRows } from "../tools/fixture-sources";
+import { fixtureJson, fixtureSheets, ltRows } from "../tools/fixture-sources";
 
 const at = (day: string, hm: string) => new Date(`${day}T${hm}:00+07:00`);
 const MORNINGS = [{ m: 1, day: "2027-01-13", copy: "08:30" }, { m: 2, day: "2027-01-14", copy: "08:00" }, { m: 3, day: "2027-01-15", copy: "12:00" }];
@@ -77,6 +79,9 @@ async function main() {
     if (v.loads.length) await admin`insert into kol_report_test.v_load_log ${admin(v.loads as unknown as Record<string, unknown>[])}`;
   };
   process.env.LINKTRACE_SCHEMA = "code_site_test";
+  // KNOWN-TOTALS runs with test/fixtures/settings.json: the migration's defaults, but the split on (live, step 4b-4).
+  const fx = fixtureJson<Record<string, unknown>>("settings.json");
+  for (const [k, v] of Object.entries(fx)) await admin`update kol_report_test.settings set value = ${admin.json(v as postgres.JSONValue)} where key = ${k}`;
   const seed = readSeed().tables;
 
   /** One copier run in its lock, as lib/jobs/run.ts does (the runner itself is checked at the end). */
@@ -84,6 +89,14 @@ async function main() {
     const fn = (tx: postgres.TransactionSql) => runPaidCopier(tx, { trigger: "timer", now, source });
     return "savepoint" in s ? (s as postgres.TransactionSql).savepoint(fn) : (s as postgres.Sql).begin(async (tx) => {
       if (!(await tryJobLock(tx, "paid_copier"))) throw new Error("lock held");
+      return fn(tx);
+    });
+  };
+  /** One merge run in its lock (G9). */
+  const merge = (s: postgres.Sql | postgres.TransactionSql, now: Date) => {
+    const fn = (tx: postgres.TransactionSql) => runMerge(tx, { trigger: "after paid_copier", now });
+    return "savepoint" in s ? (s as postgres.TransactionSql).savepoint(fn) : (s as postgres.Sql).begin(async (tx) => {
+      if (!(await tryJobLock(tx, "merge"))) throw new Error("lock held");
       return fn(tx);
     });
   };
@@ -156,10 +169,12 @@ async function main() {
     console.log(`   Morning ${m} (${day}): sheet reader 00:05, fetcher 00:15, then the paid copier every 30 minutes from 06:30 to ${last}`);
     await readSheet(sql, day, `sheets/FIXTURE-SHEET-A-morning-${m}.json`);
     await fetchMorning(m, day);
+    await merge(sql, at(day, "02:30"));
     const runs: string[] = [];
     for (const hm of timerTimes(last)) {
       await stage(at(day, hm));
       const r = await copy(sql, at(day, hm));
+      if (r.result === "ok") await merge(sql, at(day, hm));
       const what = r.detail.match(/^load (\S+)( \(copied again: first copy of the day\))?:/);
       runs.push(`${hm} ${r.result}${what ? ` ${what[1]}${what[2] ?? ""}` : ""}`);
     }
@@ -219,8 +234,9 @@ async function main() {
   check("the copier's issues sit on the campaign and go to the Digital Planner and Ian (Needs attention)",
     (await sql`select string_agg(kind || '=' || mp_code || '/' || who, ' ' order by kind) s from v_needs_attention where kind in ('boost_mismatch', 'duplicate_paid_rows')`)[0].s,
     "boost_mismatch=MP-2701-901/Digital Planner duplicate_paid_rows=MP-2701-901/Ian");
-  check("open issues: exactly 1 to 23 of the known totals (the sheet reader's, the fetcher's and the copier's 22 and 23; 24 to 26 are the merge's)",
-    (await sql`select kind || ': ' || subject as k from issues where resolved_at is null`).map((r) => r.k as string).sort(), [...OPEN_1_TO_23].sort());
+  check("open issues: exactly 1 to 25 of the known totals (the sheet reader's, the fetcher's, the copier's 22 and 23, the merge's 24 and 25; 26 is the checks' of 4b-5)",
+    (await sql`select kind || ': ' || subject as k from issues where resolved_at is null`).map((r) => r.k as string).sort(),
+    [...OPEN_1_TO_23, "boosted_no_ad: KC-2701-902-C007", "organic_below_zero: KC-2701-902-C005"].sort());
   check("the fetcher's tables are as section 7 leaves them (27 readings, 7 runs, cost 0.0843)",
     (await sql`select (select count(*) from post_readings) || ' ' || (select count(*) from fetch_runs) || ' ' || (select sum(cost_usd) from fetch_runs) as s`)[0].s, "27 7 0.0843");
   check("v_needs_attention: the 3 unmatched ads, from unmatched_ads",
@@ -228,6 +244,69 @@ async function main() {
   check("C4's inputs (KNOWN-TOTALS 6): paid_ad_daily spend to complete_to, TikTok Rp 16,900,000 to 14 January, Meta Rp 12,000,000 to 13 January",
     (await sql`select string_agg(a.platform || ' ' || a.s, ', ' order by a.platform desc) s from (select d.platform, sum(d.spend_rp)::bigint s from paid_ad_daily d join paid_loads l on l.platform = d.platform and d.date <= l.complete_to group by 1) a`)[0].s,
     "TikTok 16900000, Meta 12000000");
+
+  console.log("   The merge (step 4b-2) after the third morning, against test/KNOWN-TOTALS.md sections 2 to 4 and 7, and the seed");
+  {
+    const SCALE: Record<string, number> = { paid_spend_rp: 2, creator_cost_rp: 2, creator_spend_rp: 2, er_organic: 6, er_paid: 6,
+      er_blended: 6, cpv_organic: 4, cpv_paid: 4, cpv_blended: 4, cost_per_6s: 4, cost_per_thruplay: 4, organic_share: 6,
+      time_elapsed: 4, goal_elapsed: 4, pace: 4 };
+    const same = (k: string, a: unknown, b: unknown) => (a === null || b === null || b === undefined ? a === (b ?? null)
+      : typeof b === "number" ? Number(Number(a).toFixed(SCALE[k] ?? 0)) === Number(b.toFixed(SCALE[k] ?? 0)) : a === b);
+    const cmp = async (table: string, key: (r: Record<string, unknown>) => string, want: Record<string, unknown>[]) => {
+      const got = await sql`select to_jsonb(x) - 'created_at' - 'updated_at' as j from ${sql(table)} x`;
+      const w = new Map(want.map((r) => [key(r), r]));
+      const out: string[] = [];
+      for (const { j } of got) {
+        const r = w.get(key(j));
+        if (!r) { out.push(`${key(j)} not in the seed`); continue; }
+        for (const k of Object.keys(r)) if (!same(k, j[k], r[k])) out.push(`${key(j)} ${k}: ${j[k]} (seed ${r[k]})`);
+      }
+      return [got.length, out];
+    };
+    check("piece_daily: 75 rows, every column equal to the seed's at its stored precision (KNOWN-TOTALS section 2)",
+      await cmp("piece_daily", (r) => `${r.content_code} ${r.date}`, seed.piece_daily), [75, []]);
+    check("campaign_daily: 10 days (5 to 14 January), every column equal to the seed's (KNOWN-TOTALS section 3)",
+      await cmp("campaign_daily", (r) => String(r.date), seed.campaign_daily), [10, []]);
+    check("v_campaign_now on the merge's rows: day, impressions, organic, paid, not split, share, pace, status (as test:db section 4 on the seed)",
+      (await sql`select concat_ws(',', as_of, impressions, views_organic, views_paid, views_not_split, organic_share, pace, status) s from v_campaign_now`)[0].s,
+      "2027-01-14,1516000,709000,302000,505000,0.701286,1.0612,on pace");
+    check("range 13 to 14 January on the merge's rows (KNOWN-TOTALS section 7)",
+      (await sql`select concat_ws(',', sum(c_planned), sum(c_posted_in_range), sum(c_views), sum(c_org), sum(c_paid), sum(c_ns), sum(c_eo), sum(c_eo_v), sum(c_ep), sum(c_creator)::bigint, sum(c_spend)::bigint) s from f_piece_range('2027-01-13', '2027-01-14')`)[0].s,
+      "15,0,436000,191000,80000,165000,12866,161000,864,11585889,5600000");
+    /** piece_daily and campaign_daily, and (unless tablesOnly) the merge's issues. */
+    const mergeSnap = async (s: postgres.Sql | postgres.TransactionSql, tablesOnly = false) => (await s`select md5(string_agg(t, '|' order by t)) as h from (
+        select (to_jsonb(x) - 'created_at' - 'updated_at')::text t from piece_daily x
+        union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from campaign_daily x
+        union all select (to_jsonb(x) - 'created_at' - 'updated_at' - 'id')::text from issues x where raised_by = 'merge' and not ${tablesOnly}) s`)[0].h as string;
+    const t0 = await mergeSnap(sql, true);
+    const m0 = await mergeSnap(sql);
+    await merge(sql, at("2027-01-15", "12:00"));
+    check("run twice (G10): the merge again with the same inputs and the same now leaves the same rows", await mergeSnap(sql), m0);
+    check("KNOWN-TOTALS section 4: the split off (12, 13, 14 January: organic, paid, not split, organic engagements, organic share); issues 24 and 25 closed",
+      await trial(async (tx) => {
+        await tx`update settings set value = 'false'::jsonb where key = 'split_on'`;
+        await merge(tx, at("2027-01-15", "12:30"));
+        return [(await tx`select string_agg(concat_ws(':', views_organic, views_paid, views_not_split, eng_organic, round(organic_share, 4)), ' ' order by date) s from campaign_daily where date >= '2027-01-12'`)[0].s,
+          (await tx`select string_agg(kind || case when resolved_at is null then ' open' else ' closed' end, ', ' order by kind) s from issues where raised_by = 'merge'`)[0].s];
+      }), ["220000:0:900000:6170:1.0000 353000:0:1074000:12335:1.0000 341000:0:1175000:10960:1.0000", "boosted_no_ad closed, organic_below_zero closed"]);
+    check("M12: a campaign that cannot be written keeps its last good rows; merge_failed for the Build team; the next good merge closes it",
+      await trial(async (tx) => {
+        await tx.unsafe(`create function pg_temp.no_insert() returns trigger language plpgsql as $f$ begin raise exception 'injected for the test'; end $f$;
+                         create trigger no_insert before insert on campaign_daily for each row execute function pg_temp.no_insert();`);
+        const r = await merge(tx, at("2027-01-15", "13:00"));
+        const kept = (await mergeSnap(tx, true)) === t0;
+        const open = (await tx`select subject || ' / ' || (select who from v_needs_attention v where v.kind = 'merge_failed' limit 1) as k from issues where kind = 'merge_failed' and resolved_at is null`).map((x) => x.k);
+        await tx`drop trigger no_insert on campaign_daily`;
+        await merge(tx, at("2027-01-15", "13:30"));
+        return [r.result, kept, open, (await tx`select count(*)::int n from issues where kind = 'merge_failed' and resolved_at is null`)[0].n];
+      }), ["failed", true, ["MP-2701-901 / Build team"], 0]);
+    check("G15: a test campaign is never rebuilt: its rows stay as they are",
+      await trial(async (tx) => {
+        await tx`update campaigns set is_test_data = true`;
+        const r = await merge(tx, at("2027-01-16", "00:30"));
+        return [r.detail, (await mergeSnap(tx)) === m0];
+      }), ["0 campaigns rebuilt", true]);
+  }
 
   console.log("   Run twice (G10), and the cases of P4, P7, P8 and G15 (each rolled back)");
   const before = await snap(sql);

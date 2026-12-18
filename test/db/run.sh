@@ -141,9 +141,9 @@ echo "5. Server scripts (scripts/vps), against a stand-in /srv and /etc"
 STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"
 printf 'APP_ENV=test\nDATABASE_URL=%s\nDATABASE_SCHEMA=kol_report_test\nDATABASE_PREPARE=false\n' "$DATABASE_URL" > "$STAND/etc/test.env"
 export KOLREPORT_ROOT="$STAND/srv" KOLREPORT_ETC="$STAND/etc" NODE_BIN="$(command -v node)"
+# The merge (step 4b-2) is built: here it rebuilds the one campaign of this database and logs one line.
 out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test merge 2>&1)"
-check "run-job.sh test merge" "$(echo "$out" | grep -c 'skipped, .*not built yet')" 1
-check "job runs logged as skipped" "$($Q -c "select count(*) from kol_report_test.job_runs where trigger='timer' and result='skipped'")" 1
+check "run-job.sh test merge: ok and logged" "$(echo "$out" | grep -c 'merge: ok, 1 campaigns rebuilt')$($Q -c "select count(*) from kol_report_test.job_runs where job='merge' and trigger='timer' and result='ok'")" 11
 # The paid copier (step 4b-1) is built; this database has no paid views (db/setup-test.sql makes them on Supabase).
 out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test paid-copier 2>&1 || true)"
 check "run-job.sh test paid-copier without the paid views: failed and logged, paid_copy_failed for Ian, no merge" "$(echo "$out" | grep -c 'paid copier: failed, failed: the paid views could not be read: relation "v_load_log" does not exist')$($Q -c "select count(*) from kol_report_test.job_runs where job='paid_copier' and result='failed'")$($Q -c "select count(*) from kol_report_test.issues where kind='paid_copy_failed' and subject='paid views' and resolved_at is null")$($Q -c "select count(*) from kol_report_test.job_runs where trigger='after paid_copier'")" 1110
@@ -186,7 +186,7 @@ DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_jobs" ADMIN_URL
 echo "7. The sheet reader and the Apify fetcher (steps 2h-2, 2h-3): the three mornings in order, in a database of their own"
 jobs_db kol_fetch
 DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_fetch" ADMIN_URL="postgres://postgres@127.0.0.1:$PORT/kol_fetch" npx tsx test/db/fetcher.ts || fail=1
-echo "8. The paid copier (step 4b-1): the three mornings' copies against the known totals, run twice and the failure cases, in a database of its own"
+echo "8. The paid copier and the merge (steps 4b-1, 4b-2): the three mornings against the known totals, run twice and the failure cases, in a database of its own"
 jobs_db kol_paid
 DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_paid" ADMIN_URL="postgres://postgres@127.0.0.1:$PORT/kol_paid" npx tsx test/db/paid-copier.ts || fail=1
 [ $fail = 0 ] && echo "All checks passed." || { echo "Some checks failed."; exit 1; }

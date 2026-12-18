@@ -256,3 +256,45 @@ What the step built, rule by rule (code change or as built):
 | G9, G12, G17 point 4 (lock, job_runs, then the merge) | As built (`lib/jobs/run.ts`); the job is now registered in `lib/jobs/index.ts` (code change) |
 | G10 (run twice) | As built by P5: a second run with the same views is skipped; a second copy of the same views leaves the same rows but their copy times |
 | `test/db/run.sh` section 5 (the paid copier no longer logs "not built yet"; without the paid views it fails, raises `paid_copy_failed` and starts no merge) | Code change |
+
+## Step 4b-2, the merge (Thalia's Claude, 18 December 2026)
+
+Same branch as 4b-1, `claude/wonderful-bohr-2vapol` (it holds the 2h-6 branch). Built from spec part 7 and guide
+H4: `lib/jobs/merge.ts`. The nightly checks C1 to C7 (M14, part 14.2) are step 4b-5 and are not built here, so issue
+26 is not raised yet. Status: **seven assumptions, waiting for the build manager**. Where part 7 is silent the code
+had to do something, so each point below is an **assumption** of Thalia's Claude, not a rule: it holds only until the
+build manager rules, and a different ruling means a code change. Each was written here when it was chosen. None
+changes a figure in `test/KNOWN-TOTALS.md`: piece_daily (75 rows) and campaign_daily (10 days) equal the seed's in
+every column, sections 2, 3, 4 and 7 match, open issues are exactly 1 to 25 after the three mornings, and sections
+1 to 8 still match, so none was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| M-Q1 | Which completed campaigns are rebuilt (part 7) | "plus any completed campaign whose inputs changed since its last merge" | **Assumption:** A completed campaign is rebuilt while its end date is within `paid_restate_days` (the window in which the paid copier still copies its ads, 4b-1 P-Q3); the sheet reader no longer reads it (4.1), so nothing else can change it | Keep a mark of each campaign's inputs (newest copy or reading) and rebuild only when it moved | A ruling on part 7. Fairly sure: it rebuilds a few campaigns more than needed, never fewer |
+| M-Q2 | The subject and detail of `organic_below_zero` (M4, part 8) | "issue organic_below_zero"; issue 25 reads "KC-2701-902-C005 (12 January 2027)" | **Assumption:** Subject the content code; detail the first day the piece is in `check`, in full ("12 January 2027"). One issue per piece, however many days | One issue per piece and day | A ruling on part 8. Sure for one day (the known totals); fairly sure for several |
+| M-Q3 | A reading with some engagement fields empty (M5) | "TikTok likes + comments + shares + saves; Instagram likes + comments" | **Assumption:** An empty field counts as nothing; all empty: the total is empty. Likes hidden still leaves the piece out of every engagement figure | The whole total empty when any field is empty | A ruling on M5; the real-link test (2i-2) shows which fields Apify leaves empty. Fairly sure |
+| M-Q4 | An ad row with an empty paid field (M4, M5) | "the sum of views_1s to date" | **Assumption:** An empty field adds 0, as the reference model does (`make_fixtures.py`). Before Ian's fields this would give 0 paid views, but the split stays off until step 4b-4, so no screen shows it | Leave the paid figure empty while any row lacks the field | A ruling on M4. Sure while 4b-4 waits for the new fields |
+| M-Q5 | Which matched ads make a piece "with a matched ad" (M4, M10) | "A TikTok piece takes TikTok ad rows ...; an Instagram piece takes Meta rows" (for the sums) | **Assumption:** Only matched ads on the piece's own platform (Meta: Instagram placement) make it boosted for M4's states and for M10's `paid_complete`. The reference model counts a matched ad on any platform; the fixtures have none on another platform, so nothing differs | Any matched ad, on any platform | A ruling on M4. Fairly sure: a code on the other platform's ad is a naming fault, which P7 and Needs attention already show |
+| M-Q6 | The subject and detail of `merge_failed` (M12, part 8) | "issue merge_failed with its time" | **Assumption:** Subject the campaign's MP code; detail the day, the time in WIB and the error (no address or secret, G8). Needs attention sends it to the Build team (migration 006) | Subject the time | A ruling on part 8. Sure |
+| M-Q7 | Which of its issues the merge closes (part 8) | "a job closes its own issues when they no longer come up" | **Assumption:** For each campaign rebuilt, the merge closes its open `boosted_no_ad`, `organic_below_zero` and `merge_failed` that did not come up again. `data_check_failed`, also raised by the merge, is left to the checks of step 4b-5, which raise and close it | Close every open issue the merge raised, `data_check_failed` included | Step 4b-5 settles it when the checks are built. Sure for now |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| Part 7 head (which campaigns; one transaction per campaign; a merge asked for while one runs runs again) | Code change (new), one savepoint per campaign. Assumption M-Q1. The rerun is as built (`lib/jobs/run.ts`, G17 point 5) |
+| M1 (the last reading date; nothing before the first reading) | Code change (new) |
+| M2 (piece rows from the posting day to the earlier of the last reading date and the stop date; a dropped piece stops the day before; campaign rows from the start date, to the end date once completed) | Code change (new) |
+| M3 (total views; screenshot views from day 7 and day 14; a story never has views) | Code change (new) |
+| M4 (the five paid states; split off, day not covered, Meta without placement; `boosted_no_ad`, `check` and `organic_below_zero`; no total, no parts) | Code change (new). Assumptions M-Q2, M-Q4, M-Q5 |
+| M5 (engagements total, paid, organic; notes; likes hidden) | Code change (new). Assumption M-Q3 |
+| M6 (creator cost spread from the posting day to the campaign's last day) | Code change (new) |
+| M7, M8, M9, M10, M13 (rates, costs per view, pace, sums the SQL way, organic share, `paid_complete`) | Code change (new). Pace is "on pace" within the band, both ends included (0.90 and 1.10) |
+| M11 (`checked` from weekly_checks, Monday to Sunday) | Code change (new) |
+| M12 (a failed campaign keeps its last good rows; `merge_failed`) | Code change (new). Assumption M-Q6 |
+| M14 (checks C1 to C7) | Not built: step 4b-5 |
+| Part 8 (the merge closes its own issues) | Code change (new). Assumption M-Q7 |
+| G15 (a test campaign is never rebuilt) | Code change (new) |
+| G9, G12, G17 (lock, job_runs, started after the fetcher, the paid copier and a Refresh) | As built (`lib/jobs/run.ts`); the merge is now registered in `lib/jobs/index.ts` (code change) |
+| G10 (run twice) | As built by the delete and insert per campaign: a second merge leaves the same rows |
+| `test/db/run.sh` section 5 (the merge no longer logs "not built yet"); section 8 (the merge after the fetcher and after each copy, against the seed and KNOWN-TOTALS sections 2 to 4 and 7, with `test/fixtures/settings.json`: split on) | Code change |
