@@ -13,8 +13,8 @@ const levels={all:'',client:'client=Demo+Client',brand:'client=Demo+Client&brand
  C021:C+'&platform=instagram&creator=ig_charlie+%7C+instagram&piece=KC-2701-902-C021',C003:C+'&platform=tiktok&creator=tt_bravo+%7C+tiktok&piece=KC-2701-902-C003'};
 (async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:1440,height:1000}});const p=await c.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(String(e)));
-await p.goto(B+'/sign-in');await p.fill('input[name=email]','admin.one@demo-company.test');await p.fill('input[name=hd]','demo-company.test');
-await Promise.all([p.waitForURL(u=>!String(u).includes('sign-in')),p.click('text=Test sign-in')]);
+await p.goto(B+'/sign-in');const tf=p.locator('form',{hasText:'Test sign-in'});await tf.locator('input[name=email]').fill('admin.one@demo-company.test');await tf.locator('input[name=hd]').fill('demo-company.test');
+await Promise.all([p.waitForURL(u=>!String(u).includes('sign-in')),tf.locator('text=Test sign-in').click()]);
 const out={};
 for(const [lv,q] of Object.entries(levels)) for(const rg of ['','&from=2027-01-13&to=2027-01-14']) for(const lens of ['overall','organic','paid','blended']){
   const url=B+'/?'+q+rg+(lens==='overall'?'':'&lens='+lens);
