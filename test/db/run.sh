@@ -186,7 +186,7 @@ DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_jobs" ADMIN_URL
 echo "7. The sheet reader and the Apify fetcher (steps 2h-2, 2h-3): the three mornings in order, in a database of their own"
 jobs_db kol_fetch
 DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_fetch" ADMIN_URL="postgres://postgres@127.0.0.1:$PORT/kol_fetch" npx tsx test/db/fetcher.ts || fail=1
-echo "8. The paid copier and the merge (steps 4b-1, 4b-2): the three mornings against the known totals, run twice and the failure cases, in a database of its own"
+echo "8. The paid copier, the merge and its checks (steps 4b-1, 4b-2, 4b-5): the three mornings against every known total, run twice and the failure cases, in a database of its own"
 jobs_db kol_paid
 DATABASE_URL="postgres://kol_report_test_app@127.0.0.1:$PORT/kol_paid" ADMIN_URL="postgres://postgres@127.0.0.1:$PORT/kol_paid" npx tsx test/db/paid-copier.ts || fail=1
 [ $fail = 0 ] && echo "All checks passed." || { echo "Some checks failed."; exit 1; }

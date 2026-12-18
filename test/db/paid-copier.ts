@@ -245,6 +245,12 @@ async function main() {
   check("open issues: exactly 1 to 26 of the known totals, KNOWN-TOTALS section 1 complete (the sheet reader's, the fetcher's, the copier's 22 and 23, the merge's 24 and 25, the checks' 26)",
     (await sql`select kind || ': ' || subject as k from issues where resolved_at is null`).map((r) => r.k as string).sort(),
     [...OPEN_1_TO_23, "boosted_no_ad: KC-2701-902-C007", "organic_below_zero: KC-2701-902-C005", "data_check_failed: C3"].sort());
+  check("KNOWN-TOTALS section 1, every table after the third morning with all four jobs in one database (step 4b-3): campaigns, creators, paid_lines, pieces, post_readings, fetch_runs, paid_ad_daily, unmatched_ads, paid_loads, sheet_reads",
+    (await sql`select concat_ws(',', (select count(*) from campaigns), (select count(*) from creators), (select count(*) from paid_lines),
+      (select count(*) from pieces), (select count(*) from post_readings), (select count(*) from fetch_runs), (select count(*) from paid_ad_daily),
+      (select count(*) from unmatched_ads), (select count(*) from paid_loads),
+      (select string_agg(mp_code || ' ' || result || ' ' || n, ', ' order by mp_code) from (select mp_code, result, count(*) n from sheet_reads group by 1, 2) s)) as c`)[0].c,
+    "1,4,3,20,27,7,29,3,2,MP-2701-901 ok 3, MP-2701-921 not read 3");
   check("issue 26 (KNOWN-TOTALS 1 and 6): data_check_failed C3, 14 January 2027: 7 of 8 readings, 87.5%, not urgent, for Thalia",
     (await sql`select i.subject || ': ' || i.detail || ' / ' || i.urgent || ' / ' || v.who as k from issues i join v_needs_attention v on v.kind = i.kind and v.subject = i.subject
                where i.kind = 'data_check_failed' and i.resolved_at is null`).map((r) => r.k), ["C3: 14 January 2027: 7 of 8 readings, 87.5% / false / Thalia"]);
