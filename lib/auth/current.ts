@@ -11,10 +11,17 @@ export async function currentUser(): Promise<UserRow | null> {
   return u && u.active ? u : null;
 }
 
-/** For pages: the signed-in staff member or admin, or off to the sign-in page. */
-export async function requireStaff(): Promise<UserRow> {
+/** For the dashboard: anyone signed in and switched on, brand team members included (step 4c-2). */
+export async function requireViewer(): Promise<UserRow> {
   const u = await currentUser();
-  if (!u || u.role === "brand") redirect("/sign-in?error=switched_off");
+  if (!u) redirect("/sign-in?error=switched_off");
+  return u;
+}
+
+/** For staff pages: the signed-in staff member or admin. A brand team member goes back to the dashboard. */
+export async function requireStaff(): Promise<UserRow> {
+  const u = await requireViewer();
+  if (u.role === "brand") redirect("/");
   return u;
 }
 
