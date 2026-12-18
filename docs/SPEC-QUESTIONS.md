@@ -172,19 +172,19 @@ written below, marked in step 2h-6. None changes a figure in `test/KNOWN-TOTALS.
 ## Step 2h-6, workbook v0.8 in the sheet reader (Thalia's Claude, 18 December 2026)
 
 Branch `claude/dazzling-maxwell-uz3kn8`, built on `step-1e-8-workbook-08` (spec 0.10 on 0.9, migration 006) with
-main (2h-5, 3f78d80 and later) merged in. Status: **five assumptions, waiting for the build manager**. Where the
-specification is silent the code had to do something, so each point below is an **assumption** of Thalia's Claude, not
-a rule: it holds only until the build manager rules, and a different ruling means a code change. Each was written here
-at the moment it was chosen. None changes a figure in `test/KNOWN-TOTALS.md`: sections 1 to 8, and the five
+main (2h-5, 3f78d80 and later) merged in. Status: **Approved, 18 December 2026**: Abhishek, "yes to Thalia's 14"
+(Change log rows 113 and 119): Q1 to Q5 and the addition (a paid line gives up its set-up code before another line
+takes it) are ruled as built; no code change. Before the ruling each point below was an **assumption** of Thalia's
+Claude, written here at the moment it was chosen. None changes a figure in `test/KNOWN-TOTALS.md`: sections 1 to 8, and the five
 variations of section 8, all match, so none was put to Abhishek before building.
 
 | # | Point | Spec says | Assumption built | Other option | What would settle it |
 |---|---|---|---|---|---|
-| Q1 | KOL grid BS (creator cost) and Pieces AP (proof link) in a v0.8 sheet | 3.2: "KOL grid BS in a v0.7 sheet; KOL grid V in a v0.6 sheet". 3.4: proof_link "Pieces AP (v0.7 only)". Silent on v0.8 | **Assumption:** Read as in v0.7: BS and AP. The v0.8 column map keeps both (KOL grid V: "From v0.7 the cost to read is BS"; Pieces AP "Proof link"). Before this step the code tested for exactly "0.7", so a v0.8 sheet would have read V and dropped AP | Read V and drop AP for v0.8, as the code did by accident | The build manager's ruling in spec 3.2 and 3.4 ("from v0.7 on"); the v0.8 column map already points this way. Fairly sure |
-| Q2 | Do `paid_line_codes` rows count in `sheet_reads` (added, changed, dropped)? | 4.5: "Added and changed count creators, paid lines and pieces"; dropped counts "rows that left the plan" | **Assumption:** Not counted, in any of the three, so the counts mean what they meant before 0.9 (morning 1 still 27, 0, 0, 2) | Count them as rows of the plan | A ruling on 4.5 naming the tables the counts cover. Unsure: either reading is defensible |
-| Q3 | A LinkTrace tab code whose D names a Social plan row with no paid line (C empty, or outside 32 to 61) | R11 names only a refused line (its tab rows are not stored, no issue) and a code of another shape | **Assumption:** Not stored; issue `code_does_not_match_row`, subject `LinkTrace row <n>`, detail "D is <row>: no paid line on that Social plan row" (KOL Planner in Needs attention) | Store nothing and raise nothing; or store the code with no line (line_no cannot be empty) | A ruling on R11; or the LinkTrace team confirming whether its upload can ever write such a row. Unsure |
-| Q4 | The same set-up code on two LinkTrace tab rows | Silent (`setup_code` is the key of 3.3a) | **Assumption:** The first row is kept, the second passed over with no issue | Raise `code_does_not_match_row` for the second row | A ruling on 3.3a; or LinkTrace confirming a code is written on one row only. Fairly sure it cannot happen in practice |
-| Q5 | A v0.8 sheet with no LinkTrace tab | S3 checks "LinkTrace row 13"; S2 allows the tab | **Assumption:** Row 13 is checked only when the tab is there; with no tab the sheet is read with no set-up codes (R13 then raises `no_setup_code` for a live campaign's budgeted lines). The blank v0.8 template carries the tab's header, so a tab that is there but not yet written still passes | Refuse a v0.8 sheet without the tab (`not read: tab LinkTrace is missing`) | Whether LinkTrace always writes the tab before a campaign's codes are in use (4.1 reads only campaigns in use); the template owner or the LinkTrace session can say. Fairly sure |
+| Q1 | KOL grid BS (creator cost) and Pieces AP (proof link) in a v0.8 sheet (Approved, 18 December 2026) | 3.2: "KOL grid BS in a v0.7 sheet; KOL grid V in a v0.6 sheet". 3.4: proof_link "Pieces AP (v0.7 only)". Silent on v0.8 | **Assumption:** Read as in v0.7: BS and AP. The v0.8 column map keeps both (KOL grid V: "From v0.7 the cost to read is BS"; Pieces AP "Proof link"). Before this step the code tested for exactly "0.7", so a v0.8 sheet would have read V and dropped AP | Read V and drop AP for v0.8, as the code did by accident | The build manager's ruling in spec 3.2 and 3.4 ("from v0.7 on"); the v0.8 column map already points this way. Fairly sure |
+| Q2 | Do `paid_line_codes` rows count in `sheet_reads` (added, changed, dropped)? (Approved, 18 December 2026) | 4.5: "Added and changed count creators, paid lines and pieces"; dropped counts "rows that left the plan" | **Assumption:** Not counted, in any of the three, so the counts mean what they meant before 0.9 (morning 1 still 27, 0, 0, 2) | Count them as rows of the plan | A ruling on 4.5 naming the tables the counts cover. Unsure: either reading is defensible |
+| Q3 | A LinkTrace tab code whose D names a Social plan row with no paid line (C empty, or outside 32 to 61) (Approved, 18 December 2026) | R11 names only a refused line (its tab rows are not stored, no issue) and a code of another shape | **Assumption:** Not stored; issue `code_does_not_match_row`, subject `LinkTrace row <n>`, detail "D is <row>: no paid line on that Social plan row" (KOL Planner in Needs attention) | Store nothing and raise nothing; or store the code with no line (line_no cannot be empty) | A ruling on R11; or the LinkTrace team confirming whether its upload can ever write such a row. Unsure |
+| Q4 | The same set-up code on two LinkTrace tab rows (Approved, 18 December 2026) | Silent (`setup_code` is the key of 3.3a) | **Assumption:** The first row is kept, the second passed over with no issue | Raise `code_does_not_match_row` for the second row | A ruling on 3.3a; or LinkTrace confirming a code is written on one row only. Fairly sure it cannot happen in practice |
+| Q5 | A v0.8 sheet with no LinkTrace tab (Approved, 18 December 2026) | S3 checks "LinkTrace row 13"; S2 allows the tab | **Assumption:** Row 13 is checked only when the tab is there; with no tab the sheet is read with no set-up codes (R13 then raises `no_setup_code` for a live campaign's budgeted lines). The blank v0.8 template carries the tab's header, so a tab that is there but not yet written still passes | Refuse a v0.8 sheet without the tab (`not read: tab LinkTrace is missing`) | Whether LinkTrace always writes the tab before a campaign's codes are in use (4.1 reads only campaigns in use); the template owner or the LinkTrace session can say. Fairly sure |
 
 What the step changed in the code, rule by rule (code change or as built):
 
@@ -206,3 +206,135 @@ What the step changed in the code, rule by rule (code change or as built):
 | R13 (`no_setup_code`) | Code change |
 | 4.5 (lines by key; codes written; a line gives up a code before another line takes it) | Code change. The last part is an addition of this step: `setup_code` is unique across lines, so a code that moves line would otherwise fail the write |
 | Part 5 (fetcher), G17, rulings R1 to R8 | As built |
+
+## Step 4b-1, the paid copier (Thalia's Claude, 18 December 2026)
+
+Branch `claude/wonderful-bohr-2vapol`, started from the 2h-6 branch `claude/dazzling-maxwell-uz3kn8` (b33944c, which
+holds main d2721b6), because P2 and P7 read `paid_line_codes` (spec 0.9, migration 006), which is not on main until 2h-6
+merges; main is taken in once it has. Built from spec part 6 and guide H3: `lib/jobs/paid-copier.ts`. Status:
+**Approved, 18 December 2026**: Abhishek, on the build manager's recommendation (Change log rows 113 and 119): P-Q1 to
+P-Q9 are ruled as built; P-N1, the code stays as built (ad_name as loaded) and the seed is tidied after go-live; the
+spec text is updated after go-live. No code change. Before the ruling each point below was an **assumption** of
+Thalia's Claude, written here when it was chosen. None changes a figure in
+`test/KNOWN-TOTALS.md`: paid_ad_daily (29 rows), unmatched_ads (3), paid_loads (2), issues 22 and 23, and open issues
+1 to 23 all match after the three mornings, and sections 1 to 8 still match, so none was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| P-Q1 | Which of an ad's rows decides whether it is ours, and its set-up code (P2, P4, P7) (Approved, 18 December 2026) | P3: the name on the latest row decides the content code. P2 and P4 say "its campaign name", without saying which row's | **Assumption:** The same latest row (latest date, then latest `loaded_at`) decides the content code, the set-up code and the DP code used for ownership, unmatched_ads and P7. Each stored row still keeps the set-up code of its own campaign name (3.7) | Ours when any row's campaign name carries one of our codes | A ruling on P2 naming the row. Fairly sure: ads seldom move campaign |
+| P-Q2 | An ad that stops being ours (renamed out of our codes, or its campaign completed more than `paid_restate_days` ago) (Approved, 18 December 2026) | P5: "every day of every one of our ads is copied each time" | **Assumption:** Its rows copied before are kept as they are, and its unmatched_ads row and issues are not touched; only ads that are ours this copy are deleted and copied again | Delete the rows of an ad that was copied before and is no longer ours | A ruling on P5; Digital ops can say how often an ad is renamed away from a piece's code. Unsure |
+| P-Q3 | "Completed in the last `paid_restate_days` days" (P2) (Approved, 18 December 2026) | No completion date is stored (3.1 has `state` and `end_date`) | **Assumption:** Read from the campaign's end date: a completed campaign stays ours while `end_date` is on or after today less `paid_restate_days` | A `completed_on` column written by the sheet reader when the state turns Completed | A ruling on P2, or a column in 3.1. Fairly sure: a campaign completes on or soon after its end date |
+| P-Q4 | complete_to on a platform where no account carries one of our ads (P6) (Approved, 18 December 2026) | "never later than the latest date that has rows for each account that carries one of our ads" | **Assumption:** No cap: the newest load's Jakarta day less `paid_lag_days`, so a piece marked Boosted with no ad becomes `boosted with no ad` once the day is covered (M4), not `paid not yet in` for ever | Leave complete_to empty on that platform | A ruling on P6. Fairly sure |
+| P-Q5 | P7 when the matched ad has no set-up code, or the boosted piece has no paid line number (Approved, 18 December 2026) | P7: "whose set-up code is not one of the codes of the piece's paid line" | **Assumption:** No `boost_mismatch`: an ad with no set-up code is already in unmatched_ads ("no set-up code"), and a piece whose line is unknown already has `boost_paid_line_unknown`. The detail names the ad and the code: "ad <id>, piece not marked Boosted" (as the seed) or "ad <id>, set-up code <code> is not a code of paid line <n>" | Raise `boost_mismatch` in both cases too | A ruling on P7. Fairly sure |
+| P-Q6 | "Once at the first check of the day in any case" (P1) (Approved, 18 December 2026) | P1 | **Assumption:** A run copies when `paid_loads` shows no copy yet that Jakarta day, so a first check that fails is made again at the next one; the detail says "copied again: first copy of the day" | Copy only on the 06:30 run | A ruling on P1. Sure |
+| P-Q7 | No successful load in `v_load_log` at all (P1, P6) (Approved, 18 December 2026) | Silent | **Assumption:** Skipped, "skipped: no successful load in the load log yet": complete_to cannot be dated without a load | Copy the rows anyway, with complete_to empty | A ruling on P1. Sure: Ian's load runs every morning |
+| P-Q8 | The subject of `paid_copy_failed` (P8, part 8) (Approved, 18 December 2026) | Part 8: the subject is "a content code, set-up code, ad id or sheet row" | **Assumption:** The ad id when one ad cannot be written (its campaign as mp_code); `TikTok` or `Meta` when a platform's complete_to cannot be worked out; `paid views` when the views cannot be read (no campaign). Needs attention sends all three to Ian (migration 006) | One subject per platform for a failed read | A ruling on part 8's subjects. Fairly sure |
+| P-Q9 | An ad of ours whose rows are all Facebook placement (P4) (Approved, 18 December 2026) | "Unmatched and code unknown ads in our campaigns go to unmatched_ads" | **Assumption:** Not put in unmatched_ads: its rows are `facebook placement`, never counted, so its name needs no fixing for the report (as the seed's model). An ad with Instagram rows as well is judged on its name as usual | Put it in unmatched_ads by its name like any other ad | A ruling on P4. Fairly sure |
+
+A note, not an assumption (the spec is clear; the seed differs):
+
+| # | Point | Spec says | Built | The seed | What would settle it |
+|---|---|---|---|---|---|
+| P-N1 | `paid_ad_daily.ad_name` of a renamed ad (Approved, 18 December 2026) | 3.7: "ad_name, campaign_name: As loaded" | As loaded, each row its own name. tt-ad-1001's rows of 8 and 9 January keep "C001 draft boost" | `test/seed/test-campaign.json` holds the latest name on every row of the ad | The build manager makes the seed as 3.7 says (`make_fixtures.py`), or changes 3.7 to "the latest name". No screen reads `paid_ad_daily.ad_name` (`v_piece_ads` does not), so no figure depends on it |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| P1 (copy after a new successful load, any source; once a day in any case; otherwise "skipped: no new load") | Code change (new). Assumptions P-Q6, P-Q7 |
+| P2 (the two patterns, first match, any capital letters; ours by content code, set-up code from `paid_line_codes` of our campaigns whatever the workbook version, or DP code; our campaigns) | Code change (new). Assumptions P-Q1, P-Q3. The view is first sieved in the database by the three code lists, as it holds every Mayora ad |
+| P3 (the latest name decides the content code for every day of the ad) | Code change (new) |
+| P4 (match states; unmatched_ads with its three reasons; a matched ad with no set-up code still counts) | Code change (new). Assumption P-Q9 |
+| P5 (every day of every ad again, one transaction per ad; a duplicated key kept once, latest `loaded_at`, `duplicate_rows`, issue `duplicate_paid_rows`) | Code change (new). Each ad is a savepoint inside the job's transaction. The issue's subject is "<ad id>, <day in full>", as issue 23 of the known totals |
+| P6 (complete_to, has_views_1s, has_placement) | Code change (new). Assumption P-Q4. The cap reads all rows of each account that carries one of our ads; has_views_1s and has_placement stay true once true ("True once", 3.8) |
+| P7 (boost_mismatch against every code of the piece's paid line, spec 0.9) | Code change (new). Assumption P-Q5 |
+| P8 (nothing changed for that ad or platform; `paid_copy_failed`) | Code change (new). Assumption P-Q8. Each read of the views runs on its own savepoint's handle, so a failed read leaves the job's transaction usable and the issue is written |
+| 3.7 (placement `''` for null or nothing; Meta values compared without capital letters: stored in lower case; ad_name and campaign_name as loaded) | Code change (new). Note P-N1 |
+| 3.8, 3.9 (paid_loads; unmatched_ads, resolved when a later copy finds the ad matched; rows marked `is_test_data` never touched) | Code change (new) |
+| Part 8 (the copier closes its own issues of our campaigns that did not come up again; none after a failure) | Code change (new) |
+| G15 (a test campaign is not ours) | Code change (new) |
+| G9, G12, G17 point 4 (lock, job_runs, then the merge) | As built (`lib/jobs/run.ts`); the job is now registered in `lib/jobs/index.ts` (code change) |
+| G10 (run twice) | As built by P5: a second run with the same views is skipped; a second copy of the same views leaves the same rows but their copy times |
+| `test/db/run.sh` section 5 (the paid copier no longer logs "not built yet"; without the paid views it fails, raises `paid_copy_failed` and starts no merge) | Code change |
+
+## Step 4b-2, the merge (Thalia's Claude, 18 December 2026)
+
+Same branch as 4b-1, `claude/wonderful-bohr-2vapol` (it holds the 2h-6 branch). Built from spec part 7 and guide
+H4: `lib/jobs/merge.ts`. The nightly checks C1 to C7 (M14, part 14.2) are step 4b-5 and are not built here, so issue
+26 is not raised yet. Status: **Ruled, 18 December 2026**: Abhishek, "yes to M-Q1 to M-Q7" (Change log rows 120
+and 122): all seven are ruled as built; no code change. Before the ruling each point below was an **assumption** of
+Thalia's Claude, written here when it was chosen. None
+changes a figure in `test/KNOWN-TOTALS.md`: piece_daily (75 rows) and campaign_daily (10 days) equal the seed's in
+every column, sections 2, 3, 4 and 7 match, open issues are exactly 1 to 25 after the three mornings, and sections
+1 to 8 still match, so none was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| M-Q1 | Which completed campaigns are rebuilt (part 7) (Ruled, 18 December 2026) | "plus any completed campaign whose inputs changed since its last merge" | **Assumption:** A completed campaign is rebuilt while its end date is within `paid_restate_days` (the window in which the paid copier still copies its ads, 4b-1 P-Q3); the sheet reader no longer reads it (4.1), so nothing else can change it | Keep a mark of each campaign's inputs (newest copy or reading) and rebuild only when it moved | A ruling on part 7. Fairly sure: it rebuilds a few campaigns more than needed, never fewer |
+| M-Q2 | The subject and detail of `organic_below_zero` (M4, part 8) (Ruled, 18 December 2026) | "issue organic_below_zero"; issue 25 reads "KC-2701-902-C005 (12 January 2027)" | **Assumption:** Subject the content code; detail the first day the piece is in `check`, in full ("12 January 2027"). One issue per piece, however many days | One issue per piece and day | A ruling on part 8. Sure for one day (the known totals); fairly sure for several |
+| M-Q3 | A reading with some engagement fields empty (M5) (Ruled, 18 December 2026) | "TikTok likes + comments + shares + saves; Instagram likes + comments" | **Assumption:** An empty field counts as nothing; all empty: the total is empty. Likes hidden still leaves the piece out of every engagement figure | The whole total empty when any field is empty | A ruling on M5; the real-link test (2i-2) shows which fields Apify leaves empty. Fairly sure |
+| M-Q4 | An ad row with an empty paid field (M4, M5) (Ruled, 18 December 2026) | "the sum of views_1s to date" | **Assumption:** An empty field adds 0, as the reference model does (`make_fixtures.py`). Before Ian's fields this would give 0 paid views, but the split stays off until step 4b-4, so no screen shows it | Leave the paid figure empty while any row lacks the field | A ruling on M4. Sure while 4b-4 waits for the new fields |
+| M-Q5 | Which matched ads make a piece "with a matched ad" (M4, M10) (Ruled, 18 December 2026) | "A TikTok piece takes TikTok ad rows ...; an Instagram piece takes Meta rows" (for the sums) | **Assumption:** Only matched ads on the piece's own platform (Meta: Instagram placement) make it boosted for M4's states and for M10's `paid_complete`. The reference model counts a matched ad on any platform; the fixtures have none on another platform, so nothing differs | Any matched ad, on any platform | A ruling on M4. Fairly sure: a code on the other platform's ad is a naming fault, which P7 and Needs attention already show |
+| M-Q6 | The subject and detail of `merge_failed` (M12, part 8) (Ruled, 18 December 2026) | "issue merge_failed with its time" | **Assumption:** Subject the campaign's MP code; detail the day, the time in WIB and the error (no address or secret, G8). Needs attention sends it to the Build team (migration 006) | Subject the time | A ruling on part 8. Sure |
+| M-Q7 | Which of its issues the merge closes (part 8) (Ruled, 18 December 2026) | "a job closes its own issues when they no longer come up" | **Assumption:** For each campaign rebuilt, the merge closes its open `boosted_no_ad`, `organic_below_zero` and `merge_failed` that did not come up again. `data_check_failed`, also raised by the merge, is left to the checks of step 4b-5, which raise and close it | Close every open issue the merge raised, `data_check_failed` included | Step 4b-5 settles it when the checks are built. Sure for now |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| Part 7 head (which campaigns; one transaction per campaign; a merge asked for while one runs runs again) | Code change (new), one savepoint per campaign. Assumption M-Q1. The rerun is as built (`lib/jobs/run.ts`, G17 point 5) |
+| M1 (the last reading date; nothing before the first reading) | Code change (new) |
+| M2 (piece rows from the posting day to the earlier of the last reading date and the stop date; a dropped piece stops the day before; campaign rows from the start date, to the end date once completed) | Code change (new) |
+| M3 (total views; screenshot views from day 7 and day 14; a story never has views) | Code change (new) |
+| M4 (the five paid states; split off, day not covered, Meta without placement; `boosted_no_ad`, `check` and `organic_below_zero`; no total, no parts) | Code change (new). Assumptions M-Q2, M-Q4, M-Q5 |
+| M5 (engagements total, paid, organic; notes; likes hidden) | Code change (new). Assumption M-Q3 |
+| M6 (creator cost spread from the posting day to the campaign's last day) | Code change (new) |
+| M7, M8, M9, M10, M13 (rates, costs per view, pace, sums the SQL way, organic share, `paid_complete`) | Code change (new). Pace is "on pace" within the band, both ends included (0.90 and 1.10) |
+| M11 (`checked` from weekly_checks, Monday to Sunday) | Code change (new) |
+| M12 (a failed campaign keeps its last good rows; `merge_failed`) | Code change (new). Assumption M-Q6 |
+| M14 (checks C1 to C7) | Not built: step 4b-5 |
+| Part 8 (the merge closes its own issues) | Code change (new). Assumption M-Q7 |
+| G15 (a test campaign is never rebuilt) | Code change (new) |
+| G9, G12, G17 (lock, job_runs, started after the fetcher, the paid copier and a Refresh) | As built (`lib/jobs/run.ts`); the merge is now registered in `lib/jobs/index.ts` (code change) |
+| G10 (run twice) | As built by the delete and insert per campaign: a second merge leaves the same rows |
+| `test/db/run.sh` section 5 (the merge no longer logs "not built yet"); section 8 (the merge after the fetcher and after each copy, against the seed and KNOWN-TOTALS sections 2 to 4 and 7, with `test/fixtures/settings.json`: split on) | Code change |
+
+## Step 4b-5, the nightly accuracy checks (Thalia's Claude, 18 December 2026)
+
+Same branch as 4b-1 and 4b-2, `claude/wonderful-bohr-2vapol`, started before 4b-3 merged, as its checklist row allows.
+Built from spec part 14.2, rule M14 and guide H5: `lib/jobs/checks.ts`, the checks as one pure function
+(`nightlyChecks`) over a state read from the stored rows, run at the end of the merge for each campaign rebuilt.
+Status: **seven assumptions, waiting for the build manager**. Where 14.2 is silent the code had to do something, so
+each point below is an **assumption** of Thalia's Claude, not a rule: it holds only until the build manager rules, and
+a different ruling means a code change. Each was written here when it was chosen. None changes a figure in
+`test/KNOWN-TOTALS.md`: section 6 (C3 on each morning: 80.0%, 70.0%, 87.5%; the rest pass), all seven cases of
+`test/fixtures/check-cases.json`, issue 26 and open issues 1 to 26 all match, and sections 1 to 8 still match, so none
+was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| C-Q1 | C3's "due" for one campaign | "Due: the links sent that night (`fetch_runs.links_sent`, the last attempt per platform)"; C3 is one issue per campaign. `fetch_runs` holds every campaign's links together, with no campaign | **Assumption:** Due is the campaign's own links due that night by the fetcher's rule (spec 5.1: matched, link ok, posted by the reading date, not dropped, within the stop date, a format sent), counted after the sheet reader; the reading date is the newest in `fetch_runs`. With one campaign it equals `links_sent` (10, 10 and 8 on the three mornings) | `links_sent` as written, which with two campaigns compares one campaign's readings with every campaign's links | A ruling on 14.2; or `fetch_runs` gaining a count per campaign. Fairly sure it is the intent |
+| C-Q2 | C4 when `v_paid_source` cannot be read | Silent | **Assumption:** C4 is not worked out that night: no C4 issue is raised or closed, and the merge goes on (the paid copier raises `paid_copy_failed` for Ian). The view is read on its own savepoint's handle, so a failed read cannot stop the merge | Raise a C4 issue saying the view could not be read | A ruling on 14.2. Fairly sure |
+| C-Q3 | C5 before the first paid copy (no `complete_to` yet) | "fires when `complete_to` is more than 2 days before today" | **Assumption:** Does not fire: there is no date to be late. On the first live morning the copier sets it from 06:30 | Fire, saying no paid figures are loaded | A ruling on 14.2. Fairly sure |
+| C-Q4 | C3's urgency from one night to the next | "Only C3 can be urgent"; "its detail updated each night" | **Assumption:** The urgency follows the newest night too: a night at 70% or above makes an open C3 not urgent again (the shared issue code otherwise keeps an issue urgent once it was) | Urgent stays until the issue closes | A ruling on 14.2. Sure |
+| C-Q5 | Which ads are "the campaign's ads" in C4 | "Per platform, the campaign's ads" | **Assumption:** The ads of `paid_ad_daily` whose content code is one of the campaign's pieces, whose set-up code is one of its `paid_line_codes`, or whose campaign name carries its DP code (the paid copier's P2), every placement and match state; so Meta's sum includes the Facebook rows (Rp 12,000,000 in the known totals) | Matched ads only | A ruling on 14.2. Sure for the known totals; fairly sure in general |
+| C-Q6 | C7 when a piece's day 7 and day 14 both differ | "one issue per piece" is said for C2, not C7; the subject is `C7 <content code>` | **Assumption:** One issue per piece, the day 7 difference kept | Two issues, one per day, with the day in the subject | A ruling on 14.2. Fairly sure |
+| C-Q7 | An empty plays, impressions or 6-second field in C6 | Silent | **Assumption:** Counts as 0, as the reference model does (`make_fixtures.py`). Today both platforms load plays started (2d-2), so a piece with 6-second views and no plays would fire, which is what C6 is for | Leave a piece with any empty field out of C6 | A ruling on 14.2; Ian's loader keeps the fields filled. Fairly sure |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| M14 (the checks at the end of the merge, for each campaign rebuilt, inside its savepoint) | Code change (new): `runChecks` is called from `lib/jobs/merge.ts` |
+| 14.2 C1 (every day with impressions; empty parts as 0) | Code change (new) |
+| 14.2 C2 (fetched readings with views, other post left out, against the previous one across a failed read; the newest fall; one issue per piece) | Code change (new) |
+| 14.2 C3 (the newest reading date; below 90%, urgent below 70%; one issue per campaign, its detail updated) | Code change (new). Assumptions C-Q1, C-Q4 |
+| 14.2 C4 (per platform, spend to `complete_to`, one row per key on both sides) | Code change (new). Assumptions C-Q2, C-Q5 |
+| 14.2 C5 (live campaign with a boosted piece on the platform; more than 2 days late) | Code change (new). Assumption C-Q3. "A boosted piece" is the merge's (M-Q5: boosted, or a matched ad on its own platform) |
+| 14.2 C6 (plays against impressions first, then 6-second against plays; Facebook rows left out) | Code change (new). Assumption C-Q7 |
+| 14.2 C7 (day 7 and day 14 screenshots against a fetched reading of the same day; gap relative to the fetched figure; information) | Code change (new). Assumption C-Q6 |
+| Part 8 (a check that passes on a later night closes its issue) | Code change (new); C4 is left as it was when not worked out (C-Q2) |
+| Who acts (Thalia; Ian for C4 and C5; C7 information) | As built (migration 005, checked by test:db section 3) |
+| M-Q7 (the merge leaves `data_check_failed` to the checks) | As built |
+| G15 (a test campaign is never checked) | As built: the checks run only for the campaigns the merge rebuilds |
+| `test/db/paid-copier.ts` (section 8: C3 by morning, issue 26, open issues 1 to 26, the seven cases through the jobs) and `test/unit/checks.test.ts` (10) | Code change |
