@@ -635,7 +635,7 @@ Each is built as written here and changed only through this file.
 | 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
 | 2h-6 (Thalia, Monday) | The sheet reader accepts v0.8 (version 0.9): S1, S3 by version, 3.1's four ThruPlay columns, 3.3 keyed by line number, 3.3a, `paid_line_no`, R10 to R13; migration 006 is merged with this version; tested on `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` against `test/KNOWN-TOTALS.md` section 8, with sections 1 to 7 unchanged |
-| 2j-7 (build manager, Monday) | K39: Meta ThruPlays against `campaigns.thruplay_plan` (Social plan AA62), as the TikTok 6-second card; empty plan (v0.6, v0.7): "no ThruPlay plan in the workbook yet" |
+| 2j-7 (build manager, Monday) | K39: Meta ThruPlays against `campaigns.thruplay_plan` (Social plan AA62), as the TikTok 6-second card; empty plan (v0.6, v0.7): "no ThruPlay plan in this workbook (added in version 0.8)" |
 | 4b-1 (Thalia's paid copier) | P2 reads our set-up codes from paid_line_codes; P7 compares the ad's code with every code of the piece's paid line |
 | LinkTrace session (step 4e) | LinkTrace accepts v0.8 first (the template owner's note of 17 December 2026); until it does, every campaign stays on v0.7 and this version's v0.8 rules are not used |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |

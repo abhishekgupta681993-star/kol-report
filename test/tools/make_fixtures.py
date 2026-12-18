@@ -1434,7 +1434,7 @@ w("The test campaign (a v0.7 workbook) given its v0.8 copy's plan: campaigns.thr
 w("")
 w("| Selection | ThruPlays | Plan | Plan to date or in the range | Share of that plan |")
 w("|---|---|---|---|---|")
-w(f"| No plan (the v0.7 test campaign as loaded) | {_t14:,} | none | none | none: 'no ThruPlay plan in the workbook yet' |")
+w(f"| No plan (the v0.7 test campaign as loaded) | {_t14:,} | none | none | none: 'no ThruPlay plan in this workbook (added in version 0.8)' |")
 w(f"| Campaign, to 14 January | {_t14:,} | {_aa:,} | {round(_p14):,} | {_t14 / _p14 * 100:.1f}% |")
 w(f"| Campaign, 13 to 14 January | {_t14 - _t12:,} | {_aa:,} | {round(_pr):,} | {(_t14 - _t12) / _pr * 100:.1f}% |")
 w(f"| Instagram, to 14 January | {_t14:,} | {_lines_thru:,} | {round(_lines_thru * _te(d(14))):,} | {_t14 / (_lines_thru * _te(d(14))) * 100:.1f}% |")

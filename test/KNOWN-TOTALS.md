@@ -277,7 +277,7 @@ The test campaign (a v0.7 workbook) given its v0.8 copy's plan: campaigns.thrupl
 
 | Selection | ThruPlays | Plan | Plan to date or in the range | Share of that plan |
 |---|---|---|---|---|
-| No plan (the v0.7 test campaign as loaded) | 54,000 | none | none | none: 'no ThruPlay plan in the workbook yet' |
+| No plan (the v0.7 test campaign as loaded) | 54,000 | none | none | none: 'no ThruPlay plan in this workbook (added in version 0.8)' |
 | Campaign, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
 | Campaign, 13 to 14 January | 9,000 | 325,000 | 46,429 | 19.4% |
 | Instagram, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
