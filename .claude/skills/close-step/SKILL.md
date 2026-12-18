@@ -75,7 +75,7 @@ Abhishek. Keep it quick: one task closed is a few minutes of work, not a review 
      every closed task shows it was checked.
 
 6. **Report to the person** in at most five lines: closed with what proof; what you fixed; what waits for Abhishek;
-   anything the person should tell another builder now. Then stop.
+   which rows now hold work for another builder. Anything another builder must do is written into their row in step 5 (its What to do, or a new row with Who naming them), never left as a message to pass on (CLAUDE.md rule 11). Then stop.
 
 ## Rules
 

@@ -53,3 +53,8 @@ This repository holds everything for the reporting build. Enable another reposit
    Change log row waiting on them. At the start of every build manager turn, the build manager reads the Change log
    rows added since its last turn; any row that records an approval, creates work or asks the build manager for a
    row or a guide step gets its Checklist row and Guide step in that same turn, and Abhishek gets one line on it.
+11. The Checklist carries every instruction; nobody relays messages (Abhishek, 18 December 2026). Anything a builder
+   must do (a command to run, a pull request to close, a test to redo, an access to give) is written into the Checklist
+   that same turn: into the What to do of the row whose Who names them, or as a new row with its Day, Who and Starts
+   after. Never ask Abhishek, or anyone, to pass a message on. Messages to Abhishek hold only what needs his decision.
+   Each builder's Claude finds its work by rule 10.
