@@ -6,9 +6,9 @@
 //   stand-in view. Never pointed at the VPS or Supabase.
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
-import { addDays } from "../../lib/jobs/sheet-plan";
+import { addDays, colIndex } from "../../lib/jobs/sheet-plan";
 import { runSheetReader, type SheetReaderOptions } from "../../lib/jobs/sheet-reader";
-import { dbLinkTrace, type SheetData, type SheetSource } from "../../lib/jobs/sheet-sources";
+import { dbLinkTrace, type Cell, type SheetData, type SheetSource } from "../../lib/jobs/sheet-sources";
 import { readSeed } from "../../lib/test-campaign";
 import { fixtureSheets, ltRows, sheetCase } from "../tools/fixture-sources";
 
@@ -35,6 +35,132 @@ function check(what: string, got: unknown, want: unknown) {
 
 class Rollback extends Error {}
 
+/** Runs fn inside a transaction that is always rolled back, and gives back what fn returned. */
+const trialOn = <T,>(sql: postgres.Sql, fn: (tx: postgres.TransactionSql) => Promise<T>) =>
+  sql.begin(async (tx) => { throw Object.assign(new Rollback(), { v: await fn(tx) }); })
+    .catch((e) => (e instanceof Rollback ? (e as Rollback & { v: T }).v : Promise.reject(e)));
+
+type Run = (tx: postgres.TransactionSql, sheets: SheetSource, day: string, extra?: Partial<SheetReaderOptions>) => Promise<unknown>;
+
+/**
+ * test/KNOWN-TOTALS.md section 8 (step 2h-6, spec 0.9): the v0.8 copy of morning 1, read on 13 January at 00:05 over
+ * the rows the v0.7 copy gave that morning, changes only what section 8 lists; then its five variations, each on its
+ * own copy. Every case is rolled back.
+ */
+async function version08(sql: postgres.Sql, run: Run) {
+  console.log("   Workbook version 0.8: morning 1 from the v0.8 copy (KNOWN-TOTALS section 8, step 2h-6)");
+  const V08 = `sheets/${A}-morning-1-v0.8.json`;
+  const day = "2027-01-13";
+  const v08Sheet = () => fixtureSheets({ [A]: V08 }).read(A);
+  const DROP = ["created_at", "updated_at", "last_read_at", "last_read_result"];
+  const rowsOf = async (tx: postgres.Sql | postgres.TransactionSql, table: string, key: string) =>
+    new Map((await tx`select to_jsonb(x) as j from ${tx(table)} x`).map((r) => {
+      const j = r.j as Record<string, unknown>;
+      for (const d of DROP) delete j[d];
+      return [String(j[key]), j] as const;
+    }));
+  const openIssues = async (tx: postgres.Sql | postgres.TransactionSql) =>
+    (await tx`select kind || ': ' || subject as k from issues where resolved_at is null order by 1`).map((r) => r.k as string);
+  /** The columns of each row that differ between two readings, as "key column value". */
+  const diff = (a: Map<string, Record<string, unknown>>, b: Map<string, Record<string, unknown>>) => {
+    const out: string[] = [];
+    for (const k of new Set([...a.keys(), ...b.keys()])) {
+      const x = a.get(k), y = b.get(k);
+      if (!x || !y) { out.push(`${k} ${x ? "gone" : "new"}`); continue; }
+      for (const c of Object.keys(y)) if (JSON.stringify(x[c]) !== JSON.stringify(y[c])) out.push(`${k} ${c} ${JSON.stringify(y[c])}`);
+    }
+    return out.sort();
+  };
+
+  const v07 = {
+    campaigns: await rowsOf(sql, "campaigns", "mp_code"), creators: await rowsOf(sql, "creators", "creator_key"),
+    paid_lines: await rowsOf(sql, "paid_lines", "line_no"), pieces: await rowsOf(sql, "pieces", "content_code"),
+    issues: await openIssues(sql),
+  };
+  const got = await trialOn(sql, async (tx) => {
+    await run(tx, fixtureSheets({ [A]: V08, [C]: `sheets/${C}.json` }), day);
+    return {
+      campaigns: diff(v07.campaigns, await rowsOf(tx, "campaigns", "mp_code")),
+      creators: diff(v07.creators, await rowsOf(tx, "creators", "creator_key")),
+      paidOther: diff(v07.paid_lines, await rowsOf(tx, "paid_lines", "line_no")).filter((d) => /^\d+ (objective|start_date|end_date|budget_rp|platform|sheet_row|mp_code|planned_views_1s|planned_views_6s) /.test(d)),
+      paid: (await tx`select line_no, sheet_row, platform, buying, setup_code, planned_cost_per_view_rp::float8 cpv,
+                       planned_cost_per_thruplay_rp::float8 cpt, planned_views_1s, planned_views_6s, thruplay_rate::float8 tr,
+                       planned_thruplays, buying_exception, campaign_name, ad_group_name, in_linktrace, line_check
+                     from paid_lines order by line_no`).map((r) => Object.values(r).map((v) => (v === null ? "" : String(v))).join(" | ")),
+      codes: (await tx`select setup_code || ' line ' || line_no || ' tab row ' || sheet_row || ' ' || source || ' in_linktrace ' || in_linktrace
+                         || ' ' || coalesce(campaign_name, '-') || ' ' || coalesce(ad_group_name, '-') as c from paid_line_codes order by 1`).map((r) => r.c),
+      pieces: diff(v07.pieces, await rowsOf(tx, "pieces", "content_code")),
+      boosted: (await tx`select right(content_code, 4) || ':' || coalesce(paid_line_no::text, '-') as b from pieces where boosted order by 1`).map((r) => r.b),
+      issues: await openIssues(tx),
+      read: (await tx`select workbook_version, result from sheet_reads where mp_code = ${MP} order by id desc limit 1`)[0],
+    };
+  });
+  check("v0.8 campaigns: workbook_version and the ThruPlay plan only (I12, N12, AA62, S12)", got.campaigns, [
+    `${MP} paid_thruplay_target 400000`, `${MP} planned_cost_per_thruplay_rp 80`, `${MP} thruplay_plan 325000`,
+    `${MP} thruplay_rate 0.25`, `${MP} workbook_version "0.8"`,
+  ]);
+  check("v0.8 creators: the same as the v0.7 copy", got.creators, []);
+  check("v0.8 paid lines: line, row, platform, buying, setup_code, cost per view, cost per ThruPlay, 1-second and 6-second views, ThruPlay rate, ThruPlays, exception, names, in_linktrace, check", got.paid, [
+    "1 | 32 | tiktok | CPV | DP-2701-903-S01 | 50 |  | 1600000 | 400000 |  |  |  |  |  | true | OK",
+    "2 | 33 | instagram | CPV | DP-2701-903-S02 |  | 80 | 1000000 |  | 0.25 | 250000 |  |  |  | true | OK",
+    "4 | 35 | instagram | RF |  | 10 |  | 300000 |  | 0.25 | 75000 |  |  |  | false | OK",
+  ]);
+  check("v0.8 paid lines: every other column the same as the v0.7 copy", got.paidOther, []);
+  check("v0.8 paid_line_codes: two rows from the LinkTrace tab; S04 is Not done, not stored", got.codes, [
+    "DP-2701-903-S01 line 1 tab row 18 linktrace tab in_linktrace true [01/27] DP-2701-903-S01_ID_DemoBisc_CrunchWeek_TT_CPV DP-2701-903-S01_F18-34|Snacks|Java|Feed",
+    "DP-2701-903-S02 line 2 tab row 19 linktrace tab in_linktrace true [01/27] DP-2701-903-S02_ID_DemoBisc_CrunchWeek_IG_CPV DP-2701-903-S02_F18-34|Snacks|Java|Reels",
+  ]);
+  check("v0.8 pieces: only paid_line as typed (Line nn); paid_line_no 1, 2, 2 and empty for Line 09", got.pieces, [
+    'KC-2701-902-C001 paid_line "Line 01"', 'KC-2701-902-C005 paid_line "Line 02"', 'KC-2701-902-C007 paid_line "Line 02"',
+    'KC-2701-902-C015 paid_line "Line 09"',
+  ]);
+  check("v0.8 paid_line_no on the boosted pieces (Line 09 names no line)", got.boosted, ["C001:1", "C005:2", "C007:2", "C015:-"]);
+  check("v0.8 open issues: setup_not_in_linktrace DP-2701-903-S04 not raised, no_setup_code Line 04 raised, every other the same",
+    [v07.issues.filter((i) => !got.issues.includes(i)), got.issues.filter((i) => !v07.issues.includes(i))],
+    [["setup_not_in_linktrace: DP-2701-903-S04"], ["no_setup_code: Line 04"]]);
+  check("v0.8 sheet_reads: read ok, workbook_version 0.8", [got.read.result, got.read.workbook_version], ["ok", "0.8"]);
+
+  // The five variations of section 8, each on its own copy of the v0.8 file.
+  const cell = (g: Cell[][], row: number, col: string, v: Cell) => {
+    while (g.length < row) g.push([]);
+    const r = g[row - 1];
+    while (r.length <= colIndex(col)) r.push("");
+    r[colIndex(col)] = v;
+  };
+  const variation = async (change: (s: SheetData) => void, extra: Partial<SheetReaderOptions> = {}) => {
+    const s = await v08Sheet();
+    change(s);
+    return trialOn(sql, async (tx) => {
+      await run(tx, fixtureSheets({ [A]: s, [C]: `sheets/${C}.json` }), day, extra);
+      return {
+        lines: (await tx`select line_no || ':' || coalesce(setup_code, '-') || ':' || in_linktrace as l from paid_lines order by line_no`).map((r) => r.l),
+        codes: (await tx`select setup_code || ':line ' || line_no || ':' || in_linktrace as c from paid_line_codes order by 1`).map((r) => r.c),
+        issues: (await openIssues(tx)).filter((i) => /^(setup_not_in_linktrace|no_setup_code): |^sheet_not_read: MP-2701-901$/.test(i)),
+        read: (await tx`select result, reason from sheet_reads where mp_code = ${MP} order by id desc limit 1`)[0],
+      };
+    });
+  };
+  const LT = 5; // the LinkTrace tab's range (LinkTrace!A1:M1000)
+  let v = await variation((s) => cell(s.ranges[LT], 20, "J", "Done"));
+  check("v0.8 variation: LinkTrace tab row 20 (DP-2701-903-S04) J Done: stored on line 4, not in LinkTrace; setup_not_in_linktrace, no no_setup_code",
+    [v.lines, v.codes, v.issues], [["1:DP-2701-903-S01:true", "2:DP-2701-903-S02:true", "4:DP-2701-903-S04:false"],
+      ["DP-2701-903-S01:line 1:true", "DP-2701-903-S02:line 2:true", "DP-2701-903-S04:line 4:false"], ["setup_not_in_linktrace: DP-2701-903-S04"]]);
+  const s03 = { ...ltRows().find((r) => r.code === "DP-2701-903-S01")!, code: "DP-2701-903-S03" };
+  v = await variation(
+    (s) => ["Set-up code", "DP-2701-903-S03", "Social plan", "32", "", "", "", "", "New", "Done"].forEach((x, i) => cell(s.ranges[LT], 21, "ABCDEFGHIJ"[i], x)),
+    { linkTrace: { rows: async () => [...ltRows(), s03] } },
+  );
+  check("v0.8 variation: a second tab row for line 1 (DP-2701-903-S03, in LinkTrace): line 1 has two codes, setup_code stays DP-2701-903-S01",
+    [v.lines[0], v.codes.filter((c) => c.includes("line 1:"))], ["1:DP-2701-903-S01:true", ["DP-2701-903-S01:line 1:true", "DP-2701-903-S03:line 1:true"]]);
+  v = await variation((s) => cell(s.ranges[1], 48, "B", "Planning"));
+  check("v0.8 variation: Campaign B48 Planning: no no_setup_code", v.issues, []);
+  v = await variation((s) => cell(s.ranges[0], 1, "A", String(s.ranges[0][0][0]).replace("version 0.8", "version 0.9")));
+  check("v0.8 variation: Flow A1 says version 0.9: not read", [v.read.result, v.read.reason], ["not read", "not read: workbook version 0.9 is not 0.6, 0.7 or 0.8"]);
+  v = await variation((s) => cell(s.ranges[2], 23, "O", "Set-up code (made here)"));
+  check("v0.8 variation: Social plan O23 has the v0.7 label: not read", [v.read.result, v.read.reason],
+    ["not read", "not read: Social plan O23 says Set-up code (made here), expected Paid line (number)"]);
+}
+
 async function main() {
   const sql = connect(process.env.DATABASE_URL!, { max: 1, prepare: false });
   const admin = postgres(process.env.ADMIN_URL!, { max: 1, onnotice: () => {} });
@@ -54,6 +180,7 @@ async function main() {
         select (to_jsonb(x) - 'created_at' - 'updated_at')::text t from campaigns x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from creators x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from paid_lines x
+        union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from paid_line_codes x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from pieces x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at' - 'id')::text from issues x) s`;
       return h as string;
@@ -63,6 +190,7 @@ async function main() {
         select (to_jsonb(x) - 'created_at' - 'updated_at' - 'last_read_at' - 'last_read_result')::text t from campaigns x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from creators x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from paid_lines x
+        union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from paid_line_codes x
         union all select (to_jsonb(x) - 'created_at' - 'updated_at')::text from pieces x) s`;
       return h as string;
     };
@@ -108,14 +236,15 @@ async function main() {
           check(`sheet case ${c}: not read, issue and campaign say why, plan kept`, got.slice(0, 4), ["partial", "not read", true, true]);
           console.log(`         reason: ${got[4]}`);
         }
+        await version08(sql, run);
       }
     }
 
     console.log("   After the third morning, against test/KNOWN-TOTALS.md section 1 and test/seed/test-campaign.json");
     const n = async (t: string) => (await sql`select count(*)::int as n from ${sql(t)}`)[0].n;
-    check("rows: campaigns, creators, paid_lines, pieces", [await n("campaigns"), await n("creators"), await n("paid_lines"), await n("pieces")], [1, 4, 3, 20]);
+    check("rows: campaigns, creators, paid_lines, paid_line_codes, pieces", [await n("campaigns"), await n("creators"), await n("paid_lines"), await n("paid_line_codes"), await n("pieces")], [1, 4, 3, 3, 20]);
     check("sheet_reads", (await sql`select mp_code || ' ' || result || coalesce(': ' || reason, '') as r, count(*)::int as n from sheet_reads group by 1 order by 1`).map((r) => `${r.r} x${r.n}`),
-      [`${MP} ok x3`, "MP-2701-921 not read: not read: workbook version 0.5 is not 0.6 or 0.7 x3"]);
+      [`${MP} ok x3`, "MP-2701-921 not read: not read: workbook version 0.5 is not 0.6, 0.7 or 0.8 x3"]);
     const T = seed.tables;
     const same = async (table: string, key: string, skip: string[]) => {
       const rows = await sql`select to_jsonb(t) as j from ${sql(table)} t order by ${sql(key)}`;
@@ -128,6 +257,7 @@ async function main() {
     await same("campaigns", "mp_code", ["is_test_data", "last_read_at", "first_seen_at"]);
     await same("creators", "creator_key", []);
     await same("paid_lines", "setup_code", []);
+    await same("paid_line_codes", "setup_code", []);
     await same("pieces", "content_code", ["platform_post_id"]);
     const [cm] = await sql`select first_seen_at, last_read_at, last_read_result, visible_to_brand, is_test_data from campaigns`;
     check("campaign first seen on morning 1, last read on morning 3, ok, not visible to the brand, not test data",

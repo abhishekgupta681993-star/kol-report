@@ -1,5 +1,7 @@
 // The sheet reader's reading of one campaign sheet (docs/SPEC-DATA-JOBS.md part 4.2 to 4.4), with no database:
-// the checks on the whole sheet (S1 to S6) and the rules for the rows (R1, R3 to R8, R10 to R12). What depends on
+// the checks on the whole sheet (S1 to S6) and the rules for the rows (R1, R3 to R8, R10 to R13), for workbook
+// versions 0.6, 0.7 and 0.8 (spec 0.9, step 2h-6: paid lines by number, set-up codes from the LinkTrace tab, the
+// ThruPlay plan). What depends on
 // stored rows (R9, a creator who is no longer Approved, the first dropped_on) is done when writing
 // (lib/jobs/sheet-reader.ts), from the facts passed in here. Never reads a creator's name (KOL grid C, Pieces C),
 // final rate (U), contacts, vetting (Z) or any Discovery column (G7).
@@ -143,6 +145,9 @@ export type CampaignRow = {
   paid_views_target: number | null; paid_6s_target: number | null; organic_share_min: number | null;
   pace_band: number | null; creator_budget_rp: number | null; paid_budget_rp: number | null;
   organic_er_target: number | null; sheet_file_id: string | null; workbook_version: string;
+  /** v0.8 only (spec 0.9, 3.1): Social plan I12, N12, AA62 (the plan of K39) and S12. Empty for v0.6 and v0.7. */
+  thruplay_rate: number | null; paid_thruplay_target: number | null; thruplay_plan: number | null;
+  planned_cost_per_thruplay_rp: number | null;
 };
 
 export type CreatorRow = {
@@ -151,11 +156,20 @@ export type CreatorRow = {
   client_cost_rp: number | null; sheet_row: number;
 };
 
+/** 3.3, keyed by campaign and line number (spec 0.9). setup_code: the line's first code; empty while it has none. */
 export type PaidLineRow = {
-  setup_code: string; mp_code: string; platform: string | null; objective: string | null; start_date: string | null;
-  end_date: string | null; budget_rp: number | null; planned_cost_per_view_rp: number | null;
-  planned_views_1s: number | null; planned_views_6s: number | null; buying: string | null;
-  campaign_name: string | null; ad_group_name: string | null; in_linktrace: boolean; sheet_row: number;
+  mp_code: string; line_no: number; setup_code: string | null; platform: string | null; objective: string | null;
+  start_date: string | null; end_date: string | null; budget_rp: number | null; planned_cost_per_view_rp: number | null;
+  planned_cost_per_thruplay_rp: number | null; planned_views_1s: number | null; planned_views_6s: number | null;
+  buying: string | null; buying_exception: string | null; thruplay_rate: number | null;
+  planned_thruplays: number | null; line_check: string | null; campaign_name: string | null;
+  ad_group_name: string | null; in_linktrace: boolean; sheet_row: number;
+};
+
+/** 3.3a: every set-up code of every paid line, from Social plan O (v0.6, v0.7) or the LinkTrace tab (v0.8). */
+export type PaidLineCodeRow = {
+  setup_code: string; mp_code: string; line_no: number; in_linktrace: boolean; campaign_name: string | null;
+  ad_group_name: string | null; source: "social plan" | "linktrace tab"; sheet_row: number;
 };
 
 export type PieceRow = {
@@ -163,7 +177,7 @@ export type PieceRow = {
   format: string | null; duration_s: number | null; brand_at_s: number | null; planned_views: number | null;
   posting_due: string | null; date_posted: string | null; post_link: string | null; link_source: string | null;
   link_state: string; lt_state: string; match_state: string; boosted: boolean; boost_code: string | null;
-  paid_line: string | null; creative_name: string | null; day7_views: number | null; day7_eng: number | null;
+  paid_line: string | null; paid_line_no: number | null; creative_name: string | null; day7_views: number | null; day7_eng: number | null;
   day14_views: number | null; day14_eng: number | null; client_cost_rp: number | null; dropped: boolean;
   dropped_on: string | null; proof_link: string | null; stop_date: string | null; sheet_row: number;
 };
@@ -178,6 +192,7 @@ export type Plan =
       /** Creator keys on the KOL grid that are not Approved (part 3.2: kept only if a piece has a reading). */
       notApproved: Set<string>;
       paidLines: PaidLineRow[];
+      paidLineCodes: PaidLineCodeRow[];
       pieces: PieceRow[];
       refused: number;
       issues: Issue[];
@@ -189,6 +204,8 @@ export type Headers = {
   social_plan_row_23: Record<string, string>;
   kol_grid_row_22: Record<string, string>;
   pieces_row_4: Record<string, string>;
+  /** v0.8 only: the LinkTrace tab's header row (A13 Kind to M13 Note). */
+  linktrace_row_13?: Record<string, string>;
 };
 
 /** What the reading of one sheet needs besides the sheet. */
@@ -196,7 +213,10 @@ export type PlanContext = {
   mp: LtRow;
   /** LinkTrace's rows by code, upper case (G13). */
   lt: Map<string, LtRow>;
+  /** The labels of the blank v0.7 template (S3; v0.6 sheets match them for the columns read). */
   headers: Headers;
+  /** The labels of the blank v0.8 template (S3, spec 0.9: test/fixtures/template-headers-v0.8.json). */
+  headers08: Headers;
   /** The Jakarta date of the run. */
   today: string;
   /** dropped_on of the pieces stored as dropped before (set the first time only, R5). */
@@ -249,27 +269,33 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   const mpCode = ctx.mp.code;
   const notRead = (reason: string, version: string | null = null): Plan => ({ ok: false, reason: `not read: ${reason}`, version });
 
-  // S1: the workbook version
+  // S1: the workbook version (0.8 from spec 0.9, step 2h-6)
   const a1 = text(at(flow, 1, "A", 1)) ?? "";
-  const vm = /version\s+(0\.6|0\.7)\b/i.exec(a1);
+  const vm = /version\s+(0\.6|0\.7|0\.8)\b/i.exec(a1);
   if (!vm) {
     const found = /version\s+(\S+)/i.exec(a1)?.[1]?.replace(/[^\w.]+$/, "") ?? (a1.slice(0, 40) || "(empty)");
-    return notRead(`workbook version ${found} is not 0.6 or 0.7`);
+    return notRead(`workbook version ${found} is not 0.6, 0.7 or 0.8`);
   }
   const version = vm[1];
+  const v08 = version === "0.8";
+  const headers = v08 ? ctx.headers08 : ctx.headers;
 
   // S2: the eleven tabs
-  for (const t of ctx.headers.required_tabs) {
+  for (const t of headers.required_tabs) {
     if (!sheet.tabs.includes(t)) return notRead(`tab ${t} is missing`, version);
   }
 
-  // S3: the header labels
+  // S3: the header labels. A v0.8 sheet against the v0.8 template's labels, its LinkTrace tab's row 13 included
+  // when the tab is there (a sheet before its first upload has none, spec 4.2 step 1).
   const checks: [string, Grid, number, string, Record<string, string>, string[] | null][] = [
-    ["Social plan", social, 1, "23", ctx.headers.social_plan_row_23, version === "0.6" ? READ_COLUMNS.social_plan_row_23 : null],
-    ["KOL grid", kgrid, 22, "22", ctx.headers.kol_grid_row_22, version === "0.6" ? READ_COLUMNS.kol_grid_row_22 : null],
-    ["Pieces", pcs, 4, "4", ctx.headers.pieces_row_4, version === "0.6" ? READ_COLUMNS.pieces_row_4 : null],
+    ["Social plan", social, 1, "23", headers.social_plan_row_23, version === "0.6" ? READ_COLUMNS.social_plan_row_23 : null],
+    ["KOL grid", kgrid, 22, "22", headers.kol_grid_row_22, version === "0.6" ? READ_COLUMNS.kol_grid_row_22 : null],
+    ["Pieces", pcs, 4, "4", headers.pieces_row_4, version === "0.6" ? READ_COLUMNS.pieces_row_4 : null],
   ];
-  for (const [addr, want] of Object.entries(ctx.headers.campaign_column_a)) {
+  if (v08 && headers.linktrace_row_13 && sheet.tabs.includes("LinkTrace")) {
+    checks.push(["LinkTrace", ltTab ?? [], 1, "13", headers.linktrace_row_13, null]);
+  }
+  for (const [addr, want] of Object.entries(headers.campaign_column_a)) {
     const row = Number(addr.slice(1));
     const found = labelOf(at(camp, 1, "A", row));
     if (found !== want.trim()) return notRead(`Campaign ${addr} says ${found || "(empty)"}, expected ${want}`, version);
@@ -340,6 +366,10 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     creator_budget_rp: num(at(camp, 1, "B", 43)), paid_budget_rp: num(at(camp, 1, "B", 44)),
     organic_er_target: num(at(camp, 1, "B", 45)), sheet_file_id: sheetFileId(ctx.mp.google_sheet_url),
     workbook_version: version,
+    thruplay_rate: v08 ? num(at(social, 1, "I", 12)) : null,
+    paid_thruplay_target: v08 ? whole(at(social, 1, "N", 12)) : null,
+    thruplay_plan: v08 ? whole(at(social, 1, "AA", 62)) : null,
+    planned_cost_per_thruplay_rp: v08 ? num(at(social, 1, "S", 12)) : null,
   };
 
   // Creators (3.2): KOL grid rows 23 to 222, only Approved ones stored
@@ -364,36 +394,114 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       platform, followers: whole(at(kgrid, 22, "H", r)),
       tier: text(at(kgrid, 22, "I", r)), size_group: size,
       planned_views: whole(at(kgrid, 22, "P", r)), planned_engagements: whole(at(kgrid, 22, "Q", r)),
-      client_cost_rp: num(at(kgrid, 22, version === "0.7" ? "BS" : "V", r)), sheet_row: r,
+      // BS from v0.7 on (column map v0.8 section 11 keeps it); V only in a v0.6 sheet. SPEC-QUESTIONS, step 2h-6 Q1.
+      client_cost_rp: num(at(kgrid, 22, version === "0.6" ? "V" : "BS", r)), sheet_row: r,
     });
   }
 
-  // Paid lines (3.3, R11): Social plan rows 32 to 61 with C filled
+  // Paid lines (3.3, R11): Social plan rows 32 to 61 with C filled, keyed by line number (the row less 31).
+  // v0.6 and v0.7: O is the line's one set-up code. v0.8: O is the line's number ("Line 01"); its codes are on the
+  // LinkTrace tab (3.3a, below).
+  /** Whether LinkTrace holds a code as a set-up code under B24 (3.3a in_linktrace). */
+  const setupInLt = (code: string) => {
+    const row = ctx.lt.get(codeKey(code));
+    return !!row && row.kind === "SETUP" && !!dp && codeKey(row.parent_code) === codeKey(dp);
+  };
+  const lineRef = (n: number) => `Line ${PAD(n, 2)}`;
   const paidLines: PaidLineRow[] = [];
+  const paidLineCodes: PaidLineCodeRow[] = [];
+  const refusedLineRows = new Set<number>();
   for (let r = 32; r <= 61; r++) {
     const platform = text(at(social, 1, "C", r));
     if (!platform) continue;
-    const want = dp ? `${dp}-S${PAD(r - 31, 2)}` : null;
+    const lineNo = r - 31;
+    const want = v08 ? lineRef(lineNo) : dp ? `${dp}-S${PAD(lineNo, 2)}` : null;
     const o = text(at(social, 1, "O", r));
     if (!want || codeKey(o) !== codeKey(want)) {
       refused++;
+      refusedLineRows.add(r);
       raise("code_does_not_match_row", `Social plan row ${r}`, `O is ${o ?? "(empty)"}, expected ${want ?? "a code under B24"}`);
       continue;
     }
-    const lt = ctx.lt.get(codeKey(want));
-    const inLt = !!lt && lt.kind === "SETUP";
-    if (!inLt) raise("setup_not_in_linktrace", want);
+    let inLt = false;
+    if (!v08) {
+      inLt = setupInLt(want);
+      if (!inLt) raise("setup_not_in_linktrace", want);
+    }
     const p = listCell(platform, PLATFORMS, `Social plan C${r}`, "TikTok or Instagram");
-    paidLines.push({
-      setup_code: want, mp_code: mpCode, platform: p, objective: text(at(social, 1, "E", r)),
+    const buying = text(at(social, 1, "V", r));
+    // v0.8: on an Instagram line bought on CPV, N is the cost per ThruPlay, not per view (3.3).
+    const perThruplay = v08 && p === "instagram" && buying?.toUpperCase() === "CPV";
+    const n = num(at(social, 1, "N", r));
+    const line: PaidLineRow = {
+      mp_code: mpCode, line_no: lineNo, setup_code: v08 ? null : want, platform: p,
+      objective: text(at(social, 1, "E", r)),
       start_date: dateCell(social, 1, "F", r, "Social plan"), end_date: dateCell(social, 1, "G", r, "Social plan"),
-      budget_rp: num(at(social, 1, "M", r)), planned_cost_per_view_rp: num(at(social, 1, "N", r)),
-      planned_views_1s: whole(at(social, 1, "J", r)), planned_views_6s: whole(at(social, 1, "L", r)),
-      buying: text(at(social, 1, "V", r)), campaign_name: text(at(social, 1, "W", r)),
-      ad_group_name: text(at(social, 1, "X", r)), in_linktrace: inLt, sheet_row: r,
-    });
+      budget_rp: num(at(social, 1, "M", r)),
+      planned_cost_per_view_rp: perThruplay ? null : n, planned_cost_per_thruplay_rp: perThruplay ? n : null,
+      planned_views_1s: whole(at(social, 1, "J", r)), planned_views_6s: whole(at(social, 1, "L", r)), buying,
+      buying_exception: v08 ? text(at(social, 1, "Y", r)) : null,
+      thruplay_rate: v08 ? num(at(social, 1, "Z", r)) : null,
+      planned_thruplays: v08 ? whole(at(social, 1, "AA", r)) : null,
+      line_check: v08 ? text(at(social, 1, "AB", r)) : null,
+      // v0.8: W and X hold a count and the ad group's parts; the names belong to each code (3.3a).
+      campaign_name: v08 ? null : text(at(social, 1, "W", r)), ad_group_name: v08 ? null : text(at(social, 1, "X", r)),
+      in_linktrace: inLt, sheet_row: r,
+    };
+    paidLines.push(line);
+    if (!v08) {
+      paidLineCodes.push({
+        setup_code: want, mp_code: mpCode, line_no: lineNo, in_linktrace: inLt, campaign_name: line.campaign_name,
+        ad_group_name: line.ad_group_name, source: "social plan", sheet_row: r,
+      });
+    }
   }
-  const lineEnd = new Map(paidLines.map((l) => [codeKey(l.setup_code), l.end_date]));
+
+  // 3.3a and R11, v0.8: the set-up codes recorded on the LinkTrace tab (rows 14 on; header row 13): A "Set-up code",
+  // C "Social plan", D the line's Social plan row, I not "Dropped", J "Done". A "Not done" row is not a code yet.
+  if (v08) {
+    const lineAtRow = new Map(paidLines.map((l) => [l.sheet_row, l]));
+    const shape = dp ? new RegExp(`^${codeKey(dp).replace(/[^A-Z0-9]/g, "\\$&")}-S\\d{2}$`) : null;
+    const lower = (v: Cell) => text(v)?.toLowerCase() ?? null;
+    for (let r = 14; r <= 1000; r++) {
+      if (lower(at(ltTab ?? [], 1, "A", r)) !== "set-up code" || lower(at(ltTab ?? [], 1, "C", r)) !== "social plan") continue;
+      if (lower(at(ltTab ?? [], 1, "I", r)) === "dropped" || lower(at(ltTab ?? [], 1, "J", r)) !== "done") continue;
+      const typed = text(at(ltTab ?? [], 1, "B", r));
+      const dCell = text(at(ltTab ?? [], 1, "D", r));
+      const dRow = dCell !== null && /^\d+$/.test(dCell) ? Number(dCell) : null;
+      if (dRow !== null && refusedLineRows.has(dRow)) continue; // R11: a refused line's tab rows are not stored
+      if (!typed || !shape || !shape.test(codeKey(typed))) {
+        raise("code_does_not_match_row", `LinkTrace row ${r}`, `B is ${typed ?? "(empty)"}, expected ${dp ? `${dp}-S and two digits` : "a code under B24"}`);
+        continue;
+      }
+      const line = dRow === null ? undefined : lineAtRow.get(dRow);
+      if (!line) {
+        // Silent in spec 0.9: a code on a row that holds no paid line. SPEC-QUESTIONS, step 2h-6 Q3.
+        raise("code_does_not_match_row", `LinkTrace row ${r}`, `D is ${dCell ?? "(empty)"}: no paid line on that Social plan row`);
+        continue;
+      }
+      // A code on two tab rows: the first row is kept (setup_code is the key). SPEC-QUESTIONS, step 2h-6 Q4.
+      if (paidLineCodes.some((c) => codeKey(c.setup_code) === codeKey(typed))) continue;
+      const inLt = setupInLt(typed);
+      if (!inLt) raise("setup_not_in_linktrace", codeKey(typed));
+      paidLineCodes.push({
+        setup_code: ctx.lt.get(codeKey(typed))?.code ?? codeKey(typed), mp_code: mpCode, line_no: line.line_no,
+        in_linktrace: inLt, campaign_name: text(at(ltTab ?? [], 1, "E", r)), ad_group_name: text(at(ltTab ?? [], 1, "F", r)),
+        source: "linktrace tab", sheet_row: r,
+      });
+    }
+    for (const l of paidLines) {
+      const codes = paidLineCodes.filter((c) => c.line_no === l.line_no);
+      l.setup_code = codes[0]?.setup_code ?? null; // the first on the tab
+      l.in_linktrace = codes.some((c) => c.in_linktrace);
+      // R13: a live campaign's line with a budget and no recorded code: digital operations make it in LinkTrace.
+      if (state === "live" && (l.budget_rp ?? 0) > 0 && !codes.length) {
+        raise("no_setup_code", lineRef(l.line_no), "no set-up code recorded in LinkTrace for this paid line");
+      }
+    }
+  }
+  /** The paid line a piece's AD names (R12): its set-up code in v0.6 and v0.7, its number in v0.8. */
+  const lineByRef = new Map(paidLines.map((l) => [codeKey(v08 ? lineRef(l.line_no) : l.setup_code), l]));
 
   // Pieces (3.4, R1, R3 to R8, R10, R12): rows 5 to 404 with a creator key in B
   const pieces: PieceRow[] = [];
@@ -426,6 +534,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const posted = dateCell(pcs, 4, "X", r, "Pieces");
     const boosted = text(at(pcs, 4, "AB", r))?.toLowerCase() === "yes";
     const paidLine = text(at(pcs, 4, "AD", r));
+    const line = paidLine ? lineByRef.get(codeKey(paidLine)) : undefined;
     const dropped = text(at(pcs, 4, "AK", r))?.toLowerCase() === "yes" || (inLt && lt!.state?.toLowerCase() === "cancelled");
     const droppedOn = dropped ? (ctx.droppedBefore.get(code) ?? addDays(ctx.today, -1)) : null;
     if (dropped && addDays(droppedOn!, 1 + 7) > ctx.today) raise("dropped", code, `dropped on ${droppedOn}`);
@@ -456,16 +565,16 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       else if (lp !== platform) linkState = "wrong platform";
     }
 
-    // R10: the stop date
+    // R10: the stop date (the end date of the paid line paid_line_no names, when boosted)
     let stop: string | null = null;
     if (posted) {
       const c = [addDays(end, 1), addDays(posted, 15)];
-      const le = boosted && paidLine ? lineEnd.get(codeKey(paidLine)) : null;
+      const le = boosted && line ? line.end_date : null;
       if (le) c.push(le);
       stop = c.sort().at(-1)!;
     }
     // R12: a boosted piece names a paid line of this campaign
-    if (boosted && (!paidLine || !lineEnd.has(codeKey(paidLine)))) raise("boost_paid_line_unknown", code, paidLine ? `AD is ${paidLine}` : "AD is empty");
+    if (boosted && !line) raise("boost_paid_line_unknown", code, paidLine ? `AD is ${paidLine}` : "AD is empty");
 
     const story = format?.toLowerCase() === "story";
     pieces.push({
@@ -474,11 +583,13 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       planned_views: story ? null : whole(at(pcs, 4, "I", r)), posting_due: dateCell(pcs, 4, "W", r, "Pieces"),
       date_posted: posted, post_link: link, link_source: source, link_state: linkState,
       lt_state: inLt ? (lt!.state ?? "live") : "not in linktrace", match_state: match, boosted,
-      boost_code: text(at(pcs, 4, "AC", r)), paid_line: paidLine, creative_name: text(at(pcs, 4, "AE", r)),
+      boost_code: text(at(pcs, 4, "AC", r)), paid_line: paidLine, paid_line_no: line?.line_no ?? null,
+      creative_name: text(at(pcs, 4, "AE", r)),
       day7_views: whole(at(pcs, 4, "AF", r)), day7_eng: whole(at(pcs, 4, "AG", r)),
       day14_views: whole(at(pcs, 4, "AH", r)), day14_eng: whole(at(pcs, 4, "AI", r)),
       client_cost_rp: num(at(pcs, 4, "AJ", r)), dropped, dropped_on: droppedOn,
-      proof_link: version === "0.7" ? text(at(pcs, 4, "AP", r)) : null, stop_date: stop, sheet_row: r,
+      // AP from v0.7 on (column map v0.8 keeps it). SPEC-QUESTIONS, step 2h-6 Q1.
+      proof_link: version === "0.6" ? null : text(at(pcs, 4, "AP", r)), stop_date: stop, sheet_row: r,
     });
   }
 
@@ -502,5 +613,5 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     if (p.link_state === "not a post link" || p.link_state === "wrong platform") raise("bad_link", p.content_code, `${p.link_state}: ${p.post_link}`);
   }
 
-  return { ok: true, version, campaign, creators, notApproved, paidLines, pieces, refused, issues };
+  return { ok: true, version, campaign, creators, notApproved, paidLines, paidLineCodes, pieces, refused, issues };
 }

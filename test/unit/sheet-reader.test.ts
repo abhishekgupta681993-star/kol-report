@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import templateHeaders from "../fixtures/template-headers.json";
+import templateHeaders08 from "../fixtures/template-headers-v0.8.json";
 import { codeKey, creatorKey, dropPrivateColumns, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
 import type { SheetData } from "../../lib/jobs/sheet-sources";
 import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-sources";
@@ -13,7 +14,7 @@ import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-s
 const MP = "MP-2701-901";
 const lt = new Map(ltRows().map((r) => [codeKey(r.code), r]));
 const ctx = (today: string, over: Partial<PlanContext> = {}): PlanContext => ({
-  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
+  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, headers08: templateHeaders08 as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
 });
 type Seed = { tables: Record<string, Record<string, unknown>[]> };
 const seed = fixtureJson<Seed>("../seed/test-campaign.json").tables;
@@ -53,7 +54,7 @@ test("sheet cases S1 to S6 and Google 403: not read, with the reason (spec 4.3)"
     const plan = planFromSheet(sheetCase(c.check) as SheetData, ctx("2027-01-13"));
     assert.equal(plan.ok, false, c.check);
     if (plan.ok) continue;
-    if (c.reason.includes("...")) assert.equal(plan.reason, "not read: workbook version 0.5 is not 0.6 or 0.7");
+    if (c.reason.includes("...")) assert.equal(plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7 or 0.8");
     else assert.equal(plan.reason, c.reason, c.check);
   }
   assert.equal(sheetCase("Google 403"), "403");
@@ -61,7 +62,7 @@ test("sheet cases S1 to S6 and Google 403: not read, with the reason (spec 4.3)"
 
 test("sheet C (version 0.5) is not read", () => {
   const plan = planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-C.json"), ctx("2027-01-13", { mp: lt.get("MP-2701-921")! }));
-  assert.deepEqual(plan.ok ? null : plan.reason, "not read: workbook version 0.5 is not 0.6 or 0.7");
+  assert.deepEqual(plan.ok ? null : plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7 or 0.8");
 });
 
 test("third morning: campaign, creators, paid lines and pieces equal the seed's end state", () => {
@@ -161,4 +162,23 @@ test("G7 (spec 0.10, 4.2): KOL grid C, U, Z and Pieces C are cleared on arrival;
   assert.ok(!JSON.stringify(sheet).includes("(name not read)") && !JSON.stringify(sheet).includes("(rate not read)"));
   const plan = planFromSheet(sheet, ctx("2027-01-13"));
   assert.ok(plan.ok); // the header check S3 still passes
+});
+
+test("workbook v0.8 (spec 0.9, KNOWN-TOTALS section 8): lines by number, codes from the LinkTrace tab, ThruPlay plan", () => {
+  const plan = planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1-v0.8.json"), ctx("2027-01-13"));
+  assert.ok(plan.ok);
+  if (!plan.ok) return;
+  assert.equal(plan.version, "0.8");
+  const c = plan.campaign;
+  assert.deepEqual([c.workbook_version, c.thruplay_rate, c.paid_thruplay_target, c.thruplay_plan, c.planned_cost_per_thruplay_rp], ["0.8", 0.25, 400000, 325000, 80]);
+  assert.deepEqual(plan.paidLines.map((l) => [l.line_no, l.setup_code, l.planned_cost_per_view_rp, l.planned_cost_per_thruplay_rp, l.planned_thruplays, l.in_linktrace]),
+    [[1, "DP-2701-903-S01", 50, null, null, true], [2, "DP-2701-903-S02", null, 80, 250000, true], [4, null, 10, null, 75000, false]]);
+  assert.deepEqual(plan.paidLineCodes.map((x) => [x.setup_code, x.line_no, x.source, x.sheet_row]),
+    [["DP-2701-903-S01", 1, "linktrace tab", 18], ["DP-2701-903-S02", 2, "linktrace tab", 19]]);
+  assert.deepEqual(plan.pieces.filter((p) => p.boosted).map((p) => [p.paid_line, p.paid_line_no]),
+    [["Line 01", 1], ["Line 02", 2], ["Line 02", 2], ["Line 09", null]]);
+  const kinds = plan.issues.map((i) => `${i.kind}: ${i.subject}`);
+  assert.ok(kinds.includes("no_setup_code: Line 04"));
+  assert.ok(kinds.includes("code_does_not_match_row: Social plan row 34"));
+  assert.ok(!kinds.some((k) => k.startsWith("setup_not_in_linktrace")));
 });

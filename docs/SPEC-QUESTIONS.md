@@ -158,13 +158,49 @@ and whether the code changed, is in "Rulings" at the end of this section. No fig
 ## Step 2h-4, rulings and morning chain built (Thalia's Claude, 18 December 2026)
 
 Branch `claude/peaceful-mendel-esgscl`, with main (spec 0.10, G17, migrations 007 and 008) merged in. Status:
-**waiting for Abhishek** (a yes is enough for 16 to 19; A1 is an addition, named here so the merge holds no surprise).
-None changes a figure in `test/KNOWN-TOTALS.md`.
+**Approved, 18 December 2026**: Abhishek, "yes to row 99" (Change log row 99): readings 16 to 19 and addition A1 as
+written below, marked in step 2h-6. None changes a figure in `test/KNOWN-TOTALS.md`.
 
 | # | Point | Spec says | Built | Other option |
 |---|---|---|---|---|
-| 16 | Capital letters in a listed cell (R1) | A value outside the list raises `unreadable_cell` | A value in the list with other capitals is read as that value (`macro` as Macro, `TIKTOK` as tiktok); only a value outside the list raises the issue | Raise `unreadable_cell` for any other spelling |
-| 17 | LinkTrace B8 ("Campaign live on") unreadable (R1) | A date in another form raises `unreadable_cell` | Raised as `LinkTrace B8`; Needs attention sends it to the KOL Planner (every tab but Pieces, migration 008), though LinkTrace writes that tab | Store it empty with no issue, as LinkTrace's own text |
-| 18 | A second attempt that cannot be started (R7) | "A run that cannot be started" raises `fetch_not_started` | The same issue when the 30-minute check cannot start attempt 2; the first attempt stays aborted and its links go the next morning | Raise `read_failed` for its links instead |
-| 19 | G17 point 5: "skipped as already running after it started" | A merge asked for while one runs runs once more | Counted from `job_runs`: a merge row skipped as already running with a start at or after this merge run's start; the rerun has trigger `after merge` and does not look again | Keep a flag in the `settings` table |
-| A1 | **Clearing private cells on arrival: an addition of Thalia's Claude, not asked for by a ruling** | Spec 0.10 part 4.2 step 1: KOL grid C, U and Z (name, final rate, vetting) are dropped on arrival, never stored, logged or put in an issue (G7). No rule names Pieces C | The reader never stored them; step 2h-4 also clears KOL grid C, U, Z and **Pieces C** (the creator's name, looked up from the KOL grid) the moment the sheet arrives (`dropPrivateColumns`); the header rows are kept for check S3 | Confirm only, with no clearing; or leave Pieces C as read (it was never stored either) |
+| 16 | Capital letters in a listed cell (R1) (Approved, 18 December 2026) | A value outside the list raises `unreadable_cell` | A value in the list with other capitals is read as that value (`macro` as Macro, `TIKTOK` as tiktok); only a value outside the list raises the issue | Raise `unreadable_cell` for any other spelling |
+| 17 | LinkTrace B8 ("Campaign live on") unreadable (R1) (Approved, 18 December 2026) | A date in another form raises `unreadable_cell` | Raised as `LinkTrace B8`; Needs attention sends it to the KOL Planner (every tab but Pieces, migration 008), though LinkTrace writes that tab | Store it empty with no issue, as LinkTrace's own text |
+| 18 | A second attempt that cannot be started (R7) (Approved, 18 December 2026) | "A run that cannot be started" raises `fetch_not_started` | The same issue when the 30-minute check cannot start attempt 2; the first attempt stays aborted and its links go the next morning | Raise `read_failed` for its links instead |
+| 19 | G17 point 5: "skipped as already running after it started" (Approved, 18 December 2026) | A merge asked for while one runs runs once more | Counted from `job_runs`: a merge row skipped as already running with a start at or after this merge run's start; the rerun has trigger `after merge` and does not look again | Keep a flag in the `settings` table |
+| A1 | **Clearing private cells on arrival: an addition of Thalia's Claude, not asked for by a ruling** (Approved, 18 December 2026) | Spec 0.10 part 4.2 step 1: KOL grid C, U and Z (name, final rate, vetting) are dropped on arrival, never stored, logged or put in an issue (G7). No rule names Pieces C | The reader never stored them; step 2h-4 also clears KOL grid C, U, Z and **Pieces C** (the creator's name, looked up from the KOL grid) the moment the sheet arrives (`dropPrivateColumns`); the header rows are kept for check S3 | Confirm only, with no clearing; or leave Pieces C as read (it was never stored either) |
+
+## Step 2h-6, workbook v0.8 in the sheet reader (Thalia's Claude, 18 December 2026)
+
+Branch `claude/dazzling-maxwell-uz3kn8`, built on `step-1e-8-workbook-08` (spec 0.10 on 0.9, migration 006) with
+main (2h-5, 3f78d80 and later) merged in. Status: **readings taken, for the build manager**. Each was written here at
+the moment it was chosen. None changes a figure in `test/KNOWN-TOTALS.md`: sections 1 to 8, and the five variations
+of section 8, all match.
+
+| # | Point | Spec says | Built | Other option |
+|---|---|---|---|---|
+| Q1 | KOL grid BS (creator cost) and Pieces AP (proof link) in a v0.8 sheet | 3.2: "KOL grid BS in a v0.7 sheet; KOL grid V in a v0.6 sheet". 3.4: proof_link "Pieces AP (v0.7 only)". Silent on v0.8 | Read as in v0.7: BS and AP. The v0.8 column map keeps both (KOL grid V: "From v0.7 the cost to read is BS"; Pieces AP "Proof link"). Before this step the code tested for exactly "0.7", so a v0.8 sheet would have read V and dropped AP | Read V and drop AP for v0.8, as the code did by accident |
+| Q2 | Do `paid_line_codes` rows count in `sheet_reads` (added, changed, dropped)? | 4.5: "Added and changed count creators, paid lines and pieces"; dropped counts "rows that left the plan" | Not counted, in any of the three, so the counts mean what they meant before 0.9 (morning 1 still 27, 0, 0, 2) | Count them as rows of the plan |
+| Q3 | A LinkTrace tab code whose D names a Social plan row with no paid line (C empty, or outside 32 to 61) | R11 names only a refused line (its tab rows are not stored, no issue) and a code of another shape | Not stored; issue `code_does_not_match_row`, subject `LinkTrace row <n>`, detail "D is <row>: no paid line on that Social plan row" (KOL Planner in Needs attention) | Store nothing and raise nothing; or store the code with no line (line_no cannot be empty) |
+| Q4 | The same set-up code on two LinkTrace tab rows | Silent (`setup_code` is the key of 3.3a) | The first row is kept, the second passed over with no issue | Raise `code_does_not_match_row` for the second row |
+| Q5 | A v0.8 sheet with no LinkTrace tab | S3 checks "LinkTrace row 13"; S2 allows the tab | Row 13 is checked only when the tab is there; with no tab the sheet is read with no set-up codes (R13 then raises `no_setup_code` for a live campaign's budgeted lines). The blank v0.8 template carries the tab's header, so a tab that is there but not yet written still passes | Refuse a v0.8 sheet without the tab (`not read: tab LinkTrace is missing`) |
+
+What the step changed in the code, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| 4.2 step 1 (ranges `'Social plan'!A1:AB62`, `LinkTrace!A1:M1000`) | Code change |
+| S1 (0.8 accepted; "is not 0.6, 0.7 or 0.8") | Code change; the two tests that held the old message now hold the spec's |
+| S2 | As built (the v0.8 file names the same eleven tabs) |
+| S3 (v0.8 labels, LinkTrace row 13) | Code change |
+| S4 to S6 | As built |
+| 3.1 (thruplay_rate, paid_thruplay_target, thruplay_plan, planned_cost_per_thruplay_rp) | Code change |
+| 3.3 (key campaign and line number; Y to AB; N per ThruPlay on an Instagram CPV line; W, X empty in v0.8) | Code change |
+| 3.3a (`paid_line_codes`; in_linktrace only for a SETUP code under B24, for every version) | Code change. In v0.6 and v0.7 the parent check is new; every set-up code of the test campaign sits under its DP code, so nothing changed there |
+| 3.4 (`paid_line_no`) | Code change |
+| R1, R3 to R9 | As built |
+| R10 (end date of the line `paid_line_no` names) | Code change (same result for v0.7) |
+| R11 (v0.8 `Line nn`; tab codes `<B24>-Snn`) | Code change |
+| R12 (v0.8: the number of a stored line) | Code change |
+| R13 (`no_setup_code`) | Code change |
+| 4.5 (lines by key; codes written; a line gives up a code before another line takes it) | Code change. The last part is an addition of this step: `setup_code` is unique across lines, so a code that moves line would otherwise fail the write |
+| Part 5 (fetcher), G17, rulings R1 to R8 | As built |
