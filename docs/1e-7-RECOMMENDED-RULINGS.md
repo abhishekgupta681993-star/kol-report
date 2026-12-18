@@ -1,6 +1,8 @@
 # Step 1e-7: recommended rulings on the data jobs' open readings
 
 Written by Abhishek's Claude (build manager), 18 December 2026, 08:00 WIB, for the 10:30 session (Abhishek, Thalia).
+
+**Ruled, 18 December 2026: Abhishek approved R1 to R8 as recommended. Written into docs/SPEC-DATA-JOBS.md version 0.10, test/KNOWN-TOTALS.md section 5 and db/migrations/008_ruled_issues.sql on this branch.**
 Source: `docs/SPEC-QUESTIONS.md` on Thalia's branch `claude/peaceful-mendel-esgscl` (b883598), points 1 to 15 (sheet
 reader) and F1 to F23 (Apify fetcher), checked against spec 0.8 on main and 0.9 on `step-1e-8-workbook-08`. Nothing
 here changes the specification until Abhishek rules; the build manager then writes each ruling into the spec on this
