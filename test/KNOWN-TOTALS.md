@@ -270,3 +270,16 @@ Variations, each on its own copy of this file:
 | Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign) |
 | Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |
 | Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan O23 says Set-up code (made here), expected Paid line (number)` |
+
+### The ThruPlay plan on the screens (step 2j-7, K39)
+
+The test campaign (a v0.7 workbook) given its v0.8 copy's plan: campaigns.thruplay_plan 325,000 and paid lines 2 and 4 planned ThruPlays 250,000 and 75,000 (sum 325,000). The plan to date, or in the range, is the plan times the share of the campaign's days (as the 6-second plan, K38). ThruPlays are Meta's, so the Instagram platform shows the campaign's figures and TikTok shows no ThruPlay plan.
+
+| Selection | ThruPlays | Plan | Plan to date or in the range | Share of that plan |
+|---|---|---|---|---|
+| No plan (the v0.7 test campaign as loaded) | 54,000 | none | none | none: 'no ThruPlay plan in the workbook yet' |
+| Campaign, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
+| Campaign, 13 to 14 January | 9,000 | 325,000 | 46,429 | 19.4% |
+| Instagram, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
+| TikTok, to 14 January | 0 | none | none | none |
+

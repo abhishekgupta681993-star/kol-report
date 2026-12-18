@@ -110,6 +110,16 @@ check "dropped is for information only" "$($Q -c "select kind_group from kol_rep
 check "a resolved issue leaves Needs attention" "$($Q -c "begin; update kol_report_test.issues set resolved_at = now() where kind = 'dropped'; select count(*) from kol_report_test.v_needs_attention; rollback;" | grep -E '^[0-9]+$')" 26
 check "latest job run per job" "$($Q -c "begin; insert into kol_report_test.job_runs (job, trigger, started_at, finished_at, result) values ('fetcher','timer','2027-01-14 00:15+07','2027-01-14 00:19+07','failed'), ('fetcher','retry','2027-01-14 00:50+07','2027-01-14 00:54+07','ok'); select result from kol_report_test.v_job_latest where job = 'fetcher'; rollback;" | grep -E '^(ok|failed)$')" ok
 
+echo "   The ThruPlay plan on the screens (test/db/thruplay-check.ts, KNOWN-TOTALS section 8, step 2j-7)"
+T="$(npx tsx test/db/thruplay-check.ts 2>&1 | grep '|')"
+t() { echo "$T" | grep "^$1|" | cut -d'|' -f2-; }
+check "no plan on the v0.7 test campaign: ThruPlays, plan, plan to date, share" "$(t 'no plan on the v0.7 test campaign')" "54000,-,-,-"
+check "campaign to 14 January: 54,000 of 325,000, plan to date 232,143, 23.3%" "$(t 'campaign, to 14 January')" "54000,325000,232143,23.3"
+check "campaign 13 to 14 January: 9,000, range plan 46,429, 19.4%" "$(t 'campaign, 13 to 14 January')" "9000,325000,46429,19.4"
+check "Instagram from its paid lines' planned ThruPlays" "$(t 'Instagram, to 14 January')" "54000,325000,232143,23.3"
+check "TikTok has no ThruPlay plan" "$(t 'TikTok, to 14 January')" "0,-,-,-"
+check "no ThruPlay plan below platform level" "$(t 'creator level' | cut -d, -f2-)" "-,-,-"
+check "the plan values are put back" "$(t 'put back')" 0
 echo "   Brand sign-in and the brand wall (db/migrations/007_brand_sign_in.sql, test/db/brand-check.ts, step 4c-2)"
 check "reader cannot read sign-in codes" "$($Q -c "set role kol_report_test_reader; select count(*) from kol_report_test.sign_in_codes" 2>&1 | grep -c 'permission denied')" 1
 B="$(AUTH_TEST_MODE=1 AUTH_SECRET=test-secret-not-real ALLOWED_DOMAINS=demo-company.test npx tsx test/db/brand-check.ts 2>/dev/null | grep '|')"

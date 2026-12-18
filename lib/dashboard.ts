@@ -89,6 +89,8 @@ export type Figures = {
   shareMin: number | null; erTarget: number | null; planCpv: number | null;
   plan6s: number | null; // TikTok paid 6-second views planned for the range or to date
   target6s: number | null; // the whole TikTok paid 6-second target (Social plan N11, or the paid lines' planned 6-second views)
+  planThru: number | null; // Meta ThruPlays planned for the range or to date (K39, step 2j-7)
+  targetThru: number | null; // the whole ThruPlay plan (Social plan AA62, workbook v0.8; or the paid lines' planned ThruPlays)
   postedInRange: number; baseMissing: string[];
 };
 export type TableRow = {
@@ -160,7 +162,7 @@ const campaignTarget = (c: Row, lens: Lens) =>
 type Ctx = { sel: Selection; camps: Map<string, Row>; plat: Map<string, Row>; platTotals: Map<string, { pieces: number; lines: number }> };
 
 const ranged = (ctx: Ctx) => !!(ctx.sel.from || ctx.sel.to);
-function baseFig(ctx: Ctx, mode: Figures["mode"], rows: Row[], cs: Row[]): Omit<Figures, "target" | "plan" | "pace" | "status" | "planCpv" | "plan6s" | "target6s"> {
+function baseFig(ctx: Ctx, mode: Figures["mode"], rows: Row[], cs: Row[]): Omit<Figures, "target" | "plan" | "pace" | "status" | "planCpv" | "plan6s" | "target6s" | "planThru" | "targetThru"> {
   const lens = ctx.sel.lens;
   const parts = addParts(rows.map(pieceParts));
   const r = rates(parts);
@@ -180,18 +182,22 @@ function campaignFigures(ctx: Ctx, rows: Row[], cs: Row[]): Figures {
   const { lens } = ctx.sel;
   const b = baseFig(ctx, "campaign", rows, cs);
   let target: number | null = null, plan: number | null = null, plan6s: number | null = null, target6s: number | null = null;
+  let planThru: number | null = null, targetThru: number | null = null;
   for (const c of cs) {
     const t = campaignTarget(c, lens);
     const share = timeShare(c, ctx.sel.from, ctx.sel.to);
     if (t !== null) { target = (target ?? 0) + t; plan = (plan ?? 0) + t * share; }
     if (num(c.paid_6s_target) !== null) { target6s = (target6s ?? 0) + Number(c.paid_6s_target); plan6s = (plan6s ?? 0) + Number(c.paid_6s_target) * share; }
+    // K39 (step 2j-7): the ThruPlay plan, Social plan AA62 of a v0.8 workbook, spread over the campaign's days as K38
+    const tt = num(c.thruplay_plan);
+    if (tt) { targetThru = (targetThru ?? 0) + tt; planThru = (planThru ?? 0) + tt * share; }
   }
   const pace = b.views !== null && plan ? b.views / plan : null;
   const band = same(cs.map((c) => num(c.pace_band))) ?? 0.1;
   const budgets = cs.reduce((a, c) => a + (num(c.creator_budget_rp) ?? 0) + (num(c.paid_budget_rp) ?? 0), 0);
   const allTarget = cs.reduce((a, c) => a + (num(c.impressions_target) ?? 0), 0);
   return {
-    ...b, target, plan, pace, status: paceStatus(pace, band), plan6s, target6s,
+    ...b, target, plan, pace, status: paceStatus(pace, band), plan6s, target6s, planThru, targetThru,
     // K36: (creator budget + paid budget) / views target, against the blended cost per view only
     // and only to date: the plan spreads the budget over the whole campaign, a range's spend does not (K37)
     planCpv: (lens === "overall" || lens === "blended") && !ranged(ctx) && allTarget && budgets ? budgets / allTarget : null,
@@ -199,15 +205,15 @@ function campaignFigures(ctx: Ctx, rows: Row[], cs: Row[]): Figures {
 }
 
 /** A platform's target for the lens (K35): the campaign's target shared out by the platform's planned views. */
-function platformTarget(ctx: Ctx, mp: string, platform: string): { t: number | null; t6s: number | null } {
+function platformTarget(ctx: Ctx, mp: string, platform: string): { t: number | null; t6s: number | null; tThru: number | null } {
   const r = ctx.plat.get(`${mp}|${platform}`), c = ctx.camps.get(mp), tot = ctx.platTotals.get(mp);
-  if (!r || !c || !tot) return { t: null, t6s: null };
+  if (!r || !c || !tot) return { t: null, t6s: null, tThru: null };
   const lens = ctx.sel.lens;
   let t: number | null;
   if (lens === "organic") t = tot.pieces && num(c.organic_views_target) !== null ? Number(c.organic_views_target) * (num(r.planned_views) ?? 0) / tot.pieces : null;
   else if (lens === "paid") t = tot.lines && num(c.paid_views_target) !== null ? Number(c.paid_views_target) * (num(r.paid_line_planned_views) ?? 0) / tot.lines : null;
   else t = num(r.platform_target);
-  return { t, t6s: num(r.paid_line_planned_6s) };
+  return { t, t6s: num(r.paid_line_planned_6s), tThru: num(r.paid_line_planned_thru) || null };
 }
 
 function platformFigures(ctx: Ctx, groups: { mp: string; platform: string; rows: Row[] }[]): Figures {
@@ -215,16 +221,19 @@ function platformFigures(ctx: Ctx, groups: { mp: string; platform: string; rows:
   const cs = [...new Set(groups.map((g) => g.mp))].map((m) => ctx.camps.get(m)!).filter(Boolean);
   const b = baseFig(ctx, "platform", rows, cs);
   let target: number | null = null, plan: number | null = null, plan6s: number | null = null, target6s: number | null = null;
+  let planThru: number | null = null, targetThru: number | null = null;
   for (const g of groups) {
     const c = ctx.camps.get(g.mp);
     if (!c) continue;
-    const { t, t6s } = platformTarget(ctx, g.mp, g.platform);
+    const { t, t6s, tThru } = platformTarget(ctx, g.mp, g.platform);
     const share = timeShare(c, ctx.sel.from, ctx.sel.to);
     if (t !== null && t > 0) { target = (target ?? 0) + t; plan = (plan ?? 0) + t * share; }
     if (t6s) { target6s = (target6s ?? 0) + t6s; plan6s = (plan6s ?? 0) + t6s * share; }
+    // K39 at platform level: the paid lines' planned ThruPlays (Social plan AA, Instagram lines of a v0.8 workbook)
+    if (tThru) { targetThru = (targetThru ?? 0) + tThru; planThru = (planThru ?? 0) + tThru * share; }
   }
   const pace = b.views !== null && plan ? b.views / plan : null;
-  return { ...b, target, plan, pace, status: paceStatus(pace), planCpv: null, plan6s, target6s };
+  return { ...b, target, plan, pace, status: paceStatus(pace), planCpv: null, plan6s, target6s, planThru, targetThru };
 }
 
 function plannedFigures(ctx: Ctx, mode: "creator" | "piece", rows: Row[], planned: number | null, cs: Row[]): Figures {
@@ -239,7 +248,7 @@ function plannedFigures(ctx: Ctx, mode: "creator" | "piece", rows: Row[], planne
   }
   const pace = !paidLens && org !== null && planned ? org / planned : null;
   return {
-    ...b, target: paidLens ? null : planned, plan: null, pace, plan6s: null, target6s: null, planCpv: null,
+    ...b, target: paidLens ? null : planned, plan: null, pace, plan6s: null, target6s: null, planThru: null, targetThru: null, planCpv: null,
     status: pace === null ? null : pace < 0.9 ? "behind" : pace > 1.1 ? "ahead" : "on pace",
   };
 }
@@ -280,16 +289,20 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
   const campMap = new Map(scope.map((c) => [s(c.mp_code), c]));
   const from = sel.from || null, to = sel.to || null;
 
-  const [rangeRows, platRows, creatorRows, pieceRows, checks] = mps.length
+  const [rangeRows, platRows, thruRows, creatorRows, pieceRows, checks] = mps.length
     ? ((await Promise.all([
         sql`select * from f_piece_range(${from}::date, ${to}::date) where mp_code = any(${mps}) order by content_code`,
-        sql`select b.*, (select coalesce(sum(l.planned_views_6s), 0) from paid_lines l where l.mp_code = b.mp_code and l.platform = b.platform) as paid_line_planned_6s
+        sql`select b.*, (select coalesce(sum(l.planned_views_6s), 0) from paid_lines l where l.mp_code = b.mp_code and l.platform = b.platform) as paid_line_planned_6s,
+                   (select coalesce(sum(l.planned_thruplays), 0) from paid_lines l where l.mp_code = b.mp_code and l.platform = b.platform) as paid_line_planned_thru
             from v_by_platform b where b.mp_code = any(${mps}) order by b.platform`,
+        sql`select mp_code, thruplay_plan from campaigns where mp_code = any(${mps})`,
         sql`select mp_code, creator_key, creator_planned_views from v_creator_now where mp_code = any(${mps})`,
         sql`select * from v_piece_now where mp_code = any(${mps}) order by content_code`,
         sql`select mp_code, week_start from weekly_checks where mp_code = any(${mps})`,
       ])) as unknown as Row[][])
-    : [[], [], [], [], []];
+    : [[], [], [], [], [], []];
+  // The ThruPlay plan (K39) is not in v_campaign_now; it is read beside it and added to each campaign's row
+  for (const r of thruRows) { const c = campMap.get(s(r.mp_code)); if (c) c.thruplay_plan = r.thruplay_plan; }
   const checked = new Set(checks.map((r) => `${s(r.mp_code)}|${s(r.week_start)}`));
   const plat = new Map(platRows.map((r) => [`${s(r.mp_code)}|${s(r.platform)}`, r]));
   const platTotals = new Map<string, { pieces: number; lines: number }>();

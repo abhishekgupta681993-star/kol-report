@@ -1419,6 +1419,27 @@ w("| Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign
 w("| Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |")
 w("| Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan "
   "O23 says Set-up code (made here), expected Paid line (number)` |")
+w("")
+w("### The ThruPlay plan on the screens (step 2j-7, K39)")
+w("")
+_te = lambda day: min(1, ((day - START).days + 1) / ((END - START).days + 1))
+_aa = SOCIAL_08["AA62"]
+_lines_thru = sum(v.get("AA", 0) for v in PL_08.values())
+_t14, _t12 = campaign_row(d(14))["thru"], campaign_row(d(12))["thru"]
+_p14, _pr = _aa * _te(d(14)), _aa * (_te(d(14)) - _te(d(12)))
+w("The test campaign (a v0.7 workbook) given its v0.8 copy's plan: campaigns.thruplay_plan " + f"{_aa:,}" + " and paid "
+  "lines 2 and 4 planned ThruPlays 250,000 and 75,000 (sum " + f"{_lines_thru:,}" + "). The plan to date, or in the "
+  "range, is the plan times the share of the campaign's days (as the 6-second plan, K38). ThruPlays are Meta's, so the "
+  "Instagram platform shows the campaign's figures and TikTok shows no ThruPlay plan.")
+w("")
+w("| Selection | ThruPlays | Plan | Plan to date or in the range | Share of that plan |")
+w("|---|---|---|---|---|")
+w(f"| No plan (the v0.7 test campaign as loaded) | {_t14:,} | none | none | none: 'no ThruPlay plan in the workbook yet' |")
+w(f"| Campaign, to 14 January | {_t14:,} | {_aa:,} | {round(_p14):,} | {_t14 / _p14 * 100:.1f}% |")
+w(f"| Campaign, 13 to 14 January | {_t14 - _t12:,} | {_aa:,} | {round(_pr):,} | {(_t14 - _t12) / _pr * 100:.1f}% |")
+w(f"| Instagram, to 14 January | {_t14:,} | {_lines_thru:,} | {round(_lines_thru * _te(d(14))):,} | {_t14 / (_lines_thru * _te(d(14))) * 100:.1f}% |")
+w("| TikTok, to 14 January | 0 | none | none | none |")
+w("")
 write("check-cases.json", {
     "about": ("Demo data. One case per nightly accuracy check (spec part 14.2), each applied on its own to the "
               "fixtures of the three mornings. 'where' says whether the change goes into an input file before the jobs "
