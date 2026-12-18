@@ -2,6 +2,8 @@
 -- unreadable_cell (R1): a cell the sheet reader cannot read; its subject starts with the tab ('Pieces X12',
 -- 'Campaign B40', 'KOL grid E31', 'Social plan C35'): the Pieces tab goes to the KOL Executive, every other tab to
 -- the KOL Planner. fetch_not_started (R7): an Apify run that could not be started goes to the Build team.
+-- With workbook v0.8 (step 1e-8) it also keeps no_setup_code for Digital ops, as 006_workbook_08.sql does, so the
+-- view is the same whichever of 006 and 008 a database applies last.
 -- Same columns as 005_attention_checks.sql; no schema name is written here (spec G1); the asker's rights apply.
 
 create or replace view v_needs_attention with (security_invoker = true) as
@@ -15,7 +17,7 @@ select
     when i.kind in ('bad_link', 'posted_no_link', 'read_failed', 'link_points_elsewhere', 'handle_differs',
                     'posting_day_differs') then 'KOL Executive'
     when i.kind in ('boost_paid_line_unknown', 'boost_mismatch') then 'Digital Planner'
-    when i.kind in ('boosted_no_ad', 'organic_below_zero') then 'Digital ops'
+    when i.kind in ('boosted_no_ad', 'organic_below_zero', 'no_setup_code') then 'Digital ops'
     when i.kind in ('duplicate_paid_rows', 'paid_copy_failed') then 'Ian'
     when i.kind in ('merge_failed', 'fetch_not_started') then 'Build team'
     when i.kind = 'data_check_failed' then case when split_part(i.subject, ' ', 1) in ('C4', 'C5') then 'Ian' else 'Thalia' end

@@ -336,6 +336,7 @@ function Split({ fig, toLabel, costs }: { fig: Figures; toLabel: string | null; 
   if (!T) return <div className="note"><b>No figures yet</b>The split appears once a piece has a reading{toLabel ? " in this range" : ""}.</div>;
   const showTiktok = fig.mode !== "piece" || p.v6s !== null || fig.plan6s !== null;
   const d6 = fig.plan6s && p.v6s !== null ? p.v6s / fig.plan6s : null;
+  const dThru = fig.planThru && p.thru !== null ? p.thru / fig.planThru : null;
   return (
     <>
       <div className="big"><b>{compact(T)}</b><span className="of">views{toLabel ? ` ${toLabel}` : ""}</span></div>
@@ -372,9 +373,10 @@ function Split({ fig, toLabel, costs }: { fig: Figures; toLabel: string | null; 
           </div>
         ) : null}
         <div>
-          Meta ThruPlays <Info t="ThruPlays from the Meta ad account. The campaign workbook has no ThruPlay plan yet, so there is nothing to compare against; it appears here once the workbook carries one." />
-          <b>{p.thru ? fmt(p.thru) : "–"}</b>
-          <span className="plan">no ThruPlay plan in the workbook yet</span>
+          Meta ThruPlays <Info t="ThruPlays from the Meta ad account. Plan: the campaign's planned ThruPlays (Social plan AA62, workbook version 0.8), or at platform level its paid lines' planned ThruPlays, spread over the campaign's days. A workbook of version 0.6 or 0.7 has no ThruPlay plan." />
+          <b>{p.thru ? fmt(p.thru) : "–"}{fig.targetThru ? <span className="of"> of {compact(fig.targetThru)}</span> : null}</b>
+          {fig.planThru ? <span className={`tbar${dThru !== null && dThru < 0.9 ? " behind" : ""}`} role="img" aria-label={`${pct(dThru, 0)} of the ThruPlay plan ${toLabel ?? ""}`}><span style={{ width: `${Math.min(100, (dThru ?? 0) * 100)}%` }} /></span> : null}
+          <span className="plan">{fig.planThru ? `${!toLabel || toLabel.startsWith("to ") ? "plan to date" : "range plan"} ${compact(Math.round(fig.planThru))} · ${pct(dThru, 0)} of plan` : "no ThruPlay plan in this workbook (added in version 0.8)"}</span>
           {r.costThru !== null ? <span className="plan">{rpUnit(r.costThru)} each</span> : null}
         </div>
       </div>

@@ -10,7 +10,7 @@ export type Seed = { campaign: string; tables: Record<string, Row[]>; row_counts
 
 /** The order of spec 13.1, which is also the insert order (L4). */
 export const SEED_TABLES = [
-  "campaigns", "creators", "paid_lines", "pieces", "post_readings", "paid_ad_daily", "unmatched_ads",
+  "campaigns", "creators", "paid_lines", "paid_line_codes", "pieces", "post_readings", "paid_ad_daily", "unmatched_ads",
   "piece_daily", "campaign_daily", "issues",
 ] as const;
 
@@ -38,7 +38,7 @@ export async function loadTestCampaign(sql: postgres.Sql, seed: Seed, appEnv: st
     const T = seed.tables;
     const codes = T.pieces.map((p) => p.content_code as string);
     const ads = [...T.paid_ad_daily, ...T.unmatched_ads].map((r) => `${r.platform}|${r.account_id}|${r.ad_id}`);
-    for (const t of ["campaigns", "creators", "paid_lines", "pieces", "piece_daily", "campaign_daily", "issues"]) {
+    for (const t of ["campaigns", "creators", "paid_lines", "paid_line_codes", "pieces", "piece_daily", "campaign_daily", "issues"]) {
       await tx`delete from ${tx(t)} where mp_code = ${mp}`;
     }
     await tx`delete from post_readings where content_code = any(${codes})`;

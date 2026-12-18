@@ -7,7 +7,7 @@
    "change": {
     "Flow!A1": "version text replaced by 'version 0.5'"
    },
-   "reason": "not read: workbook version ... is not 0.6 or 0.7"
+   "reason": "not read: workbook version ... is not 0.6, 0.7 or 0.8"
   },
   {
    "check": "S2",

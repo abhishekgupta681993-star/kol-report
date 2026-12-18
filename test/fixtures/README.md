@@ -7,7 +7,9 @@ Invented data only (Demo data): client "Demo Client", brand "Demo Biscuit", five
 | File | Stands in for | Used by |
 |---|---|---|
 | `template-headers.json` | The blank v0.7 template's tab names and header labels | Sheet reader checks S2 and S3 (also used in production) |
+| `template-headers-v0.8.json` | The same for the blank v0.8 template, with LinkTrace row 13 (step 1e-8) | Sheet reader check S3 on a v0.8 sheet (also used in production) |
 | `sheets/FIXTURE-SHEET-A-morning-<n>.json` | `spreadsheets.get` and `spreadsheets.values.batchGet` (UNFORMATTED_VALUE, SERIAL_NUMBER) for the campaign's sheet on morning n | Sheet reader |
+| `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` | Morning 1 in workbook version 0.8: the same campaign, with Social plan O as the line number, set-up codes on the LinkTrace tab and the ThruPlay plan (step 1e-8) | Sheet reader (KNOWN-TOTALS section 8) |
 | `sheets/FIXTURE-SHEET-C.json` | A sheet of version 0.5 (campaign MP-2701-921) | Sheet reader, check S1 |
 | `sheet-cases.json` | Changes to morning 1 that must stop the read (S1 to S6, Google 403) | Sheet reader |
 | `linktrace-codes.json` | LinkTrace's view `kolinks_codes` (the columns the jobs read) | Sheet reader |

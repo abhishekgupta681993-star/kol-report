@@ -1,6 +1,6 @@
 # KOL Reporting: known totals of the invented test campaign
 
-Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.7 (the nightly checks of section 6 from 0.5; creator fees spread in sections 2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7).
+Step 1e-2, 17 December 2026, written by Abhishek's Claude (build manager) with `test/tools/make_fixtures.py`, which also wrote `test/fixtures/`. Every name, code, link and figure is invented (Demo data). Specification: `docs/SPEC-DATA-JOBS.md` version 0.9 (the nightly checks of section 6 from 0.5; creator fees spread in sections 2, 3 and 7 from 0.6; paid states and the run times checked in step 1e-5, 0.7; workbook version 0.8 in section 8 from 0.9).
 
 Every build of the jobs runs the three mornings below on the fixtures and must give exactly these figures. A figure that does not match is a fault in the build, or a question for the build manager; it is never fixed by editing this file or the fixtures (guide G5).
 
@@ -239,3 +239,47 @@ Each piece's figures in the range are its running totals on 14 January less thos
 | Paid spend (Rp) | 5,600,000 | 4,000,000 | 1,600,000 |
 
 Counted from 0 because the piece has no reading on 12 January (rule R3): KC-2701-902-C004, KC-2701-902-C021.
+
+## 8. Workbook version 0.8: morning 1 read from a v0.8 copy (step 1e-8)
+
+The sheet reader on `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` (13 January 2027 00:05; spec 0.9, rules S1, S3, R11, R12 and 3.3a) gives the same rows as on the v0.7 copy of morning 1 (sheet reader only, before the fetcher), except for what this section lists. Labels: `test/fixtures/template-headers-v0.8.json`.
+
+| Table | What differs from the v0.7 copy |
+|---|---|
+| campaigns | workbook_version 0.8; thruplay_rate 0.25 (I12); paid_thruplay_target 400,000 (N12); thruplay_plan 325,000 (AA62); planned_cost_per_thruplay_rp 80 (S12). Every other column the same |
+| paid_lines | The three rows below. Social plan row 34 is refused as before: O says `Line 07`, expected `Line 03` (issue code_does_not_match_row, Social plan row 34) |
+| paid_line_codes | Two rows, from the LinkTrace tab (source `linktrace tab`): DP-2701-903-S01 on line 1 (tab row 18) and DP-2701-903-S02 on line 2 (tab row 19), both in_linktrace yes, with the tab's campaign and ad group names. DP-2701-903-S04 (tab row 20) is `Not done`: not a code yet, not stored |
+| pieces | Same 19 rows and states; paid_line holds the typed `Line 01`, `Line 02`, `Line 09`; paid_line_no 1 for KC-2701-902-C001, 2 for KC-2701-902-C005 and KC-2701-902-C007, empty for KC-2701-902-C015 (issue boost_paid_line_unknown, as before) |
+| issues | setup_not_in_linktrace for DP-2701-903-S04 is not raised; no_setup_code `Line 04` is raised instead (Digital ops: line 4 has a budget, the campaign is live, and the LinkTrace tab has no recorded code for it). Every other issue the same |
+| sheet_reads | workbook_version 0.8 |
+
+| Line | Row | Platform | Buying | setup_code | Cost per view (Rp) | Cost per ThruPlay (Rp) | 1-second views planned | 6-second views planned | ThruPlay rate | ThruPlays planned | Buying exception | Campaign and ad group name | in_linktrace | line_check |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 32 | tiktok | CPV | DP-2701-903-S01 | 50 | | 1,600,000 | 400,000 | | | | empty | yes | OK |
+| 2 | 33 | instagram | CPV | DP-2701-903-S02 | | 80 | 1,000,000 | | 0.25 | 250,000 | | empty | yes | OK |
+| 4 | 35 | instagram | RF | empty | 10 | | 300,000 | | 0.25 | 75,000 | | empty | no | OK |
+
+Line 2 is Instagram Views bought on CPV: N is the cost per ThruPlay, so planned_cost_per_view_rp is empty and J (20,000,000 / 80 / 0.25 = 1,000,000) is unchanged, which keeps every planned view figure of sections 1 to 7. AA62 = 250,000 + 75,000; S12 = 20,000,000 / 250,000.
+
+Variations, each on its own copy of this file:
+
+| Change | Expected |
+|---|---|
+| LinkTrace tab row 20 (DP-2701-903-S04) J `Done` | DP-2701-903-S04 stored on line 4 with in_linktrace no (it is not in `linktrace-codes.json`); paid line 4 setup_code DP-2701-903-S04, in_linktrace no; issue setup_not_in_linktrace DP-2701-903-S04; no no_setup_code |
+| A second tab row for line 1: `Set-up code`, DP-2701-903-S03, `Social plan`, `32`, J `Done` (and DP-2701-903-S03 added to LinkTrace as SETUP under the DP code) | Line 1 has two codes in paid_line_codes; paid_lines.setup_code stays DP-2701-903-S01 (the first on the tab) |
+| Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign) |
+| Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |
+| Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan O23 says Set-up code (made here), expected Paid line (number)` |
+
+### The ThruPlay plan on the screens (step 2j-7, K39)
+
+The test campaign (a v0.7 workbook) given its v0.8 copy's plan: campaigns.thruplay_plan 325,000 and paid lines 2 and 4 planned ThruPlays 250,000 and 75,000 (sum 325,000). The plan to date, or in the range, is the plan times the share of the campaign's days (as the 6-second plan, K38). ThruPlays are Meta's, so the Instagram platform shows the campaign's figures and TikTok shows no ThruPlay plan.
+
+| Selection | ThruPlays | Plan | Plan to date or in the range | Share of that plan |
+|---|---|---|---|---|
+| No plan (the v0.7 test campaign as loaded) | 54,000 | none | none | none: 'no ThruPlay plan in this workbook (added in version 0.8)' |
+| Campaign, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
+| Campaign, 13 to 14 January | 9,000 | 325,000 | 46,429 | 19.4% |
+| Instagram, to 14 January | 54,000 | 325,000 | 232,143 | 23.3% |
+| TikTok, to 14 January | 0 | none | none | none |
+
