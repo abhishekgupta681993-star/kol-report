@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx scripts/migrate.ts",
     "load-test-campaign": "tsx scripts/load-test-campaign.ts",
+    "setting": "tsx scripts/set-setting.ts",
     "fixtures": "python3 test/tools/make_fixtures.py",
     "test:db": "bash test/db/run.sh",
     "job": "tsx scripts/run-job.ts",

@@ -338,3 +338,32 @@ What the step built, rule by rule (code change or as built):
 | M-Q7 (the merge leaves `data_check_failed` to the checks) | As built |
 | G15 (a test campaign is never checked) | As built: the checks run only for the campaigns the merge rebuilds |
 | `test/db/paid-copier.ts` (section 8: C3 by morning, issue 26, open issues 1 to 26, the seven cases through the jobs) and `test/unit/checks.test.ts` (10) | Code change |
+
+## Step 4b-4, the settings command (Thalia's Claude, 18 December 2026)
+
+Branch `claude/wonderful-bohr-2vapol`, from main 21028da. Abhishek's option 1 with A1 to A5 (Change log rows 132,
+134, 136): spec part 2 says an admin changes the settings on the site, every change in `audit_log`, but no settings
+screen exists, so `npm run setting -- <key> <value>` (`lib/settings-command.ts`, `scripts/set-setting.ts`) does it from
+the VPS through `scripts/vps/set-setting.sh` (guide F7). Status: **five assumptions, waiting for the build manager**.
+Where the spec is silent the code had to do something, so each point below is an **assumption** of Thalia's Claude,
+not a rule: it holds only until the build manager rules, and a different ruling means a code change. Each was written
+here when it was chosen. None changes a figure in `test/KNOWN-TOTALS.md` (no default changes; test:db sets
+`split_on` and sets it back), so none was put to Abhishek before building.
+
+| # | Point | Spec says | Assumption built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| S-Q1 | The values `instagram_views_field` accepts | Part 2: default `videoPlayCount`; "Step 2i-3 may change it to `igPlayCount`" | **Assumption:** Only those two, in any capital letters, stored as written in the spec | Any text | A ruling on part 2; 2i-3 settles which is used. Sure |
+| S-Q2 | The range of `paid_lag_days` and `paid_restate_days` | Part 2: defaults 1 and 14; no range | **Assumption:** Whole numbers, 0 to 14 for the lag (the loader rewrites 14 days, O3) and 0 to 90 for the restate window | No upper limit | A ruling on part 2. Fairly sure |
+| S-Q3 | `transparent_clients` through the command | Part 2 lists it with the six; it is changed on the Brand team page (4c-2), which keeps the same audit line | **Assumption:** Accepted, as the whole list of names (cleaned and sorted, as the page stores it), only of clients that have a campaign, as the page allows; the Brand team page stays the usual way | Leave it out of the command | A ruling on part 2. Fairly sure |
+| S-Q4 | The same value again | Silent | **Assumption:** Changes nothing and writes no audit line; the command says "already ..." | Write an audit line every time | A ruling on part 2. Sure |
+| S-Q5 | Which copy the command changes, and who ran it | A1 (approved): email 'vps: <user who ran it>' | **Assumption:** The wrapper takes the copy (`test` or `live`) and its own settings file, and refuses if that file's `APP_ENV` is not the copy's (`test`; `production` for live). Run with `sudo -u kolreport`, the person is sudo's `SUDO_USER` (`vps: ian`), not the site's own user | A copy chosen by the checkout only | A ruling on guide F7. Sure |
+
+What the step built, rule by rule (code change or as built):
+
+| Rule | |
+|---|---|
+| Part 2 (the six settings; an admin changes them, every change in `audit_log`) | Code change (new): the command, from the VPS, as there is no settings screen (option 1). Defaults as built (migration 001) |
+| A1 (audit line: 'vps: <user>', 'setting <key>', old and new value) | Code change (new). Assumption S-Q5 for the user |
+| A2 to A5 (when and where Ian runs it; TikTok only until 2d-5; the one-piece check; Who and Day) | As approved: the sheet and guide F7 carry them; no code |
+| M4 (`split_on` read by the merge on each run) | As built: a change takes effect at the next merge, with no restart |
+| `test/db/run.sh` section 5 (the wrapper on the test schema: set, same value again, three refusals, unknown client, wrong copy, set back) and `test/unit/settings-command.test.ts` (7) | Code change |
