@@ -7,14 +7,14 @@ itself.
 
 ## Step 2h-2, the sheet reader (Thalia's Claude, 17 December 2026)
 
-Branch `claude/peaceful-mendel-esgscl`, commit `99e14e5`, with main (spec 0.7) merged in. Status: **waiting for
-Abhishek** (to check on 18 December 2026), except point 2 and part C, which spec 0.7 settled the way they were built.
-Every other point is an assumption built as written below. None changes a figure in `test/KNOWN-TOTALS.md`: the
-invented campaign never meets points 1 and 4 to 15, and point 3 is the reading that matches it.
+Branch `claude/peaceful-mendel-esgscl`, commit `99e14e5`, with main (spec 0.7) merged in. Status: **Ruled, 18
+December 2026**: Abhishek approved rulings R1 to R8 in step 1e-7 (spec 0.10; `docs/1e-7-RECOMMENDED-RULINGS.md`).
+Point 2 and part C were settled by spec 0.7. Each point's ruling, and whether the code changed, is in "Rulings" at
+the end of this section. No figure in `test/KNOWN-TOTALS.md` changed.
 
 ### A. Needs a ruling (each changes what people see)
 
-**1. A date typed in a form the reader cannot read**
+**1. A date typed in a form the reader cannot read** (Ruled, 18 December 2026: R1, code changed in step 2h-4)
 
 | | |
 |---|---|
@@ -36,7 +36,7 @@ matches the build: `no link` for every piece without a link, the issue only for 
 | Why | Matches the known totals: C017 (not in LinkTrace, link only in the sheet) has no `link_only_in_sheet` issue |
 | Other option | Raise both, which adds an issue the known totals do not list |
 
-**3. Running twice and the run log**
+**3. Running twice and the run log** (Ruled, 18 December 2026: R2, as built)
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ matches the build: `no link` for every piece without a link, the issue only for 
 | Other option | Write no `sheet_reads` row when nothing changed; then the run strip would not show that the read happened |
 | Suggested wording for section 5 | "changes no row of any table except `job_runs` and `sheet_reads`, which gain one row per run" |
 
-**4. What "rows dropped" counts in `sheet_reads`**
+**4. What "rows dropped" counts in `sheet_reads`** (Ruled, 18 December 2026: R3, as built)
 
 | | |
 |---|---|
@@ -90,11 +90,24 @@ is the same. The build manager may want to update the table when `make_fixtures.
 If a ruling differs from what was built, the change is made on the data jobs branch (step 2h-3 continues on it) and
 `npm run test:db` is run again.
 
+### Rulings (Ruled, 18 December 2026; step 1e-7, spec 0.10)
+
+| Point | Ruling | For the code (step 2h-4) |
+|---|---|---|
+| 1 | R1: a cell that cannot be read keeps its row, stored empty, issue `unreadable_cell` (in place of `unreadable_date`) | **Code change** |
+| 2 | Spec 0.7 R6 | As built |
+| 3 | R2: every run writes its `sheet_reads` row; KNOWN-TOTALS section 5 names `job_runs` and `sheet_reads` | As built; a check that a second run adds one `sheet_reads` row per campaign was added |
+| 4 | R3: `rows_dropped` counts rows that left the plan; a piece newly marked Dropped counts as changed | As built |
+| 5, 6, 7 | Section C: a yes | As built |
+| 8, 9 | R1: a platform, size group or campaign state outside its list: the same as point 1 | **Code change** (`unreadable_cell` raised; before, the cell was stored empty with no issue) |
+| 10 to 15 | Section C: a yes | As built |
+| C | Spec 0.7 | As built |
+
 ## Step 2h-3, the Apify fetcher (Thalia's Claude, 17 December 2026)
 
-Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **waiting for Abhishek** (F1 to F5 need a ruling,
-F6 to F23 a yes). Each point was built
-as written in "Built"; none is meant to change a figure in `test/KNOWN-TOTALS.md` (the tests say whether it does).
+Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **Ruled, 18 December 2026**: Abhishek approved
+rulings R1 to R8 in step 1e-7 (spec 0.10); F10 and F16 were settled by spec 0.8 (G17, step 1e-6). Each point's ruling,
+and whether the code changed, is in "Rulings" at the end of this section. No figure in `test/KNOWN-TOTALS.md` changed.
 
 ### A. Need a ruling (security, or what people see)
 
@@ -128,3 +141,30 @@ as written in "Built"; none is meant to change a figure in `test/KNOWN-TOTALS.md
 | F21 | Format and campaign state as typed | Formats are compared without regard to capital letters (`video`, `Video`); a campaign whose state is empty (B48 unreadable) is fetched, as it is not completed | 5.1 only says "not completed" | Fetch only campaigns whose state is `live` |
 | F22 | A link answered for a piece that has since left the plan | The answer counts in `answered` and `failed` as usual; no reading is stored, as there is no piece to hold it | A reading needs a content code | Store it under the content code the run was started for (that code is not kept) |
 | F23 | `fetch_runs.started_at` and `finished_at` | Apify's own `startedAt` and `finishedAt` of the run; the job's clock only when Apify gives none | The run strip shows when Apify ran, not when the answer was read | The job's clock always |
+
+### Rulings (Ruled, 18 December 2026; step 1e-7, spec 0.10, and spec 0.8 for F10 and F16)
+
+| Point | Ruling | For the code (step 2h-4) |
+|---|---|---|
+| F1 | R4: the webhook is open without sign-in, guarded by `Bearer CRON_SECRET` | As built |
+| F2 | R5: CRON_SECRET inside the Apify start address for go-live; a webhook secret of its own after go-live (loose end) | As built; no change now |
+| F3, F4 | R6: issues close once no run of the reading date is going; a day with no answer and a day with an error both count | As built |
+| F5 | R7: a run that cannot be started raises the urgent issue `fetch_not_started` | **Code change** |
+| F10 | Spec 0.8 (G17): the check runs every 15 minutes from 00:30 to 02:30 and acts on a run still going only once it is 30 minutes old; a run that has ended is handled at once | **Code change** (it acted on every run still going at 00:45 and 01:15) |
+| F16 | Spec 0.8 (G17 point 3) | As built |
+| F6 to F9, F11 to F15, F17 to F23 | Section C: a yes | As built |
+| R8 | A branch rule on main in GitHub | No code: Abhishek's step 0-3 |
+
+## Step 2h-4, rulings and morning chain built (Thalia's Claude, 18 December 2026)
+
+Branch `claude/peaceful-mendel-esgscl`, with main (spec 0.10, G17, migrations 007 and 008) merged in. Status:
+**waiting for Abhishek** (a yes is enough for 16 to 19; A1 is an addition, named here so the merge holds no surprise).
+None changes a figure in `test/KNOWN-TOTALS.md`.
+
+| # | Point | Spec says | Built | Other option |
+|---|---|---|---|---|
+| 16 | Capital letters in a listed cell (R1) | A value outside the list raises `unreadable_cell` | A value in the list with other capitals is read as that value (`macro` as Macro, `TIKTOK` as tiktok); only a value outside the list raises the issue | Raise `unreadable_cell` for any other spelling |
+| 17 | LinkTrace B8 ("Campaign live on") unreadable (R1) | A date in another form raises `unreadable_cell` | Raised as `LinkTrace B8`; Needs attention sends it to the KOL Planner (every tab but Pieces, migration 008), though LinkTrace writes that tab | Store it empty with no issue, as LinkTrace's own text |
+| 18 | A second attempt that cannot be started (R7) | "A run that cannot be started" raises `fetch_not_started` | The same issue when the 30-minute check cannot start attempt 2; the first attempt stays aborted and its links go the next morning | Raise `read_failed` for its links instead |
+| 19 | G17 point 5: "skipped as already running after it started" | A merge asked for while one runs runs once more | Counted from `job_runs`: a merge row skipped as already running with a start at or after this merge run's start; the rerun has trigger `after merge` and does not look again | Keep a flag in the `settings` table |
+| A1 | **Clearing private cells on arrival: an addition of Thalia's Claude, not asked for by a ruling** | Spec 0.10 part 4.2 step 1: KOL grid C, U and Z (name, final rate, vetting) are dropped on arrival, never stored, logged or put in an issue (G7). No rule names Pieces C | The reader never stored them; step 2h-4 also clears KOL grid C, U, Z and **Pieces C** (the creator's name, looked up from the KOL grid) the moment the sheet arrives (`dropPrivateColumns`); the header rows are kept for check S3 | Confirm only, with no clearing; or leave Pieces C as read (it was never stored either) |

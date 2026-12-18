@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import templateHeaders from "../fixtures/template-headers.json";
-import { codeKey, creatorKey, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
+import { codeKey, creatorKey, dropPrivateColumns, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
 import type { SheetData } from "../../lib/jobs/sheet-sources";
 import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-sources";
 
@@ -120,4 +120,45 @@ test("a link held by a piece of another campaign is used twice (R7)", () => {
   if (!plan.ok) return;
   assert.equal(plan.pieces.find((p) => p.content_code === "KC-2701-902-C001")!.link_state, "used twice");
   assert.match(plan.issues.find((i) => i.kind === "bad_link" && i.subject === "KC-2701-902-C001")!.detail!, /KC-2701-999-C001 \(MP-2701-998\)/);
+});
+
+test("ruling R1: an unreadable date, platform, size group or campaign state keeps its row, empty, with unreadable_cell", () => {
+  const sheet = fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1.json");
+  const put = (range: number, top: number, col: number, row: number, v: string) => { sheet.ranges[range][row - top][col] = v; };
+  put(4, 4, 23, 5, "8 Jan 27"); // Pieces X5: a date in another form
+  put(3, 22, 4, 23, "YouTube"); // KOL grid E23: a platform outside the list
+  put(3, 22, 39, 24, "Huge"); // KOL grid AN24: a size group outside the list
+  put(3, 22, 39, 25, "macro"); // KOL grid AN25: in the list, other capitals: read as Macro
+  put(2, 1, 2, 33, "Facebook"); // Social plan C33: a paid line's platform outside the list
+  put(1, 1, 1, 48, "Paused"); // Campaign B48: a state outside the list
+  const plan = planFromSheet(sheet, ctx("2027-01-13"));
+  assert.ok(plan.ok);
+  if (!plan.ok) return;
+  assert.deepEqual(plan.issues.filter((i) => i.kind === "unreadable_cell").map((i) => `${i.subject}: ${i.detail}`).sort(), [
+    'Campaign B48: "Paused" is not Planning, Live or Completed',
+    'KOL grid AN24: "Huge" is not Mega, Macro, Micro or Nano',
+    'KOL grid E23: "YouTube" is not TikTok or Instagram',
+    'Pieces X5: "8 Jan 27" is not a date',
+    'Social plan C33: "Facebook" is not TikTok or Instagram',
+  ]);
+  assert.equal(plan.campaign.state, null);
+  assert.equal(plan.creators.find((c) => c.sheet_row === 23)!.platform, null);
+  assert.equal(plan.creators.find((c) => c.sheet_row === 24)!.size_group, null);
+  assert.equal(plan.creators.find((c) => c.sheet_row === 25)!.size_group, "Macro");
+  assert.equal(plan.paidLines.find((l) => l.sheet_row === 33)!.platform, null);
+  const c001 = plan.pieces.find((p) => p.content_code === "KC-2701-902-C001")!;
+  assert.equal(c001.date_posted, null); // kept, with the cell empty
+  assert.ok(!plan.issues.some((i) => i.kind === "unreadable_date"));
+});
+
+test("G7 (spec 0.10, 4.2): KOL grid C, U, Z and Pieces C are cleared on arrival; the header rows stay for check S3", () => {
+  const sheet = dropPrivateColumns(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1.json"));
+  const grid = sheet.ranges[3];
+  for (const r of grid.slice(1)) for (const c of [2, 20, 25]) assert.equal(r[c] ?? null, null);
+  for (const r of sheet.ranges[4].slice(1)) assert.equal(r[2] ?? null, null);
+  assert.equal(grid[0][2], "Name"); // KOL grid C22, the label
+  assert.equal(sheet.ranges[4][0][2], "Name"); // Pieces C4, the label
+  assert.ok(!JSON.stringify(sheet).includes("(name not read)") && !JSON.stringify(sheet).includes("(rate not read)"));
+  const plan = planFromSheet(sheet, ctx("2027-01-13"));
+  assert.ok(plan.ok); // the header check S3 still passes
 });

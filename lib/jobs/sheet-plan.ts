@@ -213,12 +213,32 @@ const READ_COLUMNS = {
 };
 
 const PAD = (n: number, w: number) => String(n).padStart(w, "0");
-const PLATFORMS = new Set(["tiktok", "instagram"]);
-const SIZE_GROUPS = new Set(["Mega", "Macro", "Micro", "Nano"]);
-const STATES = new Set(["planning", "live", "completed"]);
+// The values each listed cell may hold, read without regard to capital letters, stored as on the right.
+const PLATFORMS = new Map([["tiktok", "tiktok"], ["instagram", "instagram"]]);
+const SIZE_GROUPS = new Map(["Mega", "Macro", "Micro", "Nano"].map((v) => [v.toLowerCase(), v]));
+const STATES = new Map(["planning", "live", "completed"].map((v) => [v, v]));
 
 function labelOf(v: Cell): string {
   return v === null ? "" : String(v).trim();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Private columns, dropped on arrival (spec 4.2 step 1, G7)
+// ---------------------------------------------------------------------------------------------------------------
+/**
+ * Clears the private cells the moment a sheet arrives, before anything else reads it: KOL grid C (name), U (final
+ * rate) and Z (vetting), as spec 0.10 part 4.2 step 1 asks ("dropped on arrival, never stored, logged or put in an
+ * issue", G7); and Pieces C (the creator's name, looked up from the KOL grid), an addition of Thalia's Claude in step
+ * 2h-4, for the same reason. The header rows (KOL grid 22, Pieces 4) are kept: they hold labels, which check S3 reads.
+ */
+export function dropPrivateColumns(sheet: SheetData): SheetData {
+  const clear = (g: Cell[][] | undefined, cols: string[]) => {
+    if (!g) return;
+    for (let i = 1; i < g.length; i++) for (const c of cols) if (g[i] && colIndex(c) < g[i].length) g[i][colIndex(c)] = null;
+  };
+  clear(sheet.ranges[3], ["C", "U", "Z"]); // 'KOL grid'!A22:BW222: row 22 is the header
+  clear(sheet.ranges[4], ["C"]); // Pieces!A4:AQ404: row 4 is the header
+  return sheet;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -294,18 +314,26 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   const dateCell = (g: Grid, top: number, col: string, row: number, tab: string): string | null => {
     const d = readDate(at(g, top, col, row));
     if (d !== "bad") return d;
-    // Spec 4.2.2: a date in any other form is a row issue. Kept empty, and shown (kind: see the 2h-2 proof).
-    raise("unreadable_date", `${tab} ${col}${row}`, `"${String(at(g, top, col, row)).slice(0, 40)}" is not a date`);
+    // Ruling R1 (spec 4.2.2): a date in any other form: the row is kept, the cell stored empty, issue unreadable_cell.
+    raise("unreadable_cell", `${tab} ${col}${row}`, `"${String(at(g, top, col, row)).slice(0, 40)}" is not a date`);
+    return null;
+  };
+  /** Ruling R1 (spec 4.2.4): a value outside its list: the row is kept, the cell stored empty, issue unreadable_cell. */
+  const listCell = (value: string | null, allowed: Map<string, string>, subject: string, what: string): string | null => {
+    if (value === null) return null;
+    const found = allowed.get(value.toLowerCase());
+    if (found) return found;
+    raise("unreadable_cell", subject, `"${value.slice(0, 40)}" is not ${what}`);
     return null;
   };
 
   // The campaign row (3.1)
-  const liveOn = readDate(at(ltTab ?? [], 1, "B", 8));
-  const stateText = text(at(camp, 1, "B", 48))?.toLowerCase() ?? null;
+  const liveOn = dateCell(ltTab ?? [], 1, "B", 8, "LinkTrace");
+  const state = listCell(text(at(camp, 1, "B", 48)), STATES, "Campaign B48", "Planning, Live or Completed");
   const campaign: CampaignRow = {
     mp_code: ctx.mp.code, kc_code: kc, dp_code: dp || null, st_code: st, client: ctx.mp.client, brand: ctx.mp.brand,
     brand_short: ctx.mp.brand_short, title: text(at(camp, 1, "B", 14)), start_date: start, end_date: end,
-    state: stateText && STATES.has(stateText) ? stateText : null, live_on: liveOn === "bad" ? null : liveOn,
+    state, live_on: liveOn,
     impressions_target: whole(at(social, 1, "N", 8)), organic_views_target: whole(at(social, 1, "N", 9)),
     paid_views_target: whole(at(social, 1, "N", 10)), paid_6s_target: whole(at(social, 1, "N", 11)),
     organic_share_min: num(at(social, 1, "I", 9)), pace_band: num(at(social, 1, "I", 10)),
@@ -329,12 +357,12 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     if (approved.has(key)) continue; // the first Approved row of a key is the one kept
     approved.add(key);
     notApproved.delete(key);
-    const platform = text(at(kgrid, 22, "E", r))?.toLowerCase() ?? null;
-    const size = text(at(kgrid, 22, "AN", r));
+    const platform = listCell(text(at(kgrid, 22, "E", r)), PLATFORMS, `KOL grid E${r}`, "TikTok or Instagram");
+    const size = listCell(text(at(kgrid, 22, "AN", r)), SIZE_GROUPS, `KOL grid AN${r}`, "Mega, Macro, Micro or Nano");
     creators.push({
       mp_code: mpCode, creator_key: key, handle: text(at(kgrid, 22, "D", r))?.replace(/^@/, "") ?? null,
-      platform: platform && PLATFORMS.has(platform) ? platform : null, followers: whole(at(kgrid, 22, "H", r)),
-      tier: text(at(kgrid, 22, "I", r)), size_group: size && SIZE_GROUPS.has(size) ? size : null,
+      platform, followers: whole(at(kgrid, 22, "H", r)),
+      tier: text(at(kgrid, 22, "I", r)), size_group: size,
       planned_views: whole(at(kgrid, 22, "P", r)), planned_engagements: whole(at(kgrid, 22, "Q", r)),
       client_cost_rp: num(at(kgrid, 22, version === "0.7" ? "BS" : "V", r)), sheet_row: r,
     });
@@ -355,9 +383,9 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const lt = ctx.lt.get(codeKey(want));
     const inLt = !!lt && lt.kind === "SETUP";
     if (!inLt) raise("setup_not_in_linktrace", want);
-    const p = platform.toLowerCase();
+    const p = listCell(platform, PLATFORMS, `Social plan C${r}`, "TikTok or Instagram");
     paidLines.push({
-      setup_code: want, mp_code: mpCode, platform: PLATFORMS.has(p) ? p : null, objective: text(at(social, 1, "E", r)),
+      setup_code: want, mp_code: mpCode, platform: p, objective: text(at(social, 1, "E", r)),
       start_date: dateCell(social, 1, "F", r, "Social plan"), end_date: dateCell(social, 1, "G", r, "Social plan"),
       budget_rp: num(at(social, 1, "M", r)), planned_cost_per_view_rp: num(at(social, 1, "N", r)),
       planned_views_1s: whole(at(social, 1, "J", r)), planned_views_6s: whole(at(social, 1, "L", r)),

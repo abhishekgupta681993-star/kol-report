@@ -8,7 +8,8 @@ import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
 import { actorInput, adHocWebhooks, type Platform } from "../../lib/jobs/apify";
 import { fetchCheck, runEnded, startFetch } from "../../lib/jobs/fetcher";
-import type { JobOutcome } from "../../lib/jobs/index";
+import type { JobFn, JobOutcome } from "../../lib/jobs/index";
+import { runOne } from "../../lib/jobs/run";
 import { runSheetReader } from "../../lib/jobs/sheet-reader";
 import { dbLinkTrace } from "../../lib/jobs/sheet-sources";
 import { readSeed } from "../../lib/test-campaign";
@@ -18,6 +19,9 @@ import { fixtureSheets, ltRows } from "../tools/fixture-sources";
 const WEBHOOK = { url: "https://kolreport-test.example/api/jobs/apify-webhook", secret: "test-secret-not-real" };
 const at = (day: string, hm: string) => new Date(`${day}T${hm}:00+07:00`);
 const MORNINGS = [{ m: 1, day: "2027-01-13" }, { m: 2, day: "2027-01-14" }, { m: 3, day: "2027-01-15" }];
+// Spec 5.2 (0.8): the 30-minute check runs every 15 minutes from 00:30 to 02:30.
+const CHECK_TIMES = ["00:30", "00:45", "01:00", "01:15", "01:30", "01:45", "02:00", "02:15", "02:30"];
+const plus5 = (hm: string) => { const t = +hm.slice(0, 2) * 60 + +hm.slice(3) + 5; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
 
 let fail = 0;
 function check(what: string, got: unknown, want: unknown) {
@@ -56,14 +60,16 @@ async function main() {
   };
 
   /**
-   * One morning's fetch: start at 00:15; each run that ends calls the webhook (unless lostWebhooks); the 30-minute
-   * checks at 00:45 and 01:15. Returns which steps said the merge may start.
+   * One morning's fetch, as the chain runs it (spec G17): started by the sheet reader's end at 00:15; each run that
+   * ends calls the webhook five minutes later (unless lostWebhooks); the 30-minute check every 15 minutes from 00:30 to
+   * 02:30. Returns which steps said the merge may start, and the checks' details.
    */
   async function fetchMorning(s: postgres.Sql | postgres.TransactionSql, m: number, day: string, apify: FakeApify, lostWebhooks = false) {
     const o = (hm: string) => ({ trigger: "timer" as const, now: at(day, hm), apify, webhook: WEBHOOK });
     const merges: string[] = [];
+    const checks: string[] = [];
     const note = (step: string, r: JobOutcome) => { if (r.then) merges.push(step); return r; };
-    const start = note("start", await job((tx) => startFetch(tx, o("00:15")), s));
+    const start = note("start", await job((tx) => startFetch(tx, { ...o("00:15"), trigger: "after sheet_reader" }), s));
     const endAll = async (hm: string) => {
       for (const id of apify.started) {
         const st = apify.runs.get(id)!;
@@ -72,14 +78,15 @@ async function main() {
       }
     };
     await endAll("00:20");
-    note("check 00:45", await job((tx) => fetchCheck(tx, o("00:45")), s));
-    await endAll("00:50");
-    note("check 01:15", await job((tx) => fetchCheck(tx, o("01:15")), s));
-    return { start, merges };
+    for (const hm of CHECK_TIMES) {
+      checks.push(`${hm} ${note(`check ${hm}`, await job((tx) => fetchCheck(tx, o(hm)), s)).detail}`);
+      await endAll(plus5(hm));
+    }
+    return { start, merges, checks };
   }
 
   for (const { m, day } of MORNINGS) {
-    console.log(`   Morning ${m} (${day}): sheet reader 00:05, fetcher 00:15, checks 00:45 and 01:15`);
+    console.log(`   Morning ${m} (${day}): sheet reader 00:05, fetcher after it at 00:15, checks every 15 minutes 00:30 to 02:30`);
     const sheets = fixtureSheets({ "FIXTURE-SHEET-A": `sheets/FIXTURE-SHEET-A-morning-${m}.json`, "FIXTURE-SHEET-C": "sheets/FIXTURE-SHEET-C.json" });
     await sql.begin(async (tx) => {
       await tryJobLock(tx, "sheet_reader");
@@ -87,14 +94,14 @@ async function main() {
     });
 
     if (m === 1) {
-      // A lost webhook: the 00:45 check handles the ended runs instead, and leaves the same rows.
+      // A lost webhook: the first check (00:30) handles the ended runs at once, and leaves the same rows.
       const lost = await trial(async (tx) => {
         const r = await fetchMorning(tx, m, day, new FakeApify(m, day), true);
         return [await snap(tx), r.merges];
       });
       const apify = new FakeApify(m, day);
       const r = await fetchMorning(sql, m, day, apify);
-      check("morning 1, webhooks lost: the 00:45 check handles both runs, same rows, merge starts at the check", lost, [await snap(sql), ["check 00:45"]]);
+      check("morning 1, webhooks lost: the 00:30 check handles both ended runs at once, same rows, merge starts at the check", lost, [await snap(sql), ["check 00:30"]]);
       // 5.1: the exact input, nothing else, and the webhook of the four events
       const ok = apify.started.every((id) => {
         const st = apify.runs.get(id)!;
@@ -111,20 +118,28 @@ async function main() {
     } else {
       const r = await fetchMorning(sql, m, day, new FakeApify(m, day));
       check(`morning ${m}: the merge starts once, when the last run has ended`, r.merges, [m === 2 ? "webhook run-ig-2b" : "webhook run-ig-3"]);
+      if (m === 2) {
+        check("spec 5.2 (0.8): run-ig-2a is left at 00:30 (15 minutes old) and acted on at 00:45 (30 minutes after its own start)",
+          r.checks.slice(0, 2), [
+            "00:30 reading date 2027-01-13: instagram run run-ig-2a still going, started 15 minutes ago",
+            "00:45 reading date 2027-01-13: instagram run run-ig-2a aborted; started again as run-ig-2b with 4 links",
+          ]);
+      }
     }
 
     // Run twice (G10): starting again, the same webhook again and the checks again change nothing.
     const before = await snap(sql);
     const again = await trial(async (tx) => {
       const apify = new FakeApify(m, day);
-      const a = await job((t) => startFetch(t, { trigger: "timer", now: at(day, "00:15"), apify, webhook: WEBHOOK }), tx);
+      const a = await job((t) => startFetch(t, { trigger: "timer", now: at(day, "00:30"), apify, webhook: WEBHOOK }), tx);
+      const a2 = await job((t) => startFetch(t, { trigger: "after sheet_reader", now: at(day, "00:15"), apify, webhook: WEBHOOK }), tx);
       const lastRun = (await tx`select apify_run_id from fetch_runs where reading_date = ${addDays(day, -1)} order by attempt desc, platform limit 1`)[0].apify_run_id;
       const b = await job((t) => runEnded(t, lastRun, { trigger: "webhook", now: at(day, "00:20"), apify }), tx);
       await job((t) => fetchCheck(t, { trigger: "timer", now: at(day, "01:15"), apify, webhook: WEBHOOK }), tx);
-      return [await snap(tx), a.detail, b.result, apify.started.length];
+      return [await snap(tx), a.detail, a2.detail, b.result, apify.started.length];
     });
-    check(`morning ${m} run twice: no second run started, the webhook again changes nothing`, again,
-      [before, `reading date ${addDays(day, -1)}: tiktok already started, instagram already started`, "skipped", 0]);
+    check(`morning ${m} run twice: the fetcher's timer skips (G17), a second start sends nothing, the webhook again changes nothing`, again,
+      [before, "skipped: started after the sheet reader", `reading date ${addDays(day, -1)}: tiktok already started, instagram already started`, "skipped", 0]);
 
     if (m === 2) {
       // A second attempt that is still going at 01:15: aborted, marked timed out, its links read_failed (5.2).
@@ -134,8 +149,10 @@ async function main() {
         const apify = new FakeApify(2, day);
         apify.neverEnd.add("run-ig-2b");
         const o = (hm: string) => ({ trigger: "timer" as const, now: at(day, hm), apify, webhook: WEBHOOK });
-        await job((x) => startFetch(x, o("00:15")), tx);
+        await job((x) => startFetch(x, { ...o("00:15"), trigger: "after sheet_reader" }), tx);
         await job((x) => fetchCheck(x, o("00:45")), tx);
+        const w = await job((x) => fetchCheck(x, o("01:00")), tx);
+        if (!w.detail.includes("run-ig-2b still going, started 15 minutes ago")) throw new Error(`01:00 check acted on run-ig-2b: ${w.detail}`);
         const c = await job((x) => fetchCheck(x, o("01:15")), tx);
         const runs = await tx`select apify_run_id || ' ' || status || ' ' || links_sent || '/' || answered || '/' || failed as r from fetch_runs where reading_date = '2027-01-13' and platform = 'instagram' order by attempt`;
         const rf = await tx`select subject from issues where kind = 'read_failed' and resolved_at is null and subject in ('KC-2701-902-C005','KC-2701-902-C006','KC-2701-902-C007','KC-2701-902-C019') order by 1`;
@@ -191,7 +208,7 @@ async function main() {
   console.log("   Further cases (each rolled back)");
   check("G15: a test campaign's pieces are never sent", await trial(async (tx) => {
     await tx`update campaigns set is_test_data = true`;
-    const apify = new FakeApify(3, "2027-01-16");
+    const apify = new FakeApify(3, "2027-01-16", "d16-");
     const r = await job((t) => startFetch(t, { trigger: "timer", now: at("2027-01-16", "00:15"), apify, webhook: WEBHOOK }), tx);
     return [r.detail, apify.started.length, r.then];
   }), ["reading date 2027-01-15: tiktok 0 links, instagram 0 links", 0, true]);
@@ -202,15 +219,95 @@ async function main() {
   }), ["skipped", "run someone-elses-run is not one of ours", true]);
   check("5.1: Photo is not sent while read_photo_posts is off, and is sent once it is on", await trial(async (tx) => {
     await tx`update pieces set format = 'Photo' where content_code = 'KC-2701-902-C001'`;
-    const off = new FakeApify(3, "2027-01-16");
+    const off = new FakeApify(3, "2027-01-16", "d16-");
     await job((t) => startFetch(t, { trigger: "timer", now: at("2027-01-16", "00:15"), apify: off, webhook: WEBHOOK }), tx);
     const nOff = (off.runs.get(off.started[0])!.input.postURLs as string[]).length;
     await tx`delete from fetch_runs where reading_date = '2027-01-15'`;
     await tx`update settings set value = 'true'::jsonb where key = 'read_photo_posts'`;
-    const on = new FakeApify(3, "2027-01-16");
+    const on = new FakeApify(3, "2027-01-16", "d16-");
     await job((t) => startFetch(t, { trigger: "timer", now: at("2027-01-16", "00:15"), apify: on, webhook: WEBHOOK }), tx);
     return [nOff, (on.runs.get(on.started[0])!.input.postURLs as string[]).length];
   }), [4, 5]);
+
+  console.log("   The morning chain through the job runner (spec G17), 16 to 18 January 2027 (stand-in merge)");
+  {
+    const merges: string[] = [];
+    const sheets3 = fixtureSheets({ "FIXTURE-SHEET-A": "sheets/FIXTURE-SHEET-A-morning-3.json", "FIXTURE-SHEET-C": "sheets/FIXTURE-SHEET-C.json" });
+    const jobsFor = (day: string, apify: FakeApify): Record<string, JobFn> => ({
+      "sheet-reader": (tx, t) => runSheetReader(tx, { trigger: t, now: at(day, "00:05"), sheets: sheets3, linkTrace: dbLinkTrace(tx) }),
+      fetcher: (tx, t) => startFetch(tx, { trigger: t, now: at(day, t === "timer" ? "00:30" : "00:15"), apify, webhook: WEBHOOK }),
+      merge: async (_tx, t) => { merges.push(t); return { result: "ok", detail: "merge stand-in (not built until 4b-2)" }; },
+    });
+    const runsSince = async (id: number) => (await sql`select job || ' ' || trigger || ' ' || result || ': ' || detail as r from job_runs where id > ${id} order by id`).map((r) => r.r as string);
+    const lastId = async () => (await sql`select coalesce(max(id), 0)::int as n from job_runs`)[0].n as number;
+    const apify16 = new FakeApify(3, "2027-01-16", "d16-");
+    const jobs16 = jobsFor("2027-01-16", apify16);
+
+    let mark = await lastId();
+    await runOne(sql, "sheet-reader", "timer", { jobs: jobs16 });
+    check("G17 (1): a timer run of the sheet reader starts the fetcher; the merge waits for the Apify runs", [await runsSince(mark), merges], [[
+      "sheet_reader timer partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked",
+      "fetcher after sheet_reader ok: reading date 2027-01-15: tiktok 5 links, instagram 3 links",
+    ], []]);
+    for (const id of [...apify16.started]) {
+      apify16.end(id);
+      await runOne(sql, "fetcher", "webhook", { fn: (tx) => runEnded(tx, id, { trigger: "webhook", now: at("2027-01-16", "00:20"), apify: apify16 }), jobs: jobs16 });
+    }
+    check("G17 (3): the fetcher starts the merge once, when both runs have ended", merges, ["after fetcher"]);
+    mark = await lastId();
+    await runOne(sql, "fetcher", "timer", { jobs: jobs16 });
+    check("G17 (2): the fetcher's own timer at 00:30 starts nothing once the chain has started it", await runsSince(mark),
+      ["fetcher timer skipped: skipped: started after the sheet reader"]);
+    mark = await lastId();
+    await runOne(sql, "sheet-reader", "refresh", { jobs: jobs16 });
+    check("G17 (1): a Refresh run of the sheet reader starts the merge, never the fetcher", [await runsSince(mark), merges.slice(1)], [[
+      "sheet_reader refresh partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked",
+      "merge after sheet_reader ok: merge stand-in (not built until 4b-2)",
+    ], ["after sheet_reader"]]);
+
+    // The sheet reader still running (its lock held by another connection): a sheet reader run is skipped and starts
+    // nothing; the fetcher's timer waits for it.
+    const other = connect(process.env.DATABASE_URL!, { max: 1, prepare: false });
+    await other`select pg_advisory_lock(hashtext(${"sheet_reader:"} || current_schema()))`;
+    mark = await lastId();
+    await runOne(sql, "sheet-reader", "timer", { jobs: jobsFor("2027-01-17", new FakeApify(3, "2027-01-17", "d17-")) });
+    await runOne(sql, "fetcher", "timer", { jobs: jobsFor("2027-01-17", new FakeApify(3, "2027-01-17", "d17-")) });
+    await other`select pg_advisory_unlock(hashtext(${"sheet_reader:"} || current_schema()))`;
+    await other.end();
+    check("G17 (1, 2): while the sheet reader runs, a second one starts nothing and the fetcher's timer waits", await runsSince(mark), [
+      "sheet_reader timer skipped: skipped: already running",
+      "fetcher timer skipped: skipped: waiting for the sheet reader",
+    ]);
+
+    // G17 (5): a merge asked for while one runs (skipped as already running) runs once more when it ends, once.
+    mark = await lastId();
+    const asked: Record<string, JobFn> = {
+      merge: async (tx, t) => {
+        await tx`insert into job_runs (job, trigger, started_at, finished_at, result, detail)
+                 values ('merge', 'after paid_copier', clock_timestamp(), clock_timestamp(), 'skipped', 'skipped: already running')`;
+        return { result: "ok", detail: `merge stand-in, ${t}` };
+      },
+    };
+    await runOne(sql, "merge", "after fetcher", { jobs: asked });
+    check("G17 (5): the merge runs once more after a merge was skipped while it ran, and only once", await runsSince(mark), [
+      "merge after paid_copier skipped: skipped: already running", "merge after fetcher ok: merge stand-in, after fetcher",
+      "merge after paid_copier skipped: skipped: already running", "merge after merge ok: merge stand-in, after merge",
+    ]);
+
+    // Ruling R7: an Apify run that cannot be started raises one urgent fetch_not_started per platform; it closes the
+    // next morning once that morning's runs have ended.
+    const broken = new FakeApify(3, "2027-01-17", "d17-");
+    broken.start = async () => { throw new Error("Apify answered 503 for /acts/clockworks~tiktok-scraper/runs"); };
+    const r7 = await job((tx) => startFetch(tx, { trigger: "after sheet_reader", now: at("2027-01-17", "00:15"), apify: broken, webhook: WEBHOOK }));
+    const open7 = (await sql`select subject || (case when urgent then ' urgent' else '' end) || ' / ' || raised_by as k from issues
+                             where kind = 'fetch_not_started' and resolved_at is null order by 1`).map((r) => r.k);
+    const apify18 = new FakeApify(3, "2027-01-18", "d18-");
+    await job((tx) => startFetch(tx, { trigger: "after sheet_reader", now: at("2027-01-18", "00:15"), apify: apify18, webhook: WEBHOOK }));
+    for (const id of [...apify18.started]) { apify18.end(id); await job((tx) => runEnded(tx, id, { trigger: "webhook", now: at("2027-01-18", "00:20"), apify: apify18 })); }
+    const closed7 = (await sql`select count(*)::int n from issues where kind = 'fetch_not_started' and resolved_at is not null`)[0].n;
+    check("R7: a run that cannot start: partial, one urgent fetch_not_started per platform, closed the next morning", [r7.result, open7, closed7],
+      ["partial", ["Instagram 2027-01-16 urgent / fetcher", "TikTok 2027-01-16 urgent / fetcher"], 2]);
+  }
   await sql.end();
   console.log(fail ? "   Some fetcher checks failed." : "   All fetcher checks passed.");
   process.exit(fail);

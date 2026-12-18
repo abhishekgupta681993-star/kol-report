@@ -110,12 +110,32 @@ async function startRun(tx: Tx, c: Ctx, platform: Platform, rd: string, attempt:
   return run;
 }
 
-/** 00:15: one run per platform (in runs of at most 1,000 links) with every piece due a reading (5.1). */
+/**
+ * Ruling R7 (spec 5.1, part 8): an Apify run that cannot be started raises one urgent issue for the Build team, its
+ * subject the platform and reading date ("TikTok 2027-01-14"); its links are sent again the next morning.
+ */
+function notStartedIssue(platform: Platform, rd: string, links: number, why: string): Issue {
+  const name = platform === "tiktok" ? "TikTok" : "Instagram";
+  return { kind: "fetch_not_started", subject: `${name} ${rd}`, detail: `${links} links not sent: ${why}`, urgent: true };
+}
+
+/** When the sheet reader ends (or at 00:30 and 01:00 at the latest, G17): one run per platform (in runs of at most
+ * 1,000 links) with every piece due a reading (5.1). */
 export async function startFetch(tx: Tx, o: FetcherOptions): Promise<JobOutcome> {
   const c = ctxOf(o);
   const rd = readingDate(c.now);
+  // G17 point 2: the fetcher's own timer (00:30, 01:00) is only the latest start: it starts nothing once a run of the
+  // reading date has started, or while the sheet reader is still running (its lock, taken and released at once).
+  if (o.trigger === "timer") {
+    const [{ started }] = await tx`select exists (select 1 from fetch_runs where reading_date = ${rd} and attempt = 1) as started`;
+    if (started) return { result: "skipped", detail: "skipped: started after the sheet reader", then: false };
+    const [{ free }] = await tx`select pg_try_advisory_lock(hashtext(${"sheet_reader:"} || current_schema())) as free`;
+    if (!free) return { result: "skipped", detail: "skipped: waiting for the sheet reader", then: false };
+    await tx`select pg_advisory_unlock(hashtext(${"sheet_reader:"} || current_schema()))`;
+  }
   const { readPhotos } = await settings(tx);
   const parts: string[] = [];
+  const notStarted: Issue[] = [];
   let failed = 0;
   for (const platform of PLATFORMS) {
     // Nothing is retried that day beyond the 30-minute check (5.2): a second start the same morning sends nothing.
@@ -131,10 +151,13 @@ export async function startFetch(tx: Tx, o: FetcherOptions): Promise<JobOutcome>
         parts.push(`${platform} ${chunk.length} links`);
       } catch (e) {
         failed++;
-        parts.push(`${platform} ${chunk.length} links not started (${(e instanceof Error ? e.message : String(e)).slice(0, 120)})`);
+        const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);
+        parts.push(`${platform} ${chunk.length} links not started (${why})`);
+        notStarted.push(notStartedIssue(platform, rd, chunk.length, why));
       }
     }
   }
+  await raiseIssues(tx, null, RAISED_BY, notStarted, addDays(rd, 1));
   const after = await afterMorning(tx, rd, c.now);
   return {
     result: failed ? "partial" : "ok",
@@ -297,22 +320,32 @@ export async function runEnded(tx: Tx, runId: string, o: FetcherOptions): Promis
 }
 
 /**
- * The 30-minute check (5.2), at 00:45 and 01:15: a run that has ended but was not handled (a lost webhook) is handled
- * now; a first attempt still going is aborted and started once more with the links that have no reading; a second
- * attempt still going is aborted, marked timed out, and its links raised as read_failed.
+ * The 30-minute check (5.2, spec 0.8), every 15 minutes from 00:30 to 02:30: a run that has ended but was not handled
+ * (a lost webhook) is handled now; a run still going is left until it is 30 minutes old; then a first attempt is
+ * aborted and started once more with the links that have no reading, and a second attempt is aborted, marked timed
+ * out, and its links raised as read_failed.
  */
 export async function fetchCheck(tx: Tx, o: FetcherOptions): Promise<JobOutcome> {
   const c = ctxOf(o);
   const rd = readingDate(c.now);
-  const rows = (await tx`select apify_run_id, platform, reading_date, attempt, status from fetch_runs
-                         where reading_date = ${rd} and status = 'running' order by started_at, apify_run_id`) as unknown as RunRow[];
+  const rows = (await tx`select apify_run_id, platform, reading_date, attempt, status, started_at from fetch_runs
+                         where reading_date = ${rd} and status = 'running' order by started_at, apify_run_id`) as unknown as (RunRow & { started_at: Date })[];
   const parts: string[] = [];
+  const notStarted: Issue[] = [];
+  let acted = 0;
   for (const row of rows) {
     const run = await c.apify.run(row.apify_run_id);
+    // Spec 5.2 (0.8): a run that has ended (a lost webhook) is handled at once; a run still going is acted on only
+    // once it was started 30 minutes ago or more.
+    const minutes = (c.now.getTime() - new Date(row.started_at).getTime()) / 60_000;
     if (ourStatus(run.status) !== "running") {
+      acted++;
       const r = await finishRun(tx, c, row, run, "normal");
       parts.push(`${row.platform} run ${row.apify_run_id} ${r.status} (webhook not received)`);
+    } else if (minutes < 30) {
+      parts.push(`${row.platform} run ${row.apify_run_id} still going, started ${Math.floor(minutes)} minutes ago`);
     } else if (row.attempt === 1) {
+      acted++;
       const aborted = await c.apify.abort(row.apify_run_id);
       await finishRun(tx, c, row, aborted, "retry");
       const sent = linksOfInput(row.platform, await c.apify.input(row.apify_run_id)).map((l) => normaliseLink(l)!);
@@ -323,15 +356,23 @@ export async function fetchCheck(tx: Tx, o: FetcherOptions): Promise<JobOutcome>
                           where r.content_code = p.content_code and r.reading_date = ${rd} and r.error_code is null)
         order by p.post_link`).map((r) => r.post_link as string);
       if (still.length) {
-        const again = await startRun(tx, c, row.platform, rd, 2, still);
-        parts.push(`${row.platform} run ${row.apify_run_id} aborted; started again as ${again.id} with ${still.length} links`);
+        try {
+          const again = await tx.savepoint((sp) => startRun(sp, c, row.platform, rd, 2, still));
+          parts.push(`${row.platform} run ${row.apify_run_id} aborted; started again as ${again.id} with ${still.length} links`);
+        } catch (e) {
+          const why = (e instanceof Error ? e.message : String(e)).slice(0, 120);
+          parts.push(`${row.platform} run ${row.apify_run_id} aborted; attempt 2 not started (${why})`);
+          notStarted.push(notStartedIssue(row.platform, rd, still.length, why));
+        }
       } else parts.push(`${row.platform} run ${row.apify_run_id} aborted; every link already read`);
     } else {
+      acted++;
       const aborted = await c.apify.abort(row.apify_run_id);
       const r = await finishRun(tx, c, row, aborted, "timeout");
       parts.push(`${row.platform} run ${row.apify_run_id} timed out: ${r.failed} links raised as read_failed`);
     }
   }
-  const after = rows.length ? await afterMorning(tx, rd, c.now) : false;
+  await raiseIssues(tx, null, RAISED_BY, notStarted, addDays(rd, 1));
+  const after = acted ? await afterMorning(tx, rd, c.now) : false;
   return { result: "ok", detail: `reading date ${rd}: ${parts.length ? parts.join("; ") : "no run still going"}`, then: after };
 }

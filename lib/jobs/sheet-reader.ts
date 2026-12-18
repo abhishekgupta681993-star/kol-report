@@ -7,7 +7,7 @@
 import type postgres from "postgres";
 import templateHeaders from "../../test/fixtures/template-headers.json";
 import { raiseIssues as raise, type Issue } from "./issues";
-import { codeKey, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
+import { codeKey, dropPrivateColumns, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
 import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtRow, type SheetSource } from "./sheet-sources";
 import type { JobOutcome, Trigger } from "./index";
 
@@ -101,7 +101,7 @@ async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, o: Required<Om
   let sheet = null;
   let reason: string | null = null;
   try {
-    sheet = await o.sheets.read(fileId);
+    sheet = dropPrivateColumns(await o.sheets.read(fileId)); // G7: private cells cleared on arrival
   } catch (e) {
     if (!(e instanceof SheetUnreadable)) throw e;
     reason = `not read: ${e.message}`;

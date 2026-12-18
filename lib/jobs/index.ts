@@ -11,23 +11,32 @@ export type Trigger = "timer" | "refresh" | "webhook" | "retry" | `after ${JobNa
 export type JobOutcome = { result: "ok" | "partial" | "failed" | "skipped"; detail: string; then?: boolean };
 export type JobFn = (tx: postgres.TransactionSql, trigger: Trigger) => Promise<JobOutcome>;
 
-/** `then`: the job started once this one has run (spec 4 to 7: each job starts the merge). */
-type JobEntry = { job: JobName; label: string; builtIn: string; run?: JobFn; then?: string };
+/**
+ * `then`: the job started once this one has run, by the morning chain (spec G17): the name of the next job, or null
+ * for none. It is asked only for a run that was not skipped because another run held the lock (G17 point 1).
+ */
+export type Then = (trigger: Trigger, outcome: JobOutcome) => string | null;
+type JobEntry = { job: JobName; label: string; builtIn: string; run?: JobFn; then?: Then };
+
+/** The fetcher, its 30-minute check and the paid copier start the merge, unless the run holds it back (G17 3, 4). */
+const merge: Then = (_t, o) => ((o.result === "ok" || o.result === "partial") && o.then !== false ? "merge" : null);
 
 /** The names a timer passes to scripts/run-job.ts, as in scripts/vps/systemd/. */
 export const JOBS: Record<string, JobEntry> = {
+  // G17 point 1: a timer run, whatever its result, starts the fetcher; a Refresh run starts the merge instead.
   "sheet-reader": {
-    job: "sheet_reader", label: "sheet reader", builtIn: "2h-2", then: "merge",
+    job: "sheet_reader", label: "sheet reader", builtIn: "2h-2",
+    then: (trigger) => (trigger === "refresh" ? "merge" : "fetcher"),
     run: (tx, trigger) => runSheetReader(tx, { trigger }),
   },
   fetcher: {
-    job: "fetcher", label: "Apify fetcher", builtIn: "2h-3", then: "merge",
+    job: "fetcher", label: "Apify fetcher", builtIn: "2h-3", then: merge,
     run: (tx, trigger) => startFetch(tx, { trigger }),
   },
   "fetch-check": {
-    job: "fetcher", label: "Apify fetcher, 30-minute check", builtIn: "2h-3", then: "merge",
+    job: "fetcher", label: "Apify fetcher, 30-minute check", builtIn: "2h-3", then: merge,
     run: (tx, trigger) => fetchCheck(tx, { trigger }),
   },
-  "paid-copier": { job: "paid_copier", label: "paid copier", builtIn: "4b-1" },
+  "paid-copier": { job: "paid_copier", label: "paid copier", builtIn: "4b-1", then: merge },
   merge: { job: "merge", label: "merge", builtIn: "4b-2" },
 };

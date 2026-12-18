@@ -8,7 +8,7 @@ type FxRun = {
   morning: number; platform: Platform; attempt: number; runId: string; datasetId: string;
   status_at_30_minutes: string; status: string; usageTotalUsd: number; items: string | null;
 };
-type State = { fx: FxRun; status: string; input: Record<string, unknown>; webhook: Webhook; startedAt: string; finishedAt: string | null };
+type State = { fx: FxRun; id: string; datasetId: string; status: string; input: Record<string, unknown>; webhook: Webhook; startedAt: string; finishedAt: string | null };
 
 export const fixtureRuns = () => fixtureJson<{ runs: FxRun[] }>("apify/runs.json").runs;
 
@@ -18,15 +18,20 @@ export class FakeApify implements ApifyClient {
   /** Runs that stay RUNNING whatever the fixture says (to test a second attempt that times out). */
   neverEnd = new Set<string>();
 
-  constructor(private morning: number, private day: string) {}
+  private used = new Set<string>();
+
+  /** prefix: put before each run and dataset id, for a fake used on a day other than its fixture morning. */
+  constructor(private morning: number, private day: string, private prefix = "") {}
 
   async start(platform: Platform, input: Record<string, unknown>, webhook: Webhook): Promise<ApifyRun> {
-    const fx = fixtureRuns().find((r) => r.morning === this.morning && r.platform === platform && !this.runs.has(r.runId));
+    const fx = fixtureRuns().find((r) => r.morning === this.morning && r.platform === platform && !this.used.has(r.runId));
     if (!fx) throw new Error(`no fixture run left for morning ${this.morning} ${platform}`);
-    const startedAt = `${this.day}T${fx.attempt === 1 ? "00:15" : "00:45"}:05+07:00`;
-    this.runs.set(fx.runId, { fx, status: "RUNNING", input: structuredClone(input), webhook, startedAt, finishedAt: null });
-    this.started.push(fx.runId);
-    return this.view(fx.runId);
+    this.used.add(fx.runId);
+    const id = this.prefix + fx.runId;
+    const startedAt = `${this.day}T${fx.attempt === 1 ? "00:15" : "00:45"}:00+07:00`;
+    this.runs.set(id, { fx, id, datasetId: this.prefix + fx.datasetId, status: "RUNNING", input: structuredClone(input), webhook, startedAt, finishedAt: null });
+    this.started.push(id);
+    return this.view(id);
   }
 
   /** The run ends as the fixture says, unless the fixture says it is still going at 30 minutes. */
@@ -42,7 +47,7 @@ export class FakeApify implements ApifyClient {
     const s = this.runs.get(runId)!;
     const ended = s.status !== "RUNNING";
     return {
-      id: runId, status: s.status, datasetId: s.fx.datasetId, startedAt: s.startedAt, finishedAt: s.finishedAt,
+      id: runId, status: s.status, datasetId: s.datasetId, startedAt: s.startedAt, finishedAt: s.finishedAt,
       usageTotalUsd: ended ? s.fx.usageTotalUsd : null,
     };
   }
@@ -57,7 +62,7 @@ export class FakeApify implements ApifyClient {
   }
 
   async items(datasetId: string) {
-    const s = [...this.runs.values()].find((x) => x.fx.datasetId === datasetId)!;
+    const s = [...this.runs.values()].find((x) => x.datasetId === datasetId)!;
     return s.fx.items && s.status !== "RUNNING" && s.status !== "ABORTED" ? fixtureJson<Record<string, unknown>[]>(s.fx.items) : [];
   }
 

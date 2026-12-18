@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     const sql = db();
     await assertSchema(sql);
-    const out = await runOne(sql, "fetcher", "webhook", (tx) => runEnded(tx, runId, { trigger: "webhook" }));
+    const out = await runOne(sql, "fetcher", "webhook", { fn: (tx) => runEnded(tx, runId, { trigger: "webhook" }) });
     // A run the 30-minute check is handling holds the lock: 503 asks Apify to call again later.
     if (out.detail === "skipped: already running") return NextResponse.json({ ok: false, result: out.result }, { status: 503 });
     return NextResponse.json({ ok: out.result !== "failed", result: out.result }, { status: out.result === "failed" ? 500 : 200 });

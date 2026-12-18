@@ -83,14 +83,16 @@ async function main() {
       check(`morning ${m} job result`, out, { result: "partial", detail: "3 campaigns: 1 read, 1 not read, 1 no sheet linked" });
       check(`morning ${m} sheet_reads counts for ${MP} (added, changed, dropped, refused)`, Object.values(await counts()),
         m === 1 ? [27, 0, 0, 2] : m === 2 ? [0, 0, 0, 2] : [0, 1, 1, 2]);
-      // Run twice (G10, KNOWN-TOTALS section 5): same inputs and the same "now" change nothing.
+      // Run twice (G10, KNOWN-TOTALS section 5): same inputs and the same "now" change no row; the only table a second
+      // run adds to is sheet_reads, one row per campaign read or not read (ruling R2; job_runs is the runner's).
       const before = await snap(sql);
       const again = await sql.begin(async (tx) => {
+        const n0 = (await tx`select count(*)::int n from sheet_reads`)[0].n;
         await run(tx, sheetsFor(m), day);
-        const h = await snap(tx);
-        throw Object.assign(new Rollback(), { h });
-      }).catch((e) => (e instanceof Rollback ? (e as Rollback & { h: string }).h : Promise.reject(e)));
-      check(`morning ${m} run twice leaves the same rows`, again, before);
+        const v = [await snap(tx), (await tx`select count(*)::int n from sheet_reads`)[0].n - n0];
+        throw Object.assign(new Rollback(), { v });
+      }).catch((e) => (e instanceof Rollback ? (e as Rollback & { v: unknown[] }).v : Promise.reject(e)));
+      check(`morning ${m} run twice leaves the same rows; sheet_reads gains one row per campaign (R2: MP-2701-901, MP-2701-921)`, again, [before, 2]);
 
       if (m === 1) {
         // The sheet cases, each on its own copy of morning 1, read the next morning: not read, yesterday's plan stays.

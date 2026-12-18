@@ -145,7 +145,7 @@ for j in fetcher fetch-check; do
 done
 check "no merge started after a failed fetcher run" "$($Q -c "select count(*) from kol_report_test.job_runs where trigger='after fetcher'")" 0
 out="$(env -u DATABASE_URL -u DATABASE_SCHEMA -u APP_ENV "$ROOT/scripts/vps/run-job.sh" test sheet-reader 2>&1 || true)"
-check "run-job.sh test sheet-reader without its Google key: failed and logged, no merge started" "$(echo "$out" | grep -c 'sheet reader: failed, failed: GOOGLE_SERVICE_ACCOUNT_FILE is not set')$($Q -c "select count(*) from kol_report_test.job_runs where job='sheet_reader' and result='failed'")$($Q -c "select count(*) from kol_report_test.job_runs where trigger='after sheet_reader'")" 110
+check "run-job.sh test sheet-reader without its Google key: failed and logged, then the fetcher (G17: whatever its result), no merge" "$(echo "$out" | grep -c 'sheet reader: failed, failed: GOOGLE_SERVICE_ACCOUNT_FILE is not set')$($Q -c "select count(*) from kol_report_test.job_runs where job='sheet_reader' and result='failed'")$($Q -c "select count(*) from kol_report_test.job_runs where job='fetcher' and trigger='after sheet_reader' and detail like 'failed: APIFY_TOKEN is not set%'")$($Q -c "select count(*) from kol_report_test.job_runs where job='merge' and trigger like 'after %'")" 1110
 check "fetch-check logged as the fetcher" "$($Q -c "select count(*) from kol_report_test.job_runs where job='fetcher' and detail like '30-minute check:%'")" 1
 r="$("$ROOT/scripts/vps/run-job.sh" test nonsense 2>&1 || true)"
 check "unknown job refused" "$(echo "$r" | grep -c 'Unknown job')" 1
