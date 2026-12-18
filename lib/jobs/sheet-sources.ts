@@ -5,14 +5,17 @@ import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Sql } from "../db";
 
-/** The ranges of spec 4.2, in the order they are asked for and answered. */
+/**
+ * The ranges of spec 4.2, in the order they are asked for and answered. The same for every workbook version (spec
+ * 0.9): a v0.6 or v0.7 sheet's Social plan Y to AB and LinkTrace rows 11 on are read but not used.
+ */
 export const SHEET_RANGES = [
   "Flow!A1",
   "Campaign!A1:B80",
-  "'Social plan'!A1:X62",
+  "'Social plan'!A1:AB62",
   "'KOL grid'!A22:BW222",
   "Pieces!A4:AQ404",
-  "LinkTrace!A1:B10",
+  "LinkTrace!A1:M1000",
 ] as const;
 
 export function tabOfRange(range: string): string {
