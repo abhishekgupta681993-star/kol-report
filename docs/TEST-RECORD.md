@@ -161,7 +161,7 @@ Prepared on 18 December 2026 so each result drops into place. The build manager 
 | 4c-3 undone | Fri 18 Dec | Abhishek | Step 13 | member off, campaign hidden, costs hidden | to fill |
 | 4a-2 three mornings | Mon 21 Dec, 09:30 | Ian, with Ian's Claude | `journalctl -u 'kolreport*' --since "3 days ago" -o short-iso`, secrets blanked, then `node test/tools/read-run-log.js runs.txt` | every morning "as expected" (first and last days are part days) | to fill |
 | 4a-4 real figures | Mon 21 Dec, 10:00 | Asfa, with Asfa's Claude | Guide O3, for the campaign of 3-7 (only if one was linked) | every difference explained | to fill |
-| 4a-5 Apify timing | Mon 21 Dec, 11:00 | Asfa, with Asfa's Claude | One run of about 1,000 links | under 30 minutes | to fill |
+| 4a-5 Apify timing | After go-live (moved, Change log rows 137 and 140) | Asfa, with Asfa's Claude | (a) a week of live morning runs from 23 December: duration and link count, time per link; (b) one timed run once the live pool reaches a few hundred links | a projected run under 30 minutes | moved: LinkTrace holds 4 live links and 63 test links, too few for a 1,000-link run; about 20 at go-live |
 
 What each morning of the weekend should show (scripts/vps/systemd, spec G17), until the jobs not yet merged are
 built: the sheet reader once from 00:05; the fetcher after it, at the latest at 00:30 and 01:00; the 30-minute check
