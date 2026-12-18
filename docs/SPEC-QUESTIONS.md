@@ -1,0 +1,170 @@
+# Questions for the build manager: where a build met a silent specification
+
+Each builder's Claude lists here the readings it took where `docs/SPEC-DATA-JOBS.md` is silent or unclear, so that
+Abhishek and the build manager can rule on them. A ruling is written into the specification by the build manager
+(CLAUDE.md); this file then marks the point "Ruled, <date>: <answer>". Nothing here changes the specification by
+itself.
+
+## Step 2h-2, the sheet reader (Thalia's Claude, 17 December 2026)
+
+Branch `claude/peaceful-mendel-esgscl`, commit `99e14e5`, with main (spec 0.7) merged in. Status: **Ruled, 18
+December 2026**: Abhishek approved rulings R1 to R8 in step 1e-7 (spec 0.10; `docs/1e-7-RECOMMENDED-RULINGS.md`).
+Point 2 and part C were settled by spec 0.7. Each point's ruling, and whether the code changed, is in "Rulings" at
+the end of this section. No figure in `test/KNOWN-TOTALS.md` changed.
+
+### A. Needs a ruling (each changes what people see)
+
+**1. A date typed in a form the reader cannot read** (Ruled, 18 December 2026: R1, code changed in step 2h-4)
+
+| | |
+|---|---|
+| Spec says | 4.2.2: a text date is read only as `15 December 2026` or `2026-12-15`; "anything else is a row issue" |
+| The gap | Part 8 has no issue kind for it, and the spec does not say whether the row is refused or kept |
+| Built | The row is kept, that cell is stored empty, and a new issue kind `unreadable_date` is raised (subject such as `Pieces X12`, detail the text found) |
+| Why | Refusing the whole piece for one date would take its readings out of the sums; saying nothing would hide the fault |
+| Other options | (a) Refuse the row, under `code_does_not_match_row`; (b) keep the row and raise nothing |
+| Knock-on | `db/migrations/004_attention.sql` does not know the kind, so Needs attention shows it under "Build team". If the kind is approved, that view should name who acts (KOL Planner or KOL Executive) |
+
+**2. When "link only in sheet" is raised** (Ruled, 17 December 2026: spec 0.7 R6 says exactly this. R8 in 0.7 also
+matches the build: `no link` for every piece without a link, the issue only for a posted piece that is not a story.)
+
+| | |
+|---|---|
+| Spec says | R6: no link in LinkTrace and one in Pieces Y gives `link_only_in_sheet` ("Click Update from the sheet in LinkTrace") |
+| The gap | Silent on a content code that LinkTrace does not hold at all |
+| Built | Raised only when LinkTrace holds the code. A code not in LinkTrace already raises `not_in_linktrace`, which asks for the same action |
+| Why | Matches the known totals: C017 (not in LinkTrace, link only in the sheet) has no `link_only_in_sheet` issue |
+| Other option | Raise both, which adds an issue the known totals do not list |
+
+**3. Running twice and the run log** (Ruled, 18 December 2026: R2, as built)
+
+| | |
+|---|---|
+| Spec says | G12: every run is logged in `job_runs` and the job's own log (`sheet_reads`). KNOWN-TOTALS section 5: a second run "changes no row of any table except `job_runs`" |
+| The gap | The two disagree: a second run adds a `sheet_reads` row |
+| Built | Every run is logged (G12). The run-twice check compares the plan tables and the issues, not the two run logs |
+| Other option | Write no `sheet_reads` row when nothing changed; then the run strip would not show that the read happened |
+| Suggested wording for section 5 | "changes no row of any table except `job_runs` and `sheet_reads`, which gain one row per run" |
+
+**4. What "rows dropped" counts in `sheet_reads`** (Ruled, 18 December 2026: R3, as built)
+
+| | |
+|---|---|
+| Spec says | 4.5: write the counts "added, changed, dropped, refused" |
+| The gap | "Dropped" can mean pieces marked Dropped (Pieces AK) or rows that left the plan |
+| Built | Rows that left the plan: deleted, or newly marked "missing from sheet". Added and changed count creators, paid lines and pieces; the campaign row is not counted |
+| On the invented campaign | Morning 1: 27 added, 0 changed, 0 dropped, 2 refused. Morning 2: 0, 0, 0, 2. Morning 3: 0, 1, 1, 2 (the 1 dropped is C019 leaving the sheet; C010 marked Dropped is the 1 changed) |
+| Other option | Count pieces newly marked Dropped |
+
+### B. Smaller readings (unlikely in practice; a yes is enough)
+
+| # | Point | Spec says | Built | Why |
+|---|---|---|---|---|
+| 5 | Other tabs (S2) | The eleven tabs present; LinkTrace and Buzzers "allowed" | Checks only that the eleven are present; any other tab is accepted | The only reason the spec gives is "tab ... is missing" |
+| 6 | The `dropped` issue, "closed after 7 days" | Information, closed after 7 days | Open until 7 days after the morning that first saw the piece dropped | Counting from the issue's first day gives the same date |
+| 7 | One creator key Approved on two KOL grid rows | Silent | The first row is kept, no issue | LinkTrace's upload already refuses a repeated key |
+| 8 | A platform other than TikTok or Instagram (KOL grid E, Social plan C) | The tables accept only `tiktok` and `instagram` | Stored empty, row kept | Otherwise the database refuses the write and the whole campaign is not read |
+| 9 | A size group other than Mega, Macro, Micro, Nano; a campaign state (B48) other than Planning, Live, Completed | The tables accept only those | Stored empty | As 8 |
+| 10 | A boosted piece with an empty paid line (AD) | R12: names a paid line of the campaign | `boost_paid_line_unknown`, detail "AD is empty" | An empty AD names no paid line |
+| 11 | "Used twice" across campaigns (R7) | Across every campaign not completed | Leaves out test campaigns | G15: test data never affects real campaigns |
+| 12 | The dates on an issue | `first_seen` and `last_seen` are dates | The Jakarta date of the run (the morning), not the reading date | The seed does the same |
+| 13 | A piece that is no longer dropped | `dropped_on` is "set the first time" | Cleared | LinkTrace refuses a dropped piece coming back, so this should be rare |
+| 14 | The job's result on the run strip | Silent | `partial` when any campaign was not read, had no sheet linked or failed; `ok` otherwise; `failed` when LinkTrace itself cannot be read | So the strip shows amber when someone must act |
+| 15 | A read that breaks for an unexpected reason (the network drops) | G11: recorded, the job moves on | That campaign's writes are undone; a `sheet_reads` "not read" row and a `sheet_not_read` issue say "the sheet reader failed (reason)" | The Workbook owner and the build team both see it |
+
+### C. Out of date, not a gap (Settled, 17 December 2026: spec 0.7 updated the table to 00:05 and 00:15)
+
+`test/KNOWN-TOTALS.md`, "How to run the three mornings", still gives the sheet reader at 05:30 and the fetcher at
+06:00. Decision D10 moved them to 00:05 and 00:15. The tests ran at 00:05; the Jakarta date, and so every figure,
+is the same. The build manager may want to update the table when `make_fixtures.py` next runs.
+
+### How each will be settled
+
+| Points | Who | How |
+|---|---|---|
+| 1, 3, 4 | Abhishek; the build manager writes the ruling into the specification | One ruling each. For 1, also who acts in `004_attention.sql` |
+| 2 | Settled by spec 0.7 | Nothing to do |
+| 5 to 15 | Build manager | A yes, or a different reading |
+| C | Settled by spec 0.7 | Nothing to do |
+
+If a ruling differs from what was built, the change is made on the data jobs branch (step 2h-3 continues on it) and
+`npm run test:db` is run again.
+
+### Rulings (Ruled, 18 December 2026; step 1e-7, spec 0.10)
+
+| Point | Ruling | For the code (step 2h-4) |
+|---|---|---|
+| 1 | R1: a cell that cannot be read keeps its row, stored empty, issue `unreadable_cell` (in place of `unreadable_date`) | **Code change** |
+| 2 | Spec 0.7 R6 | As built |
+| 3 | R2: every run writes its `sheet_reads` row; KNOWN-TOTALS section 5 names `job_runs` and `sheet_reads` | As built; a check that a second run adds one `sheet_reads` row per campaign was added |
+| 4 | R3: `rows_dropped` counts rows that left the plan; a piece newly marked Dropped counts as changed | As built |
+| 5, 6, 7 | Section C: a yes | As built |
+| 8, 9 | R1: a platform, size group or campaign state outside its list: the same as point 1 | **Code change** (`unreadable_cell` raised; before, the cell was stored empty with no issue) |
+| 10 to 15 | Section C: a yes | As built |
+| C | Spec 0.7 | As built |
+
+## Step 2h-3, the Apify fetcher (Thalia's Claude, 17 December 2026)
+
+Branch `claude/peaceful-mendel-esgscl`, built on spec 0.7. Status: **Ruled, 18 December 2026**: Abhishek approved
+rulings R1 to R8 in step 1e-7 (spec 0.10); F10 and F16 were settled by spec 0.8 (G17, step 1e-6). Each point's ruling,
+and whether the code changed, is in "Rulings" at the end of this section. No figure in `test/KNOWN-TOTALS.md` changed.
+
+### A. Need a ruling (security, or what people see)
+
+| # | Point | Spec says | Built | Other options |
+|---|---|---|---|---|
+| F1 | The webhook address and sign-in | 5.2.1: a call without the right secret is refused | `/api/jobs/apify-webhook` is opened in `proxy.ts` (no sign-in, as Apify cannot sign in); the route refuses any call whose `Authorization` header is not `Bearer <CRON_SECRET>` (compared in constant time), and reads the run from Apify itself, never from the call's body | Keep the sign-in and rely on the 30-minute check only (no webhook); or a separate secret for the webhook |
+| F2 | Where CRON_SECRET travels | 5.1: the webhook carries CRON_SECRET in a header; the Apify key never in an address | Apify takes ad hoc webhooks only as a base64 parameter of the start address, so the secret (inside the webhook's header template) is in that parameter, sent to Apify over HTTPS. The Apify key stays in the `Authorization` header. Nothing is logged | A webhook made once in the Apify console (the secret never in an address, but set by hand per copy) |
+| F3 | When the fetcher's issues close | Part 8: a job closes its own issues when they no longer come up | Once no run of the reading date is still going, every open fetcher issue not raised that morning is closed (so C004's `read_failed` closes on morning 2, C019's `link_points_elsewhere` on morning 3) | Close after each run (the Instagram run's issues would close when the TikTok run ends, then open again) |
+| F4 | "Three reading days in a row with no figures" (A1) | Urgent then | A `read_failed` issue stays open only while the piece has no figures, so it is urgent once seen on three mornings in a row (`last_seen` 2 days after `first_seen`). A day with no answer and a day with an error both count | Count only days with an error answer (C004's day with no answer would not count) |
+| F5 | A run that cannot be started | Silent (G11: recorded, the job goes on) | The job's result is `partial` with the reason; no `fetch_runs` row (Apify gave no run id); those links get no reading that day and are sent the next morning | A `fetch_runs` row with status failed and a made-up id, so check C3 counts the links as due |
+
+### B. Smaller readings (a yes is enough)
+
+| # | Point | Built | Why | Other option |
+|---|---|---|---|---|
+| F6 | Which links a run was sent | Read back from the run's own stored input on Apify (its INPUT record); no new column | `fetch_runs` has no column for the links, and the pieces can change while a run goes | A `links` column on `fetch_runs` (spec and migration change) |
+| F7 | The fetcher started twice the same morning (G10) | A platform that already has a run for that reading date gets no second run | Otherwise a second start while the first run is going sends every link again; 5.2 says nothing else is retried that day | Send again the links that still have no figures |
+| F8 | The first attempt aborted by the 30-minute check | Answers already in are stored; no `read_failed` for its links (they go into attempt 2); `fetch_runs.failed` counts its links with no figures (4 for `run-ig-2a`, with answered 0) | Its links are not yet failed: attempt 2 reads them | `failed` empty for an aborted first attempt |
+| F9 | The second attempt timed out at 01:15 | Answers already in are stored; `read_failed` for its links that have no figures | A link that was read is not a failed read | `read_failed` for every link of the run, as the words "its links are raised" could mean |
+| F10 | The 30-minute check and a run's age | At each check (00:45 and 01:15), every run of the reading date still going is handled, whatever its age | There is no check after 01:15, so a run left for the next check would stay "running" | Only runs started at least 30 minutes before |
+| F11 | A2 fails (another post) | A3 and A4 are not checked: another post's author and day mean nothing. When A3 and A4 both fail, the flag is `handle differs` and both issues are raised | `flag` holds one value | Check all three; another order |
+| F12 | Two answers echo the same link | The first is kept, or the first with figures when an earlier one was an error | One reading per piece per day | Keep the last |
+| F13 | A piece with no format (Pieces F empty) | Not sent | 5.1 lists the formats that are sent | Treat empty as Video |
+| F14 | A post time with no zone mark | `posted_at` left empty and A4 not checked; TikTok `createTime` (Unix seconds) used when `createTimeISO` is missing | A time with no zone would be read in the server's zone (G3) | Read it as UTC |
+| F15 | The dates on the fetcher's issues | The morning of the reading (reading date + 1), not the clock when a late webhook arrives | A run handled after midnight of the next day would otherwise count as another morning | The Jakarta date of processing |
+| F16 | When nothing is sent | The merge starts straight after the 00:15 start (no run to wait for) | "Once both platforms' runs have ended" holds at once | Do not start the merge |
+| F17 | Webhook while the 30-minute check holds the lock (G9) | `job_runs` says skipped, and the route answers 503 so Apify calls again later; a call for a run that is not ours is answered 200 and changes nothing | A skipped webhook would otherwise leave the run to the next check | Answer 200 and rely on the check |
+| F18 | The first good answer sets `platform_post_id` (A2) | Any answer with no error and not flagged `other post` sets it, a `handle differs` or `posting day differs` answer included | Those answers are the right post, only with another author name or day; matches the seed (C003, C004) | Only an answer that passes A3 and A4 |
+| F19 | An answer with no post id | A2 is not checked and `platform_post_id` is not set; the figures are stored | Nothing to compare | Treat it as an error answer |
+| F20 | `instagram_views_field` names a field the answer does not have | The reading is stored with empty views (still a row without an error) | The setting is changed only by an admin, after step 2i-3 | Refuse the setting, or store the row as an error so it is fetched again |
+| F21 | Format and campaign state as typed | Formats are compared without regard to capital letters (`video`, `Video`); a campaign whose state is empty (B48 unreadable) is fetched, as it is not completed | 5.1 only says "not completed" | Fetch only campaigns whose state is `live` |
+| F22 | A link answered for a piece that has since left the plan | The answer counts in `answered` and `failed` as usual; no reading is stored, as there is no piece to hold it | A reading needs a content code | Store it under the content code the run was started for (that code is not kept) |
+| F23 | `fetch_runs.started_at` and `finished_at` | Apify's own `startedAt` and `finishedAt` of the run; the job's clock only when Apify gives none | The run strip shows when Apify ran, not when the answer was read | The job's clock always |
+
+### Rulings (Ruled, 18 December 2026; step 1e-7, spec 0.10, and spec 0.8 for F10 and F16)
+
+| Point | Ruling | For the code (step 2h-4) |
+|---|---|---|
+| F1 | R4: the webhook is open without sign-in, guarded by `Bearer CRON_SECRET` | As built |
+| F2 | R5: CRON_SECRET inside the Apify start address for go-live; a webhook secret of its own after go-live (loose end) | As built; no change now |
+| F3, F4 | R6: issues close once no run of the reading date is going; a day with no answer and a day with an error both count | As built |
+| F5 | R7: a run that cannot be started raises the urgent issue `fetch_not_started` | **Code change** |
+| F10 | Spec 0.8 (G17): the check runs every 15 minutes from 00:30 to 02:30 and acts on a run still going only once it is 30 minutes old; a run that has ended is handled at once | **Code change** (it acted on every run still going at 00:45 and 01:15) |
+| F16 | Spec 0.8 (G17 point 3) | As built |
+| F6 to F9, F11 to F15, F17 to F23 | Section C: a yes | As built |
+| R8 | A branch rule on main in GitHub | No code: Abhishek's step 0-3 |
+
+## Step 2h-4, rulings and morning chain built (Thalia's Claude, 18 December 2026)
+
+Branch `claude/peaceful-mendel-esgscl`, with main (spec 0.10, G17, migrations 007 and 008) merged in. Status:
+**waiting for Abhishek** (a yes is enough for 16 to 19; A1 is an addition, named here so the merge holds no surprise).
+None changes a figure in `test/KNOWN-TOTALS.md`.
+
+| # | Point | Spec says | Built | Other option |
+|---|---|---|---|---|
+| 16 | Capital letters in a listed cell (R1) | A value outside the list raises `unreadable_cell` | A value in the list with other capitals is read as that value (`macro` as Macro, `TIKTOK` as tiktok); only a value outside the list raises the issue | Raise `unreadable_cell` for any other spelling |
+| 17 | LinkTrace B8 ("Campaign live on") unreadable (R1) | A date in another form raises `unreadable_cell` | Raised as `LinkTrace B8`; Needs attention sends it to the KOL Planner (every tab but Pieces, migration 008), though LinkTrace writes that tab | Store it empty with no issue, as LinkTrace's own text |
+| 18 | A second attempt that cannot be started (R7) | "A run that cannot be started" raises `fetch_not_started` | The same issue when the 30-minute check cannot start attempt 2; the first attempt stays aborted and its links go the next morning | Raise `read_failed` for its links instead |
+| 19 | G17 point 5: "skipped as already running after it started" | A merge asked for while one runs runs once more | Counted from `job_runs`: a merge row skipped as already running with a start at or after this merge run's start; the rerun has trigger `after merge` and does not look again | Keep a flag in the `settings` table |
+| A1 | **Clearing private cells on arrival: an addition of Thalia's Claude, not asked for by a ruling** | Spec 0.10 part 4.2 step 1: KOL grid C, U and Z (name, final rate, vetting) are dropped on arrival, never stored, logged or put in an issue (G7). No rule names Pieces C | The reader never stored them; step 2h-4 also clears KOL grid C, U, Z and **Pieces C** (the creator's name, looked up from the KOL grid) the moment the sheet arrives (`dropPrivateColumns`); the header rows are kept for check S3 | Confirm only, with no clearing; or leave Pieces C as read (it was never stored either) |
