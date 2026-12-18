@@ -25,7 +25,7 @@ above). Each round ends with a line "Round ...: N of N pass". Any FAIL: copy the
 
 | # | Where | Do | Expect |
 |---|---|---|---|
-| 1 | Normal window, staff, Brand team access | Add a brand team member: your test address, brand Demo Biscuit. Make MP-2701-901 visible. Leave Demo Client on "Show costs" (costs hidden) | Each change shows a green line |
+| 1 | Normal window, staff, Brand team access | Add a brand team member: your test address, brand Demo Biscuit. Make MP-2701-901 visible. Check Demo Client's costs are **hidden**: its button must read "Show costs" (the button names what a click would do); do not click it | Each change shows a green line |
 | 2 | Private window | Sign in with "Send me a code" and the code from your inbox | The dashboard opens, no Needs attention, no run strip |
 | 3 | Private window, Console | Paste the script, type `visible` | All pass |
 | 4 | Staff window | Transparent clients: Demo Client, Show costs | Green line |
