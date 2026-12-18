@@ -45,8 +45,8 @@ Q="$PSQL -d kol -tA"
 fail=0
 check() { if [ "$2" = "$3" ]; then echo "  ok   $1: $2"; else echo "  FAIL $1: got $2, want $3"; fail=1; fi; }
 check "tables without row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r' and not relrowsecurity")" 0
-check "tables in the test schema (20 of spec part 3, plus schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 21
-check "reader policies" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 20
+check "tables in the test schema (20 of spec part 3, sign_in_codes, schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 22
+check "reader policies (none on sign_in_codes)" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 20
 check "settings rows" "$($Q -c "select count(*) from kol_report_test.settings")" 6
 check "campaign marked test data" "$($Q -c "select is_test_data from kol_report_test.campaigns")" t
 check "issues not marked" "$($Q -c "select count(*) from kol_report_test.issues where not is_test_data")" 0
@@ -68,9 +68,9 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql, 007_brand_sign_in.sql, 008_ruled_issues.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
-check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 21
+check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 22
 V="$PSQL -d kol -tA -F, -c"
 echo "   Workbook version 0.8 (db/migrations/006_workbook_08.sql, spec 0.9, step 1e-8)"
 check "paid lines keyed by campaign and line number" "$($V "select string_agg(line_no || ':' || coalesce(setup_code, '-'), ' ' order by line_no) from kol_report_test.paid_lines")" "1:DP-2701-903-S01 2:DP-2701-903-S02 4:DP-2701-903-S04"
@@ -105,9 +105,37 @@ echo "   Needs attention and the run (db/migrations/004_attention.sql, step 2j-3
 check "v_needs_attention holds the 24 open issues and 3 unmatched ads" "$($Q -c "select count(*) from kol_report_test.v_needs_attention")" 27
 check "who acts: read failed, unmatched ad, data check" "$($Q -c "select string_agg(who, ',' order by kind) from (select distinct kind, who from kol_report_test.v_needs_attention where kind in ('read_failed','unmatched_ad','data_check_failed')) x")" "Thalia,KOL Executive,Digital ops"
 check "data checks C4 and C5 go to Ian, C7 is information (005, step 1e-5)" "$($Q -c "begin; insert into kol_report_test.issues (kind, mp_code, subject, is_test_data) values ('data_check_failed','MP-2701-901','C4 TikTok',true),('data_check_failed','MP-2701-901','C5 Meta',true),('data_check_failed','MP-2701-901','C7 KC-2701-902-C021',true); select string_agg(subject || '=' || who || '/' || kind_group, ',' order by subject) from kol_report_test.v_needs_attention where subject in ('C4 TikTok','C5 Meta','C7 KC-2701-902-C021'); rollback;" | grep -E '^C4')" "C4 TikTok=Ian/fix,C5 Meta=Ian/fix,C7 KC-2701-902-C021=Thalia/know"
+check "unreadable cell: Pieces to the KOL Executive, other tabs to the KOL Planner; Apify not started to the Build team (008, step 1e-7)" "$($Q -c "begin; insert into kol_report_test.issues (kind, mp_code, subject, is_test_data) values ('unreadable_cell','MP-2701-901','Pieces X12',true),('unreadable_cell','MP-2701-901','Campaign B40',true),('fetch_not_started','MP-2701-901','TikTok 2027-01-14',true); select string_agg(subject || '=' || who || '/' || kind_group, ',' order by subject) from kol_report_test.v_needs_attention where kind in ('unreadable_cell','fetch_not_started'); rollback;" | grep -E '^Campaign')" "Campaign B40=KOL Planner/fix,Pieces X12=KOL Executive/fix,TikTok 2027-01-14=Build team/fix"
 check "dropped is for information only" "$($Q -c "select kind_group from kol_report_test.v_needs_attention where kind = 'dropped'")" know
 check "a resolved issue leaves Needs attention" "$($Q -c "begin; update kol_report_test.issues set resolved_at = now() where kind = 'dropped'; select count(*) from kol_report_test.v_needs_attention; rollback;" | grep -E '^[0-9]+$')" 26
 check "latest job run per job" "$($Q -c "begin; insert into kol_report_test.job_runs (job, trigger, started_at, finished_at, result) values ('fetcher','timer','2027-01-14 00:15+07','2027-01-14 00:19+07','failed'), ('fetcher','retry','2027-01-14 00:50+07','2027-01-14 00:54+07','ok'); select result from kol_report_test.v_job_latest where job = 'fetcher'; rollback;" | grep -E '^(ok|failed)$')" ok
+
+echo "   Brand sign-in and the brand wall (db/migrations/007_brand_sign_in.sql, test/db/brand-check.ts, step 4c-2)"
+check "reader cannot read sign-in codes" "$($Q -c "set role kol_report_test_reader; select count(*) from kol_report_test.sign_in_codes" 2>&1 | grep -c 'permission denied')" 1
+B="$(AUTH_TEST_MODE=1 AUTH_SECRET=test-secret-not-real ALLOWED_DOMAINS=demo-company.test npx tsx test/db/brand-check.ts 2>/dev/null | grep '|')"
+b() { echo "$B" | grep "^$1|" | cut -d'|' -f2-; }
+[ -z "$(b error)" ] || echo "  FAIL brand check stopped: $(b error)"
+check "a company address cannot be a brand member" "$(b 'company address refused')" yes
+check "a brand that has no campaign cannot be ticked" "$(b 'unknown brand refused')" yes
+check "listed with one brand" "$(b listed)" "Demo Biscuit"
+check "an unlisted address gets no code" "$(b 'unlisted address')" not_sent
+check "a listed address gets a code" "$(b 'listed address')" sent
+check "one code stored, as a hash only" "$(b 'codes stored, hash only')" "1:0"
+check "wrong, wrong, right, then the code is used up" "$(b 'wrong, wrong, right, used')" "wrong,wrong,ok,used"
+check "five wrong tries lock the code" "$(b 'five wrong tries lock the code')" too_many
+check "a third code within 15 minutes is sent" "$(b 'third code in 15 minutes')" sent
+check "a fourth code within 15 minutes is refused" "$(b 'fourth code in 15 minutes')" too_many
+check "a hidden campaign shows nothing to its brand" "$(b 'campaigns before visible')" 0
+check "made visible, it shows" "$(b 'campaigns once visible')" 1
+check "no work lists, run strip or trace for the brand" "$(b 'no work lists, run strip or trace')" "0,0,true"
+check "costs hidden and none left in the page data" "$(b 'costs hidden, none left in the data')" "false,0"
+check "views still shown (KNOWN-TOTALS, 14 January)" "$(b 'views still shown')" 1516000
+check "content level: no trace or screenshot check, no costs" "$(b 'content level: no trace, costs gone')" "true,0,0"
+check "another brand of the same client sees nothing" "$(b 'another brand sees nothing')" 0
+check "a transparent client's costs are shown" "$(b 'transparent client: costs shown')" "true,true"
+check "switched off: no screens, no code" "$(b 'switched off')" "true,none"
+check "every admin change is logged (list, visible, transparent, switch off)" "$(b 'admin changes logged')" 4
+check "the check leaves nothing behind" "$($Q -c "select (select count(*) from kol_report_test.users where role='brand') + (select count(*) from kol_report_test.sign_in_codes) + (select count(*) from kol_report_test.campaigns where visible_to_brand)")" 0
 
 echo "5. Server scripts (scripts/vps), against a stand-in /srv and /etc"
 STAND="$DATA/stand"; mkdir -p "$STAND/srv" "$STAND/etc"; ln -s "$ROOT" "$STAND/srv/test"

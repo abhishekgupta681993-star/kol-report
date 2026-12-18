@@ -1226,7 +1226,8 @@ w("")
 w("## 5. Run twice")
 w("")
 w("Running any job a second time straight after the first, with the same inputs and the same \"now\", changes no "
-  "row of any table except `job_runs` (spec G10).")
+  "row of any table except `job_runs` and `sheet_reads`, which gain one row per run (spec G10; ruling R2, step 1e-7, "
+  "18 December 2026).")
 w("")
 w("## 6. The nightly accuracy checks (spec part 14.2)")
 w("")

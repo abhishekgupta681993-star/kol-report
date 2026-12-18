@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type Parts, type Rates } from "@/lib/figures";
 import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format";
 import { issueItem, loadRuns, runStrip, type AttentionItem, type StripItem } from "@/lib/attention";
+import { brandCampaigns, costsShown, stripCosts } from "@/lib/brand-wall";
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
 export type LevelKey = (typeof CHAIN)[number];
@@ -118,6 +119,7 @@ export type Dashboard = {
   trace: Trace | null; shots: Shot[]; readings: Reading[];
   strip: StripItem[]; // the morning's run, for everyone (step 2j-3)
   attention: AttentionItem[]; // Needs attention for the selection, for whoever runs the site (step 2j-3)
+  costs: boolean; // false on a brand member's screen for a client not set as transparent: every cost is emptied (4c-2)
 };
 
 function pieceParts(p: Row): Parts {
@@ -260,9 +262,14 @@ export function pieceChip(p: Row, asOf: string | null, campaignState: string): C
   return { tone: "up", text: "Live" };
 }
 
-export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promise<Dashboard> {
+/** A brand team member's view (step 4c-2): their listed brands and the clients whose costs may be shown. */
+export type BrandViewer = { brands: string[]; transparentClients: string[] };
+
+export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?: BrandViewer): Promise<Dashboard> {
   const sql = sqlIn ?? db();
-  const all = (await sql`select * from v_campaign_now order by client, brand, start_date, mp_code`) as unknown as Row[];
+  const every = (await sql`select * from v_campaign_now order by client, brand, start_date, mp_code`) as unknown as Row[];
+  // The brand wall (guide I5): a brand member's screens start from the visible campaigns of their brands only
+  const all = brand ? brandCampaigns(every, brand.brands) : every;
   // A range keeps the campaigns that run during it, in Live and All campaigns alike
   const overlaps = (c: Row) => (!sel.from || s(c.end_date) >= sel.from) && (!sel.to || s(c.start_date) <= sel.to);
   const shown = all.filter((c) => (sel.status === "all" || s(c.state) === "live" || s(c.mp_code) === sel.mp) && (overlaps(c) || s(c.mp_code) === sel.mp));
@@ -466,6 +473,16 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
     }
   }
 
+  if (brand) {
+    // No run strip, no work lists, no trace or screenshot check for the brand team (guide I5); costs only for a
+    // client set as transparent
+    const d: Dashboard = {
+      sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
+      fig, piece, curve, next, topCreators, top, trace: null, shots: [], readings, strip: [], attention: [], costs: true,
+    };
+    return costsShown(scope, brand.transparentClients) ? d : { ...stripCosts(d), updatedAt, costs: false };
+  }
+
   // The run strip and Needs attention (step 2j-3)
   const runs = await loadRuns(scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), sql);
   const strip = runStrip(runs, scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), asOf, paidTo);
@@ -473,7 +490,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql): Promi
 
   return {
     sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
-    fig, piece, curve, next, topCreators, top, trace, shots, readings, strip, attention,
+    fig, piece, curve, next, topCreators, top, trace, shots, readings, strip, attention, costs: true,
   };
 }
 

@@ -24,8 +24,9 @@ const VIEWS: Record<Lens, string> = { overall: "Total views", organic: "Organic 
 const ER: Record<Lens, string> = { overall: "Organic eng. rate", organic: "Organic eng. rate", paid: "Paid eng. rate", blended: "Blended eng. rate" };
 const CPV: Record<Lens, string> = { overall: "Cost per view", organic: "Organic cost per view", paid: "Paid cost per view", blended: "Cost per view" };
 
-export default function NextTable({ rows, title, pieceMode, isPieces, lens = "overall", one: oneName, noSort = false }: {
+export default function NextTable({ rows, title, pieceMode, isPieces, lens = "overall", one: oneName, noSort = false, costs = true }: {
   rows: NextRow[]; title: string; pieceMode: boolean; isPieces: boolean; lens?: Lens; one?: string; noSort?: boolean;
+  costs?: boolean; // false on a brand member's screen for a client not set as transparent (step 4c-2)
 }) {
   const [sortKey, setSortKey] = useState<Key>("views");
   const [dir, setDir] = useState(-1);
@@ -47,7 +48,7 @@ export default function NextTable({ rows, title, pieceMode, isPieces, lens = "ov
     lens === "overall" ? { k: "split", t: "Organic and paid", n: false } : { k: "share", t: "Organic share", n: true },
     { k: "pace", t: paceName, n: false },
     { k: "er", t: ER[lens], n: true },
-    { k: "cpv", t: CPV[lens], n: true },
+    ...(costs ? [{ k: "cpv" as Key, t: CPV[lens], n: true }] : []),
     { k: "posted", t: isPieces ? "Status" : "Pieces posted", n: !isPieces },
   ];
   const setSort = (k: Key) => {
@@ -75,7 +76,7 @@ export default function NextTable({ rows, title, pieceMode, isPieces, lens = "ov
         </select>
       </div>}
       <table className="data">
-        <caption className="sr">{title} with {VIEWS[lens].toLowerCase()}, {lens === "overall" ? "the organic and paid split" : "organic share"}, pace, engagement rate, cost per view and pieces; open a row to go to that level</caption>
+        <caption className="sr">{title} with {VIEWS[lens].toLowerCase()}, {lens === "overall" ? "the organic and paid split" : "organic share"}, pace, engagement rate, {costs ? "cost per view " : ""}and pieces; open a row to go to that level</caption>
         <thead>
           <tr>
             {cols.map((c) => (noSort || (isPieces && c.k === "posted")) ? <th key={c.k} scope="col" className={c.n ? "n" : ""}>{c.t}</th> : (
@@ -98,7 +99,7 @@ export default function NextTable({ rows, title, pieceMode, isPieces, lens = "ov
                 : <td className="n" data-l="Organic share">{r.share === null ? "–" : <span className={`heat ${r.shareMin !== null && r.share < r.shareMin ? "lo" : ""}`}>{pct(r.share)}</span>}</td>}
               <td data-l={paceName}>{paceChip(r)}</td>
               <td className="n" data-l={ER[lens]}>{heat(r.er, r.erRef)}</td>
-              <td className="n" data-l={CPV[lens]}>{rpu(r.cpv)}</td>
+              {costs ? <td className="n" data-l={CPV[lens]}>{rpu(r.cpv)}</td> : null}
               {isPieces
                 ? <td data-l="Status">{r.chip ? <span className={`chip ${r.chip.tone}`}>{r.chip.text}</span> : "–"}</td>
                 : <td className="n" data-l="Pieces posted">{r.posted}</td>}

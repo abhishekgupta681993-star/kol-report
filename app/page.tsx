@@ -7,9 +7,11 @@
 // this screen: every figure is views (Abhishek's review, 17 December 2026). Needs attention, the run strip and How it
 // works (its own page, /how) come from step 2j-3.
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/auth";
-import { requireStaff } from "@/lib/auth/current";
+import { requireViewer } from "@/lib/auth/current";
+import { brandScope } from "@/lib/brand";
 import { ALL_NAME, CHAIN, LENSES, LENS_NAME, LEVEL_NAME, hrefFor, loadDashboard, readSelection, type Dashboard, type Figures, type TableRow } from "@/lib/dashboard";
 import { compact, dayLong, dayShort, fmt, pct, rangeLabel, rp, rpUnit, whenWib } from "@/lib/format";
 import DateRange from "./_dash/DateRange";
@@ -22,12 +24,16 @@ export const dynamic = "force-dynamic";
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function Home({ searchParams }: { searchParams: SP }) {
-  const me = await requireStaff();
+  const me = await requireViewer();
   const sp = await searchParams;
   const sel = readSelection(sp);
+  const staff = me.role !== "brand";
+  // A brand team member's screens hold only their brands' visible campaigns (the brand wall, guide I5)
+  const bs = staff ? null : await brandScope(me.email);
+  if (!staff && !bs) redirect("/sign-in?error=switched_off");
   let d: Dashboard | null = null;
   try {
-    d = await loadDashboard(sel);
+    d = await loadDashboard(sel, undefined, bs ? { brands: bs.brands, transparentClients: bs.transparentClients } : undefined);
   } catch (e) {
     console.error("dashboard:", e instanceof Error ? e.message : e);
   }
@@ -40,9 +46,9 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
         <span className="spacer" />
         {d?.updatedAt ? <span className="pill"><span className="dot" aria-hidden="true" />Sheet read {whenWib(d.updatedAt)}</span> : null}
         <span className="me">
-          <Link className="btn sm" href="/how">How it works</Link>
+          {staff ? <Link className="btn sm" href="/how">How it works</Link> : null}
           {me.email}
-          {me.role === "admin" ? <Link className="btn sm" href="/admin/users">Staff access</Link> : null}
+          {me.role === "admin" ? <><Link className="btn sm" href="/admin/users">Staff access</Link><Link className="btn sm" href="/admin/brands">Brand team</Link></> : null}
           <form action={async () => { "use server"; await signOut({ redirectTo: "/sign-in" }); }}>
             <button className="btn sm" type="submit">Sign out</button>
           </form>
@@ -50,7 +56,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
       </header>
       {sp.error === "admins_only" ? <p className="err" role="alert">That page is for admins.</p> : null}
       <main>
-        {d === null ? <ErrorCard /> : <Screen d={d} staff={me.role !== "brand"} />}
+        {d === null ? <ErrorCard /> : <Screen d={d} staff={staff} />}
       </main>
     </div>
   );
@@ -100,7 +106,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
           {mark}
         </span>
       </div>
-      <RunStrip d={d} />
+      {staff ? <RunStrip d={d} /> : null}
       <div className="lensbar">
         <Suspense fallback={<span className="pill">Whole campaign</span>}>
           <DateRange from={sel.from} to={sel.to} latest={d.asOf} />
@@ -122,14 +128,14 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
         <section className="card">
           <div className="state on">
             <b>{sel.status === "live" ? "No live campaign in this selection" : "No campaign in this selection"}</b>
-            A campaign appears the morning after its workbook is first read.
+            {staff ? "A campaign appears the morning after its workbook is first read." : "Your Netlink contact shares each campaign here once its reporting starts."}
             {sel.status === "live" ? <Link className="btn" href={hrefFor(sel, { status: "all" })}>Show all campaigns</Link> : <Link className="btn" href="/">Back to all clients</Link>}
           </div>
         </section>
       ) : (
         <>
           <h2 className="sr">Key figures</h2>
-          <section className="grid kpis" aria-label="Key figures">
+          <section className={`grid kpis${d.costs ? "" : " four"}`} aria-label="Key figures">
             <Tiles d={d} fig={fig} mark={mark} toLabel={toLabel} />
           </section>
 
@@ -143,7 +149,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
             </article>
             <article className="card" aria-labelledby="t-split">
               <div className="card-h"><h2 id="t-split">Organic, paid and blended</h2><span className="base">{toLabel ?? ""}</span></div>
-              <Split fig={fig} toLabel={toLabel} />
+              <Split fig={fig} toLabel={toLabel} costs={d.costs} />
             </article>
           </section>
 
@@ -159,7 +165,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
               {d.next.rows.length ? (
                 <div className="tablewrap" tabIndex={0} role="region" aria-label={`${d.next.title}, scrolls sideways`}>
                   <NextTable
-                    title={d.next.title} pieceMode={d.next.key === "creator" || d.next.key === "piece"} isPieces={d.next.key === "piece"} lens={sel.lens}
+                    title={d.next.title} pieceMode={d.next.key === "creator" || d.next.key === "piece"} isPieces={d.next.key === "piece"} lens={sel.lens} costs={d.costs}
                     rows={d.next.rows.map(toRow)}
                   />
                 </div>
@@ -169,7 +175,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
             </section>
           ) : null}
 
-          {d.piece ? <ContentRow d={d} /> : null}
+          {d.piece ? <ContentRow d={d} staff={staff} /> : null}
 
           {d.topCreators ? (
             <section className="card" aria-labelledby="t-creators" style={{ marginBottom: 16 }}>
@@ -179,7 +185,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
               </div>
               {d.topCreators.length ? (
                 <div className="tablewrap" tabIndex={0} role="region" aria-label="Top creators, scrolls sideways">
-                  <NextTable title="Top creators" one="Creator" pieceMode isPieces={false} lens={sel.lens} rows={d.topCreators.map(toRow)} />
+                  <NextTable title="Top creators" one="Creator" pieceMode isPieces={false} lens={sel.lens} costs={d.costs} rows={d.topCreators.map(toRow)} />
                 </div>
               ) : (
                 <div className="state on"><b>No creator has views in this range</b>Choose a longer range or Whole campaign.</div>
@@ -290,7 +296,7 @@ function Tiles({ d, fig, mark, toLabel }: { d: Dashboard; fig: Figures; mark: Re
     </>,
   );
   const dv = fig.cpv !== null && fig.planCpv ? (fig.cpv - fig.planCpv) / fig.planCpv : null;
-  tiles.push(
+  if (d.costs) tiles.push(
     <>
       <div className="card-h"><h2>Cost per view</h2><Info t={`${lens === "organic" ? "Creator spend divided by organic views." : lens === "paid" ? "Paid spend divided by paid views (plays started)." : "Creator spend plus paid spend, divided by all views. Each creator fee is spread evenly from the day the piece posts to the campaign's last day."}${fig.planCpv ? " Plan: creator budget plus paid budget, divided by the views target (K36)." : ""}${ranged ? " In a date range each fee counts for its days inside the range; there is no plan to compare with." : ""} Lower is better.`} /><span className="base">Lower is better</span></div>
       <div className="big"><b>{rpUnit(fig.cpv)}</b>{fig.planCpv ? <span className="of">plan {rpUnit(fig.planCpv)}</span> : <span className="of">{lens === "overall" ? "blended" : lens}</span>}
@@ -324,7 +330,7 @@ function Tiles({ d, fig, mark, toLabel }: { d: Dashboard; fig: Figures; mark: Re
   return <>{tiles.map((t, i) => <article className="card" key={i}>{t}</article>)}</>;
 }
 
-function Split({ fig, toLabel }: { fig: Figures; toLabel: string | null }) {
+function Split({ fig, toLabel, costs }: { fig: Figures; toLabel: string | null; costs: boolean }) {
   const p = fig.parts, r = fig.rates, T = p.views ?? 0;
   const so = T && p.org !== null ? p.org / T : null, sp = T && p.paid !== null ? p.paid / T : null, sn = T && p.not_split ? p.not_split / T : 0;
   if (!T) return <div className="note"><b>No figures yet</b>The split appears once a piece has a reading{toLabel ? " in this range" : ""}.</div>;
@@ -350,8 +356,8 @@ function Split({ fig, toLabel }: { fig: Figures; toLabel: string | null }) {
             <tr><td>Views</td><td>{fmt(p.org)}</td><td>{fmt(p.paid)}</td><td>{fmt(p.views)}</td></tr>
             <tr><td>Engagements</td><td>{fmt(r.engO)}</td><td>{fmt(r.engP)}</td><td>{fmt(r.engB)}</td></tr>
             <tr><td>Engagement rate</td><td>{pct(r.erO, 2)}</td><td>{pct(r.erP, 2)}</td><td>{pct(r.erB, 2)}</td></tr>
-            <tr><td>Spend</td><td>{rp(p.creator_rp, true)}</td><td>{rp(p.spend_rp, true)}</td><td>{rp(r.spend, true)}</td></tr>
-            <tr><td>Cost per view</td><td>{rpUnit(r.cpvO)}</td><td>{rpUnit(r.cpvP)}</td><td>{rpUnit(r.cpvB)}</td></tr>
+            {costs ? <tr><td>Spend</td><td>{rp(p.creator_rp, true)}</td><td>{rp(p.spend_rp, true)}</td><td>{rp(r.spend, true)}</td></tr> : null}
+            {costs ? <tr><td>Cost per view</td><td>{rpUnit(r.cpvO)}</td><td>{rpUnit(r.cpvP)}</td><td>{rpUnit(r.cpvB)}</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -388,12 +394,12 @@ function RankLi({ o }: { o: NonNullable<Dashboard["top"]>["top"][number] }) {
   );
 }
 
-function ContentRow({ d }: { d: Dashboard }) {
+function ContentRow({ d, staff }: { d: Dashboard; staff: boolean }) {
   const p = d.piece!;
   const vmax = Math.max(1, ...d.readings.map((r) => r.views ?? 0));
   return (
-    <section className="grid row rev">
-      <article className="card" aria-labelledby="t-trace">
+    <section className={staff ? "grid row rev" : "grid"}>
+      {staff ? <article className="card" aria-labelledby="t-trace">
         <div className="card-h"><h2 id="t-trace">Trace of this piece</h2><span className="base">workbook to screen</span></div>
         <ol className="trace">
           {d.trace!.map((t) => (
@@ -407,7 +413,7 @@ function ContentRow({ d }: { d: Dashboard }) {
             <b style={{ color: s.typed === null ? "var(--warn)" : undefined }}>{s.typed === null ? "to type" : s.fetched === null ? "no reading" : Math.abs(s.typed - s.fetched) / s.typed <= 0.05 ? "matches" : `${pct(Math.abs(s.typed - s.fetched) / s.typed)} apart`}</b>
           </div>
         ))}
-      </article>
+      </article> : null}
       <article className="card" aria-labelledby="t-days">
         <div className="card-h"><h2 id="t-days">Readings by day</h2><span className="base">{d.readings.length ? `${d.readings.length} days` : ""}</span></div>
         {d.readings.length && p.format !== "Story" ? (

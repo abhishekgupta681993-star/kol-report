@@ -60,20 +60,23 @@ begin
   end if;
 end $$;
 
--- Part 8: the new issue no_setup_code goes to Digital ops. Same columns as 005_attention_checks.sql.
+-- Part 8: the new issue no_setup_code goes to Digital ops. It also names who acts on unreadable_cell and
+-- fetch_not_started (rulings R1 and R7, step 1e-7), as 008_ruled_issues.sql does, so the view is the same whichever
+-- of 006 and 008 a database applies last. Same columns as 005_attention_checks.sql.
 create or replace view v_needs_attention with (security_invoker = true) as
 select
   'issue:' || i.id as id, i.kind, i.mp_code, i.subject, i.detail, i.raised_by, i.first_seen, i.last_seen, i.urgent,
   case
     when i.kind in ('no_sheet_linked', 'sheet_not_read', 'not_in_linktrace', 'setup_not_in_linktrace',
                     'link_only_in_sheet', 'link_differs') then 'Workbook owner'
+    when i.kind = 'unreadable_cell' then case when split_part(i.subject, ' ', 1) = 'Pieces' then 'KOL Executive' else 'KOL Planner' end
     when i.kind in ('code_does_not_match_row', 'creator_differs', 'missing_from_sheet', 'creator_not_approved') then 'KOL Planner'
     when i.kind in ('bad_link', 'posted_no_link', 'read_failed', 'link_points_elsewhere', 'handle_differs',
                     'posting_day_differs') then 'KOL Executive'
     when i.kind in ('boost_paid_line_unknown', 'boost_mismatch') then 'Digital Planner'
     when i.kind in ('boosted_no_ad', 'organic_below_zero', 'no_setup_code') then 'Digital ops'
     when i.kind in ('duplicate_paid_rows', 'paid_copy_failed') then 'Ian'
-    when i.kind = 'merge_failed' then 'Build team'
+    when i.kind in ('merge_failed', 'fetch_not_started') then 'Build team'
     when i.kind = 'data_check_failed' then case when split_part(i.subject, ' ', 1) in ('C4', 'C5') then 'Ian' else 'Thalia' end
     when i.kind = 'dropped' then 'Information'
     else 'Build team'
