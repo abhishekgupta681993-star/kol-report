@@ -121,3 +121,29 @@ test("M11: a weekly check marks every day of its week, Monday to Sunday", () => 
   assert.deepEqual([...new Set(b.pieceDays.filter((r) => r.checked).map((r) => r.date))].sort()[0], "2027-01-11");
   assert.equal(b.pieceDays.some((r) => r.checked && r.date < "2027-01-11"), false);
 });
+
+test("M4 (spec 0.13, step 4h-10): a boost planned in LinkTrace is organic only until it is marked as set up", () => {
+  const C007 = "KC-2701-902-C007"; // boosted, no ad carries its code (issue 24 under the earlier rule)
+  const of = (set: Row) => {
+    const b = buildCampaign(seedIn((m) => { m.pieces = m.pieces.map((p) => (p.content_code === C007 ? { ...p, ...set } : p)); }));
+    return { days: b.pieceDays.filter((r) => r.content_code === C007), issue: b.issues.some((i) => i.kind === "boosted_no_ad" && i.subject === C007), last: b.campaignDays.at(-1)! };
+  };
+  // LinkTrace's view has no set-up mark: the earlier rule, as the known totals
+  const before = of({});
+  assert.ok(before.issue && before.days.some((r) => r.paid_state === "boosted with no ad"));
+  // tracked, not marked: every day organic only, no issue, and the piece does not hold paid_complete back
+  const planned = of({ set_up_tracked: true, set_up_on: null });
+  assert.ok(!planned.issue);
+  assert.ok(planned.days.length > 0 && planned.days.every((r) => r.paid_state === "not boosted" && r.views_organic === r.views_total && r.views_paid === (r.views_total === null ? null : 0)));
+  assert.equal(planned.last.views_organic! - before.last.views_organic!, planned.days.at(-1)!.views_total); // its views join organic
+  assert.equal(planned.last.views_not_split! - before.last.views_not_split!, -planned.days.at(-1)!.views_total!);
+  // marked as set up on its second day: organic only before, the earlier rule from that day on
+  const day2 = String(before.days[1].date);
+  const marked = of({ set_up_tracked: true, set_up_on: day2 });
+  assert.deepEqual(marked.days.filter((r) => String(r.date) < day2).map((r) => r.paid_state), ["not boosted"]);
+  assert.deepEqual(marked.days.filter((r) => String(r.date) >= day2).map((r) => r.paid_state), before.days.slice(1).map((r) => r.paid_state));
+  assert.ok(marked.issue);
+  // a piece with a matched ad is never "planned", whatever the mark
+  const b = buildCampaign(seedIn((m) => { m.pieces = m.pieces.map((p) => ({ ...p, set_up_tracked: true, set_up_on: null })); }));
+  assert.ok(b.pieceDays.some((r) => r.paid_state === "paid in"));
+});

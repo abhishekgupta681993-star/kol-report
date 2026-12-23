@@ -31,6 +31,8 @@ export type PieceIn = {
   content_code: string; mp_code: string; platform: string | null; format: string | null; date_posted: string | null;
   stop_date: string | null; boosted: boolean; client_cost_rp: Num; day7_views: Num; day7_eng: Num; day14_views: Num;
   day14_eng: Num; dropped: boolean; dropped_on: string | null; match_state: string | null;
+  /** Step 4h-10 (M4): the day marked "Yes, set up" in LinkTrace; set_up_tracked false keeps the earlier rule. */
+  set_up_on?: string | null; set_up_tracked?: boolean;
 };
 export type ReadingIn = {
   content_code: string; reading_date: string; views: Num; likes: Num; comments: Num; shares: Num; saves: Num;
@@ -137,7 +139,10 @@ export function buildCampaign(m: MergeIn): { pieceDays: PieceDay[]; campaignDays
     const ads = m.ads.filter((a) => a.content_code === p.content_code && a.platform === plat && (plat !== "Meta" || a.placement === "instagram"));
     const hasAd = ads.length > 0;
     const boosted = p.boosted || hasAd;
-    boostedPiece.set(p.content_code, boosted);
+    // M4 (spec 0.13): a boost is decided in LinkTrace before the ad exists. Where LinkTrace tracks the set-up mark, a
+    // boosted piece with no matched ad is a planned boost until the day it is marked as set up: organic only.
+    const plannedUntil = p.boosted && !hasAd && p.set_up_tracked ? (p.set_up_on ?? "9999-12-31") : null;
+    boostedPiece.set(p.content_code, boosted && plannedUntil !== "9999-12-31");
     // M2: from the posting day to the earlier of the last reading date and the stop date; a dropped piece stops the
     // day before dropped_on.
     let end = lastDay;
@@ -169,7 +174,7 @@ export function buildCampaign(m: MergeIn): { pieceDays: PieceDay[]; campaignDays
       const covered = !!load?.complete_to && day <= load.complete_to && (plat !== "Meta" || load.has_placement);
 
       let state: PaidState, vPaid: number | null, vOrg: number | null, ePaid: number | null, eOrg: number | null;
-      if (!boosted) {
+      if (!boosted || (plannedUntil !== null && day < plannedUntil)) {
         state = "not boosted"; vPaid = 0; vOrg = views; ePaid = 0; eOrg = eng;
       } else if (!m.splitOn || !covered) {
         state = "paid not yet in"; vPaid = vOrg = ePaid = eOrg = null;
@@ -267,7 +272,7 @@ const CAMPAIGN_COLS = ["mp_code", "date", "pieces_planned", "pieces_posted", "im
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/postgres(ql)?:\/\/\S+/gi, "<address>").slice(0, 200);
 
 async function inputsFor(tx: Tx, c: CampaignIn, splitOn: boolean, loads: LoadsIn): Promise<MergeIn> {
-  const pieces = (await tx`select content_code, mp_code, platform, format, date_posted, stop_date, boosted, client_cost_rp,
+  const pieces = (await tx`select content_code, mp_code, platform, format, date_posted, stop_date, boosted, client_cost_rp, set_up_on::text as set_up_on, set_up_tracked,
                                   day7_views, day7_eng, day14_views, day14_eng, dropped, dropped_on, match_state
                            from pieces where mp_code = ${c.mp_code}`) as unknown as PieceIn[];
   const codes = pieces.map((p) => p.content_code);

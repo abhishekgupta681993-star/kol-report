@@ -180,6 +180,8 @@ export type PieceRow = {
   paid_line: string | null; paid_line_no: number | null; creative_name: string | null; day7_views: number | null; day7_eng: number | null;
   day14_views: number | null; day14_eng: number | null; client_cost_rp: number | null; dropped: boolean;
   dropped_on: string | null; proof_link: string | null; stop_date: string | null; sheet_row: number;
+  /** Step 4h-10: the day the piece was marked as set up in LinkTrace, and whether LinkTrace's view carries that mark. */
+  set_up_on: string | null; set_up_tracked: boolean;
 };
 
 export type Plan =
@@ -619,6 +621,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       client_cost_rp: num(at(pcs, 4, "AJ", r)), dropped, dropped_on: droppedOn,
       // AP from v0.7 on (column map v0.8 keeps it). SPEC-QUESTIONS, step 2h-6 Q1.
       proof_link: version === "0.6" ? null : text(at(pcs, 4, "AP", r)), stop_date: stop, sheet_row: r,
+      set_up_on: (inLt && lt!.boost_set_up_on) || null, set_up_tracked: inLt && lt!.boost_set_up_on !== undefined,
     });
   }
 

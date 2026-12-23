@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.12, 23 December 2026, written by Abhishek's Claude (build manager); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.13, 23 December 2026, written by Abhishek's Claude (build manager); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -733,6 +733,19 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.13 (23 December 2026, step 4h-10)
+
+Abhishek's ruling of 23 December 2026. From the set-up code flow of that day, KOL operations decide a boost in
+LinkTrace before the ad exists, and digital operations mark each piece "Yes, set up" once its ad is up.
+
+| Part | Change | Why |
+|---|---|---|
+| 3.4 | pieces gains `set_up_on` (date) and `set_up_tracked` (boolean), migration 010. From LinkTrace's view `kolinks_codes`: `boost_set_up_at` as a Jakarta day. `set_up_tracked` is true when the view has that column and LinkTrace holds the piece | The view on live has no such column until LinkTrace's set-up flow build is deployed there |
+| M4 | A piece marked Boosted with no matched ad, where `set_up_tracked` is true: on every day before `set_up_on` (every day while it is empty) it is treated as not boosted: `paid_state = 'not boosted'`, paid 0, organic = total, no `boosted_no_ad`. From `set_up_on` on, M4 as before. Where `set_up_tracked` is false, M4 as before | A boost that is only decided has no ad to find; the alert would be false, and the piece's views are all organic |
+| M10 | A piece whose boost is planned and not yet marked as set up does not count as boosted for `paid_complete` | It has no paid figures to wait for |
+| Screens | Such a piece shows the chip "Boost planned"; the trace says its views count as organic until it is marked as set up | So nobody reads it as "not boosted" |
+| Not caught by this rule | An ad that runs under a name without the content code and is never marked as set up: its paid views count as organic. LinkTrace's morning name check is the guard (needs its ads feed, step 4i-4) | Accepted by Abhishek, 23 December 2026 |
 
 ## Changes in version 0.12 (23 December 2026, step 4h-9)
 
