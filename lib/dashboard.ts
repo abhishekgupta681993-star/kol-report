@@ -266,6 +266,8 @@ export function pieceChip(p: Row, asOf: string | null, campaignState: string): C
   if (s(p.paid_state) === "boosted with no ad") return { tone: "warn", text: "Paid not matched" };
   if (s(p.paid_state) === "check") return { tone: "warn", text: "Check" };
   if (s(p.paid_state) === "paid not yet in") return { tone: "flat", text: "Paid not yet in" };
+  // Step 4h-10: boosted in LinkTrace, the ad not yet marked as set up; its views count as organic until then.
+  if (p.boosted === true && s(p.paid_state) === "not boosted") return { tone: "info", text: "Boost planned" };
   if (s(p.views_source) === "Creator screenshot") return { tone: "info", text: "Screenshot views" };
   if (campaignState === "completed") return { tone: "flat", text: "Closed" };
   return { tone: "up", text: "Live" };
@@ -641,6 +643,7 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
     title: "Ad match",
     text: ads.length
       ? `${ads.length === 1 ? "1 ad carries" : `${ads.length} ads carry`} the content code: ${ads.map((a) => `${s(a.ad_id)} (${s(a.platform)}${a.setup_code ? `, ${s(a.setup_code)}` : ", no set-up code"})`).join("; ")}; ${paidViews.toLocaleString("en-US")} paid views (plays started)${paidTo ? ` to ${dayShortYear(paidTo)}` : ""}${p.boosted ? "" : "; the piece is not marked Boosted"}`
+      : p.boosted && s(p.paid_state) === "not boosted" ? "Boost planned: not yet marked as set up in LinkTrace, and no ad carries this content code; organic equals total until then"
       : p.boosted ? "Boosted Yes, but no ad carries this content code yet" : "Not boosted: organic equals total",
   });
   const org = num(p.views_organic), tot = num(p.views_total), paid = num(p.views_paid);

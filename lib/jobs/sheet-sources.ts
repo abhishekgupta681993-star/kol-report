@@ -48,6 +48,11 @@ export type LtRow = {
   piece_no: number | null;
   post_link: string | null;
   google_sheet_url: string | null;
+  /**
+   * Step 4h-10: the Jakarta day digital operations first marked an ad of the piece "Yes, set up" (the view's
+   * boost_set_up_at). Not present at all while LinkTrace's view has no such column.
+   */
+  boost_set_up_on?: string | null;
 };
 
 export interface LinkTraceSource {
@@ -70,8 +75,16 @@ export function linkTraceSchema(): string {
 export function dbLinkTrace(sql: Sql, schema = linkTraceSchema()): LinkTraceSource {
   return {
     async rows() {
-      const rows = await sql`select ${sql([...LT_COLUMNS])} from ${sql(schema)}.kolinks_codes`;
-      return rows.map((r) => ({ ...r, piece_no: r.piece_no == null ? null : Number(r.piece_no) }) as LtRow);
+      // boost_set_up_at is read through the row as JSON, so a view without the column (LinkTrace before its set-up
+      // flow build) still answers; has_set_up says whether the column is there.
+      const rows = await sql`select ${sql([...LT_COLUMNS])},
+          jsonb_exists(to_jsonb(k), 'boost_set_up_at') as has_set_up,
+          (((to_jsonb(k) ->> 'boost_set_up_at')::timestamptz) at time zone 'Asia/Jakarta')::date::text as set_up_on
+        from ${sql(schema)}.kolinks_codes k`;
+      return rows.map(({ has_set_up, set_up_on, ...r }) => ({
+        ...r, piece_no: r.piece_no == null ? null : Number(r.piece_no),
+        ...(has_set_up ? { boost_set_up_on: (set_up_on as string | null) ?? null } : {}),
+      }) as LtRow);
     },
   };
 }

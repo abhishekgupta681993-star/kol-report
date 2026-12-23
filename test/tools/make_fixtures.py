@@ -1548,7 +1548,8 @@ for p in P:
         creative_name=f"KOL_{p['E']}_{p['G']}s_Brand@{p['H']}s" if p["fmt"] != "Story" else None,
         day7_views=p["AF"], day7_eng=p["AG"], day14_views=None, day14_eng=None, client_cost_rp=last_AJ,
         dropped=dr == "yes", dropped_on=DROPPED_ON[n].isoformat() if n in DROPPED_ON else None,
-        proof_link=p["AP"] or None, platform_post_id=post_ids.get(n), stop_date=stop, sheet_row=p["row"]))
+        proof_link=p["AP"] or None, platform_post_id=post_ids.get(n), stop_date=stop, sheet_row=p["row"],
+        set_up_on=None, set_up_tracked=False))  # step 4h-10: the test LinkTrace rows carry no set-up mark
 T["pieces"] = pieces_seed
 
 readings_seed = []

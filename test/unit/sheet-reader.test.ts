@@ -300,3 +300,18 @@ test("v0.9 labels are checked in full: a v0.8 label in a v0.9 file is refused, a
   assert.equal(plan.ok, false);
   if (!plan.ok) assert.equal(plan.reason, "not read: workbook version 1.0 is not 0.6, 0.7, 0.8 or 0.9");
 });
+
+test("step 4h-10: the set-up mark comes from LinkTrace's row; a view without the column is not tracked", () => {
+  const code = "KC-2701-902-C001";
+  const plain = planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1.json"), ctx("2027-01-13"));
+  assert.ok(plain.ok);
+  if (plain.ok) assert.deepEqual(plain.pieces.map((p) => [p.set_up_on, p.set_up_tracked]).filter(([a, b]) => a !== null || b), []);
+  const withMark = new Map([...lt].map(([k, r]) => [k, { ...r, boost_set_up_on: r.code === code ? "2027-01-10" : null }] as const));
+  const plan = planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1.json"), ctx("2027-01-13", { lt: withMark }));
+  assert.ok(plan.ok);
+  if (!plan.ok) return;
+  const inLt = plan.pieces.filter((p) => p.lt_state !== "not in linktrace");
+  assert.ok(inLt.length > 0 && inLt.every((p) => p.set_up_tracked));
+  assert.deepEqual(inLt.filter((p) => p.set_up_on).map((p) => [p.content_code, p.set_up_on]), [[code, "2027-01-10"]]);
+  assert.ok(plan.pieces.filter((p) => p.lt_state === "not in linktrace").every((p) => !p.set_up_tracked && p.set_up_on === null));
+});

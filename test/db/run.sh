@@ -68,7 +68,7 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql, 007_brand_sign_in.sql, 008_ruled_issues.sql, 009_workbook_09.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql, 007_brand_sign_in.sql, 008_ruled_issues.sql, 009_workbook_09.sql, 010_boost_set_up.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
 check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 22
 V="$PSQL -d kol -tA -F, -c"

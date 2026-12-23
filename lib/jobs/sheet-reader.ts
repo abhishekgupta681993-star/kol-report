@@ -57,7 +57,7 @@ const PIECE_COLS = [
   "content_code", "mp_code", "creator_key", "piece_no", "platform", "format", "duration_s", "brand_at_s",
   "planned_views", "posting_due", "date_posted", "post_link", "link_source", "link_state", "lt_state", "match_state",
   "boosted", "boost_code", "paid_line", "paid_line_no", "creative_name", "day7_views", "day7_eng", "day14_views", "day14_eng",
-  "client_cost_rp", "dropped", "dropped_on", "proof_link", "stop_date", "sheet_row",
+  "client_cost_rp", "dropped", "dropped_on", "proof_link", "stop_date", "sheet_row", "set_up_on", "set_up_tracked",
 ];
 
 type Row = Record<string, unknown>;
