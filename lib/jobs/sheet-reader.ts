@@ -11,6 +11,7 @@ import templateHeaders08Release from "../../test/fixtures/template-headers-v0.8-
 import templateHeaders09 from "../../test/fixtures/template-headers-v0.9.json";
 import { raiseIssues as raise, type Issue } from "./issues";
 import { codeKey, dropPrivateColumns, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
+import { previewRows } from "./previews";
 import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtRow, type SheetSource } from "./sheet-sources";
 import type { JobOutcome, Trigger } from "./index";
 
@@ -272,6 +273,15 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
         await raiseIssues(sp, mp.code, [{ kind: "sheet_not_read", subject: mp.code, detail: reason }], jakartaDate(o.now));
       });
     }
+  }
+  // Step 4h-11: the ad preview links LinkTrace holds, for the pieces stored (never a test campaign's, G15). Left as
+  // they are when LinkTrace's view cannot be read.
+  const previews = (await o.linkTrace.previews?.()) ?? null;
+  if (previews) {
+    const held = (await tx`select p.content_code from pieces p join campaigns c on c.mp_code = p.mp_code where not c.is_test_data`).map((r) => r.content_code as string);
+    const want = previewRows(previews, held);
+    await tx`delete from piece_previews where content_code = any(${held}::text[])`;
+    if (want.length) await tx`insert into piece_previews ${tx(want as unknown as Row[], "content_code", "setup_code", "ad_group_name", "preview_link", "set_up_on")}`;
   }
   const parts = [`${mps.length} campaigns: ${tally.read} read`, `${tally["not read"]} not read`, `${tally["no sheet"]} no sheet linked`];
   if (tally.skipped) parts.push(`${tally.skipped} skipped (completed or test data)`);

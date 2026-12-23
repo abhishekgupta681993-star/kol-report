@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.13, 23 December 2026, written by Abhishek's Claude (build manager); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.14, 23 December 2026, written by Abhishek's Claude (build manager); 0.14 shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -733,6 +733,20 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.14 (23 December 2026, step 4h-11)
+
+Abhishek, 23 December 2026: the client reviews the ad preview, so the report shows its link. Digital operations paste
+the preview link in LinkTrace when they mark a piece "Yes, set up"; LinkTrace keeps it per piece and ad group in its
+view `kolinks_placements`.
+
+| Part | Change | Why |
+|---|---|---|
+| 3 | New table `piece_previews` (migration 011): `content_code`, `setup_code` (the ad group's code), `ad_group_name`, `preview_link`, `set_up_on` (the Jakarta day it was marked as set up), `created_at`; one row per piece and ad group; row level security as every table (G2) | One piece can run in more than one ad group, each with its own preview |
+| Job 1 | After the campaigns are read, the sheet reader reads `kolinks_placements` (rows with a preview link) and replaces the stored previews of every piece it holds that is not test data. Where the view or a column is missing, or the login may not read it, nothing is changed and the job goes on; no issue is raised | The view is LinkTrace's and may be absent or closed to the test copy; a missing preview is not a fault in the report |
+| Job 1 | A link is kept only when it starts with https, has no spaces or markup characters and is at most 500 characters; a piece LinkTrace names that we do not hold is left out | The link is typed by a person and shown to a client |
+| Screens | The post page shows, above "Readings by day", one line per preview: the ad group's name, the day it was set up, and "Open the ad preview" (opens in a new tab). Staff and the brand team both see it | The client reviews the ad before and while it runs |
+| Not done | The link is not checked for being alive, and no preview image is stored. TikTok's and Meta's preview links expire (the length is theirs to set); an expired link opens their own "expired" page until digital operations paste a fresh one in LinkTrace | Checking would need each platform's sign-in |
 
 ## Changes in version 0.13 (23 December 2026, step 4h-10)
 
