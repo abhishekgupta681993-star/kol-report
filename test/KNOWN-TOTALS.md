@@ -268,7 +268,7 @@ Variations, each on its own copy of this file:
 | LinkTrace tab row 20 (DP-2701-903-S04) J `Done` | DP-2701-903-S04 stored on line 4 with in_linktrace no (it is not in `linktrace-codes.json`); paid line 4 setup_code DP-2701-903-S04, in_linktrace no; issue setup_not_in_linktrace DP-2701-903-S04; no no_setup_code |
 | A second tab row for line 1: `Set-up code`, DP-2701-903-S03, `Social plan`, `32`, J `Done` (and DP-2701-903-S03 added to LinkTrace as SETUP under the DP code) | Line 1 has two codes in paid_line_codes; paid_lines.setup_code stays DP-2701-903-S01 (the first on the tab) |
 | Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign) |
-| Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |
+| Flow A1 says `version 1.0` | Not read: `not read: workbook version ... is not 0.6, 0.7, 0.8 or 0.9` (0.9 is read from step 4h-9) |
 | Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan O23 says Set-up code (made here), expected Paid line (number)` |
 
 ### The ThruPlay plan on the screens (step 2j-7, K39)

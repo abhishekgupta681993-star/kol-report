@@ -365,7 +365,7 @@ sheet_cases = {
     "base": f"sheets/{SHEET_A}-morning-1.json",
     "cases": [
         {"check": "S1", "change": {"Flow!A1": "version text replaced by 'version 0.5'"},
-         "reason": "not read: workbook version ... is not 0.6, 0.7 or 0.8"},
+         "reason": "not read: workbook version ... is not 0.6, 0.7, 0.8 or 0.9"},
         {"check": "S2", "change": {"tabs": "remove the tab 'Digital ops'"}, "reason": "not read: tab Digital ops is missing"},
         {"check": "S3", "change": {"Pieces!E4": "Content code"},
          "reason": "not read: Pieces E4 says Content code, expected " + headers["pieces_row_4"]["E"]},
@@ -1416,7 +1416,7 @@ w(f"| A second tab row for line 1: `Set-up code`, {DP}-S03, `Social plan`, `32`,
   "LinkTrace as SETUP under the DP code) | Line 1 has two codes in paid_line_codes; paid_lines.setup_code stays "
   f"{DP}-S01 (the first on the tab) |")
 w("| Campaign B48 `Planning` | No no_setup_code (raised only for a live campaign) |")
-w("| Flow A1 says `version 0.9` | Not read: `not read: workbook version ... is not 0.6, 0.7 or 0.8` |")
+w("| Flow A1 says `version 1.0` | Not read: `not read: workbook version ... is not 0.6, 0.7, 0.8 or 0.9` (0.9 is read from step 4h-9) |")
 w("| Social plan O23 says `Set-up code (made here)` (a v0.7 label in a v0.8 file) | Not read: `not read: Social plan "
   "O23 says Set-up code (made here), expected Paid line (number)` |")
 w("")

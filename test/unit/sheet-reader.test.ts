@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import templateHeaders from "../fixtures/template-headers.json";
 import templateHeaders08 from "../fixtures/template-headers-v0.8.json";
 import templateHeaders08Release from "../fixtures/template-headers-v0.8-release.json";
+import templateHeaders09 from "../fixtures/template-headers-v0.9.json";
 import { codeKey, creatorKey, dropPrivateColumns, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
 import type { SheetData } from "../../lib/jobs/sheet-sources";
 import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-sources";
@@ -15,7 +16,7 @@ import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-s
 const MP = "MP-2701-901";
 const lt = new Map(ltRows().map((r) => [codeKey(r.code), r]));
 const ctx = (today: string, over: Partial<PlanContext> = {}): PlanContext => ({
-  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, headers08: templateHeaders08 as Headers, headers08Release: templateHeaders08Release as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
+  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, headers08: templateHeaders08 as Headers, headers08Release: templateHeaders08Release as Headers, headers09: templateHeaders09 as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
 });
 type Seed = { tables: Record<string, Record<string, unknown>[]> };
 const seed = fixtureJson<Seed>("../seed/test-campaign.json").tables;
@@ -55,7 +56,7 @@ test("sheet cases S1 to S6 and Google 403: not read, with the reason (spec 4.3)"
     const plan = planFromSheet(sheetCase(c.check) as SheetData, ctx("2027-01-13"));
     assert.equal(plan.ok, false, c.check);
     if (plan.ok) continue;
-    if (c.reason.includes("...")) assert.equal(plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7 or 0.8");
+    if (c.reason.includes("...")) assert.equal(plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7, 0.8 or 0.9");
     else assert.equal(plan.reason, c.reason, c.check);
   }
   assert.equal(sheetCase("Google 403"), "403");
@@ -63,7 +64,7 @@ test("sheet cases S1 to S6 and Google 403: not read, with the reason (spec 4.3)"
 
 test("sheet C (version 0.5) is not read", () => {
   const plan = planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-C.json"), ctx("2027-01-13", { mp: lt.get("MP-2701-921")! }));
-  assert.deepEqual(plan.ok ? null : plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7 or 0.8");
+  assert.deepEqual(plan.ok ? null : plan.reason, "not read: workbook version 0.5 is not 0.6, 0.7, 0.8 or 0.9");
 });
 
 test("third morning: campaign, creators, paid lines and pieces equal the seed's end state", () => {
@@ -185,7 +186,7 @@ test("workbook v0.8 (spec 0.9, KNOWN-TOTALS section 8): lines by number, codes f
 });
 
 /** The v0.8 test sheet of morning 1, rewritten to the layout released on 18 December 2026 (step 4h-8). */
-function releasedSheet(change: (set: (range: number, cell: string, v: unknown) => void) => void = () => {}): SheetData {
+function releasedSheet(change: (set: (range: number, cell: string, v: unknown) => void) => void = () => {}, h: Headers = templateHeaders08Release as Headers): SheetData {
   const sheet = structuredClone(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1-v0.8.json"));
   const tops = [1, 1, 1, 22, 4, 1];
   const set = (range: number, cell: string, v: unknown) => {
@@ -197,11 +198,10 @@ function releasedSheet(change: (set: (range: number, cell: string, v: unknown) =
     while (g[i].length <= c) g[i].push("");
     g[i][c] = v;
   };
-  const h = templateHeaders08Release;
   for (const [c, v] of Object.entries(h.social_plan_row_23)) set(2, `${c}23`, v);
   for (const [c, v] of Object.entries(h.kol_grid_row_22)) set(3, `${c}22`, v);
   for (const [c, v] of Object.entries(h.pieces_row_4)) set(4, `${c}4`, v);
-  for (const [c, v] of Object.entries(h.linktrace_row_13)) set(5, `${c}13`, v);
+  for (const [c, v] of Object.entries(h.linktrace_row_13 ?? {})) set(5, `${c}13`, v);
   for (const [r, code] of [[32, "S01"], [33, "S02"], [34, "S07"], [35, "S04"]] as const) {
     set(2, `O${r}`, `DP-2701-903-${code}`);
     set(2, `W${r}`, `[01/27] DP-2701-903-${code}_ID_DemoBisc_CrunchWeek_TT_CPV`);
@@ -252,4 +252,51 @@ test("released v0.8: a header with any other text is still refused", () => {
   const plan = planFromSheet(releasedSheet((set) => set(3, "V22", "Client price")), ctx("2027-01-13"));
   assert.equal(plan.ok, false);
   if (!plan.ok) assert.match(plan.reason, /^not read: KOL grid V22 says Client price, expected Client cost/);
+});
+
+/** The same test sheet as a v0.9 workbook: its labels, its version text, and the tab as LinkTrace will write it. */
+function v09Sheet(change: (set: (range: number, cell: string, v: unknown) => void) => void = () => {}): SheetData {
+  return releasedSheet((set) => {
+    set(0, "A1", "Social system campaign workbook, version 0.9 (approved, 23 December 2026): the flow");
+    change(set);
+  }, templateHeaders09 as Headers);
+}
+
+test("workbook v0.9 (step 4h-9): read as the released v0.8, with its own labels", () => {
+  const plan = planFromSheet(v09Sheet(), ctx("2027-01-13"));
+  assert.ok(plan.ok, plan.ok ? "" : plan.reason);
+  if (!plan.ok) return;
+  assert.equal(plan.version, "0.9");
+  const c = plan.campaign;
+  assert.deepEqual([c.workbook_version, c.thruplay_rate, c.paid_thruplay_target, c.thruplay_plan], ["0.9", 0.25, 400000, 325000]);
+  assert.deepEqual(plan.paidLines.map((l) => [l.line_no, l.setup_code, l.ad_group_name, l.planned_thruplays]),
+    [[1, "DP-2701-903-S01", null, null], [2, "DP-2701-903-S02", null, 250000], [4, "DP-2701-903-S04", null, 75000]]);
+  assert.deepEqual(plan.pieces.filter((p) => p.boosted).map((p) => [p.paid_line_no, p.boost_code !== null]), [[1, true], [2, true], [2, true], [null, false]]);
+});
+
+test("v0.9: a campaign digital operations add (S51 upward) and their ad groups are stored on the line column N names", () => {
+  const more = ["DP-2701-903-S51", "DP-2701-903-A01", "DP-2701-903-A02"].map((code) => ({ ...lt.get("DP-2701-903-S01")!, code }));
+  const sheet = v09Sheet((set) => {
+    const rows: [string, string, string][] = [["DP-2701-903-S51", "33", "DP-2701-903-S02"], ["DP-2701-903-A01", "32", "DP-2701-903-S01"], ["DP-2701-903-A02", "33", "DP-2701-903-S51"]];
+    rows.forEach(([code, d, n], k) => {
+      ["Set-up code", code, "Social plan", d, "campaign", "group", "", "", "New", "Done"].forEach((v, i) => set(5, `${String.fromCharCode(65 + i)}${40 + k}`, v));
+      set(5, `N${40 + k}`, n);
+    });
+  });
+  const plan = planFromSheet(sheet, ctx("2027-01-13", { lt: new Map([...lt, ...more.map((r) => [codeKey(r.code), r] as const)]) }));
+  assert.ok(plan.ok, plan.ok ? "" : plan.reason);
+  if (!plan.ok) return;
+  assert.deepEqual(plan.paidLineCodes.filter((x) => x.source === "linktrace tab").map((x) => [x.setup_code, x.line_no, x.in_linktrace]),
+    // A02 names S51 in N, which is not a paid line of the plan: it falls back to the line of its row D (33, line 2)
+    [["DP-2701-903-S51", 2, true], ["DP-2701-903-A01", 1, true], ["DP-2701-903-A02", 2, true]]);
+  assert.ok(!plan.issues.some((i) => i.kind === "code_does_not_match_row" && i.subject.startsWith("LinkTrace")));
+});
+
+test("v0.9 labels are checked in full: a v0.8 label in a v0.9 file is refused, and version 1.0 is not read", () => {
+  let plan = planFromSheet(v09Sheet((set) => set(4, "AC4", "Boost code from the creator (KoLINKS)")), ctx("2027-01-13"));
+  assert.equal(plan.ok, false);
+  if (!plan.ok) assert.equal(plan.reason, "not read: Pieces AC4 says Boost code from the creator (KoLINKS), expected Boost code from the creator (LinkTrace)");
+  plan = planFromSheet(v09Sheet((set) => set(0, "A1", "Social system campaign workbook, version 1.0: the flow")), ctx("2027-01-13"));
+  assert.equal(plan.ok, false);
+  if (!plan.ok) assert.equal(plan.reason, "not read: workbook version 1.0 is not 0.6, 0.7, 0.8 or 0.9");
 });

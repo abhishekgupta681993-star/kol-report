@@ -224,6 +224,8 @@ export type PlanContext = {
    * Social plan O holds the campaign code again (<DP>-S<nn>, as v0.7) and Pieces AD a campaign code.
    */
   headers08Release: Headers;
+  /** The labels of the v0.9 template (step 4h-9: test/fixtures/template-headers-v0.9.json). */
+  headers09: Headers;
   /** The Jakarta date of the run. */
   today: string;
   /** dropped_on of the pieces stored as dropped before (set the first time only, R5). */
@@ -278,21 +280,22 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
 
   // S1: the workbook version (0.8 from spec 0.9, step 2h-6)
   const a1 = text(at(flow, 1, "A", 1)) ?? "";
-  const vm = /version\s+(0\.6|0\.7|0\.8)\b/i.exec(a1);
+  const vm = /version\s+(0\.6|0\.7|0\.8|0\.9)\b/i.exec(a1);
   if (!vm) {
     const found = /version\s+(\S+)/i.exec(a1)?.[1]?.replace(/[^\w.]+$/, "") ?? (a1.slice(0, 40) || "(empty)");
-    return notRead(`workbook version ${found} is not 0.6, 0.7 or 0.8`);
+    return notRead(`workbook version ${found} is not 0.6, 0.7, 0.8 or 0.9`);
   }
   const version = vm[1];
-  const v08 = version === "0.8";
+  const v09 = version === "0.9"; // step 4h-9: no cell moved from the released v0.8; the labels are its own
+  const v08 = version === "0.8" || v09; // read as v0.8: the ThruPlay plan, the LinkTrace tab
   // Two layouts say "version 0.8" (step 4h-8). The one released on 18 December 2026 is told by its label on Social
   // plan O23 or on Pieces AD4; any other v0.8 sheet is checked against the 17 December draft, whose O held the line's
   // number ("Line 01").
   const rel = ctx.headers08Release;
   const released = labelOf(at(social, 1, "O", 23)) === rel.social_plan_row_23.O || labelOf(at(pcs, 4, "AD", 4)) === rel.pieces_row_4.AD;
-  const draft08 = v08 && !released;
+  const draft08 = version === "0.8" && !released;
   const codesInPlan = !draft08; // Social plan O holds the line's code: v0.6, v0.7 and the released v0.8
-  const headers = !v08 ? ctx.headers : draft08 ? ctx.headers08 : rel;
+  const headers = !v08 ? ctx.headers : v09 ? ctx.headers09 : draft08 ? ctx.headers08 : rel;
 
   // S2: the eleven tabs
   for (const t of headers.required_tabs) {
@@ -451,7 +454,8 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const n = num(at(social, 1, "N", r));
     // The released v0.8 holds the ad group's parts in X; LinkTrace puts the line's code in front (template note, N3).
     const x = text(at(social, 1, "X", r));
-    const adGroup = !codesInPlan ? null : v08 ? (x ? `${want}_${x}` : null) : x;
+    // v0.9: every ad group has a code of its own (-A and two digits) on the LinkTrace tab, with its name.
+    const adGroup = !codesInPlan || v09 ? null : v08 ? (x ? `${want}_${x}` : null) : x;
     const line: PaidLineRow = {
       mp_code: mpCode, line_no: lineNo, setup_code: codesInPlan ? want : null, platform: p,
       objective: text(at(social, 1, "E", r)),
@@ -493,8 +497,10 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
         raise("code_does_not_match_row", `LinkTrace row ${r}`, `B is ${typed ?? "(empty)"}, expected ${dp ? `${dp}-S${codesInPlan ? " or -A" : ""} and two digits` : "a code under B24"}`);
         continue;
       }
-      // The released v0.8: a line's own code is stored from Social plan O above; its row on the tab only repeats it.
-      if (codesInPlan && !/-A\d{2}$/.test(codeKey(typed))) continue;
+      // The released v0.8 and v0.9: a line's own code is stored from Social plan O above; its row on the tab only
+      // repeats it. Stored from the tab: digital operations' ad groups (-A) and the campaigns they add (-S51 upward,
+      // the set-up code flow of 23 December 2026), each on the line column N names.
+      if (codesInPlan && paidLines.some((l) => codeKey(l.setup_code) === codeKey(typed))) continue;
       // Column N (released v0.8) names the line an ad group is tied to, by its campaign code; D is its row.
       const tied = codesInPlan ? codeKey(text(at(ltTab ?? [], 1, "N", r))) : "";
       const line = (tied && paidLines.find((l) => codeKey(l.setup_code) === tied)) || (dRow === null ? undefined : lineAtRow.get(dRow));

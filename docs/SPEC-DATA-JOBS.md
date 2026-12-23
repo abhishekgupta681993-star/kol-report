@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.11, 23 December 2026, written by Abhishek's Claude (build manager); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.12, 23 December 2026, written by Abhishek's Claude (build manager); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -395,7 +395,7 @@ timer, starts the fetcher; started by Refresh, starts the merge (G17).
 
 | # | Check | Reason shown when it fails |
 |---|---|---|
-| S1 | Flow A1 contains `version 0.6`, `version 0.7` or `version 0.8`; the version decides the labels (S3) and how the rows are read (3.3, 3.3a, R11, R12) | `not read: workbook version <text> is not 0.6, 0.7 or 0.8` |
+| S1 | Flow A1 contains `version 0.6`, `version 0.7`, `version 0.8` or `version 0.9`; the version decides the labels (S3) and how the rows are read (3.3, 3.3a, R11, R12) | `not read: workbook version <text> is not 0.6, 0.7, 0.8 or 0.9` |
 | S2 | The eleven named tabs are present (Flow, Campaign, Social plan, Discovery, KOL grid, Pieces, Quality check, Digital ops, Report, Brands, Lists); a tab named `LinkTrace` is allowed; Buzzers is allowed in 0.7 | `not read: tab <name> is missing` |
 | S3 | The header rows match the template's labels: Social plan row 23, KOL grid row 22, Pieces row 4, and Campaign column A labels at A6, A14, A22 to A25, A40, A42, A48, A54. The expected labels are in `test/fixtures/template-headers.json` (step 1e-2), taken from the blank v0.7 template; v0.6 sheets match the same labels for the columns read. A v0.8 sheet is checked against `test/fixtures/template-headers-v0.8.json`, from the blank v0.8 template: Social plan row 23 to AB (O23, W23 and X23 changed, Y23 to AB23 new), Pieces AD4 `Paid line (KoLINKS)`, and LinkTrace row 13 (A13 `Kind` to M13 `Note`) | `not read: <tab> <cell> says <found>, expected <label>` |
 | S4 | Campaign B22 equals the MP code this sheet was found under | `not read: B22 is <code>, LinkTrace links this sheet to <code>` |
@@ -733,6 +733,19 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.12 (23 December 2026, step 4h-9)
+
+Workbook v0.9 (the template owner's two notes of 23 December 2026: the creator's tax, and the set-up code flow in
+seven steps). No cell the reader reads moved, so a v0.9 sheet is read as a released v0.8 sheet, except:
+
+| Part | In a v0.9 sheet | Why |
+|---|---|---|
+| S1, 3.1 | `version 0.9` is accepted and stored (migration 009) | Abhishek approved v0.9 on 23 December 2026 |
+| S3 | Labels in `test/fixtures/template-headers-v0.9.json`: Pieces AB4 and AC4 end in `(LinkTrace)`, KOL grid T22 to V22 as reworded, LinkTrace row 13 to R13 | The boost and the boost code are entered in LinkTrace; Pieces AB and AC bring them back, and are read as before |
+| 3.3 | A paid line has no ad group name of its own | Every ad group carries its own code, `<B24>-A` and two digits, on the LinkTrace tab |
+| 3.3a, also in a released v0.8 sheet | From the LinkTrace tab (read to R3000): every `Set-up code` row that is not a line's own code: an ad group (`-A`) or a campaign digital operations added (`-S51` upward), on the line column N names, else the line of row D | Without it an ad in an added campaign would count and raise a false `boost_mismatch` (P7) |
+| S1 | Any other version: `not read: workbook version <text> is not 0.6, 0.7, 0.8 or 0.9` | The wording names the versions read |
 
 ## Changes in version 0.11 (23 December 2026, step 4h-8)
 
