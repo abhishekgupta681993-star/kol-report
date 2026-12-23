@@ -106,6 +106,8 @@ export type Reading = {
   date: string; views: number | null; paid: number | null; org: number | null; eng: number | null; source: string;
   paidState: string | null; fetchedAt: string | null; error: string | null; unchecked: boolean; boosted: boolean;
 };
+/** An ad preview of the piece, from LinkTrace (step 4h-11). Shown to the brand team too: the client reviews it. */
+export type Preview = { link: string; adGroup: string | null; setUpOn: string | null };
 export type Shot = { label: string; date: string; typed: number | null; fetched: number | null };
 export type RankItem = { code: string; href: string; handle: string; sub: string; org: number; ratio: number };
 
@@ -118,7 +120,7 @@ export type Dashboard = {
   next: { key: LevelKey; title: string; rows: TableRow[] } | null;
   topCreators: TableRow[] | null;
   top: { top: RankItem[]; weakest: RankItem[] } | null;
-  trace: Trace | null; shots: Shot[]; readings: Reading[];
+  trace: Trace | null; shots: Shot[]; readings: Reading[]; previews: Preview[];
   strip: StripItem[]; // the morning's run, for everyone (step 2j-3)
   attention: AttentionItem[]; // Needs attention for the selection, for whoever runs the site (step 2j-3)
   costs: boolean; // false on a brand member's screen for a client not set as transparent: every cost is emptied (4c-2)
@@ -458,8 +460,13 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
   let trace: Trace | null = null;
   const shots: Shot[] = [];
   const readings: Reading[] = [];
+  let previews: Preview[] = [];
   if (piece) {
     const code = s(piece.content_code);
+    previews = ((await sql`select preview_link, ad_group_name, set_up_on::text as set_up_on from piece_previews
+                           where content_code = ${code} order by setup_code`) as unknown as Row[])
+      .map((r) => ({ link: s(r.preview_link), adGroup: s(r.ad_group_name) || null, setUpOn: s(r.set_up_on) || null }))
+      .filter((r) => /^https:\/\//i.test(r.link));
     const [daily, reads, ads] = (await Promise.all([
       sql`select * from v_piece_curve where content_code = ${code} order by date desc`,
       sql`select reading_date, fetched_at, views, flag, error_code, author_handle, likes_hidden from post_readings where content_code = ${code} order by reading_date desc`,
@@ -493,7 +500,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
     // client set as transparent
     const d: Dashboard = {
       sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
-      fig, piece, curve, next, topCreators, top, trace: null, shots: [], readings, strip: [], attention: [], costs: true,
+      fig, piece, curve, next, topCreators, top, trace: null, shots: [], readings, previews, strip: [], attention: [], costs: true,
     };
     return costsShown(scope, brand.transparentClients) ? d : { ...stripCosts(d), updatedAt, costs: false };
   }
@@ -505,7 +512,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
 
   return {
     sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
-    fig, piece, curve, next, topCreators, top, trace, shots, readings, strip, attention, costs: true,
+    fig, piece, curve, next, topCreators, top, trace, shots, readings, previews, strip, attention, costs: true,
   };
 }
 

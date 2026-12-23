@@ -166,6 +166,16 @@ async function main() {
   const admin = postgres(process.env.ADMIN_URL!, { max: 1, onnotice: () => {} });
   try {
     await admin`insert into code_site_test.kolinks_codes ${admin(ltRows() as unknown as Record<string, unknown>[])}`;
+    // Step 4h-11: LinkTrace's placements with their ad previews (invented). One good link, one that is not https, one
+    // for a piece nobody holds, one placement with no link yet.
+    await admin`create table code_site_test.kolinks_placements (setup_code text, content_code text, ad_group_name text,
+                  set_up_at timestamptz, preview_link text)`;
+    await admin`grant select on code_site_test.kolinks_placements to kol_report_test_app`;
+    await admin`insert into code_site_test.kolinks_placements values
+      ('DP-2701-903-A01', 'KC-2701-902-C001', 'DP-2701-903-A01_F18-34|Snacks|Java|Feed', '2027-01-09 20:30+00', 'https://example.com/preview/a01-c001'),
+      ('DP-2701-903-A02', 'KC-2701-902-C001', 'DP-2701-903-A02_F18-34|Snacks|Java|Feed_budget split', null, 'http://example.com/not-https'),
+      ('DP-2701-903-A01', 'KC-2701-999-C001', 'x', null, 'https://example.com/preview/unknown-piece'),
+      ('DP-2701-903-A01', 'KC-2701-902-C005', 'x', null, null)`;
     await admin.end();
     process.env.LINKTRACE_SCHEMA = "code_site_test";
     const seed = readSeed();
@@ -325,6 +335,22 @@ async function main() {
       return [left, iss];
     }), [["ig_charlie | instagram", "tt_alpha | tiktok", "tt_bravo | tiktok"], ["tt_bravo | tiktok"]]);
     check("the rolled back cases left the tables as they were", await snap(sql), kept);
+    // Step 4h-11: the ad previews
+    console.log("   Ad previews from LinkTrace's placements (step 4h-11)");
+    const pv = await trialOn(sql, async (tx) => {
+      await run(tx, sheetsFor(1), "2027-01-13");
+      const first = (await tx`select content_code, setup_code, preview_link, set_up_on::text as d from piece_previews order by 1, 2`).map((r) => `${r.content_code} ${r.setup_code} ${r.preview_link} ${r.d}`);
+      const missing = await dbLinkTrace(tx, "no_such_schema").previews!();
+      const usable = (await tx`select count(*)::int as n from pieces`)[0].n > 0;
+      // a second read with LinkTrace's view out of reach leaves the stored previews as they are
+      await run(tx, sheetsFor(1), "2027-01-13", { linkTrace: { rows: () => dbLinkTrace(tx).rows(), previews: async () => null } });
+      const kept = (await tx`select count(*)::int as n from piece_previews`)[0].n;
+      return { first, missing, usable, kept };
+    });
+    check("one row per piece and ad group: https links of pieces we hold only; the set-up day in Jakarta time",
+      pv.first, ["KC-2701-902-C001 DP-2701-903-A01 https://example.com/preview/a01-c001 2027-01-10"]);
+    check("a view that cannot be read gives no previews and leaves the transaction usable; the stored rows stay",
+      [pv.missing, pv.usable, pv.kept], [null, true, 1]);
   } finally {
     await sql.end();
   }

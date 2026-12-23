@@ -55,8 +55,13 @@ export type LtRow = {
   boost_set_up_on?: string | null;
 };
 
+/** One placement's ad preview in LinkTrace's view kolinks_placements (step 4h-11). */
+export type LtPreview = { content_code: string; setup_code: string; ad_group_name: string | null; preview_link: string | null; set_up_on: string | null };
+
 export interface LinkTraceSource {
   rows(): Promise<LtRow[]>;
+  /** The ad previews LinkTrace holds; null when they cannot be read (no such view or column, or no access). */
+  previews?(): Promise<LtPreview[] | null>;
 }
 
 const LT_COLUMNS = [
@@ -85,6 +90,20 @@ export function dbLinkTrace(sql: Sql, schema = linkTraceSchema()): LinkTraceSour
         ...r, piece_no: r.piece_no == null ? null : Number(r.piece_no),
         ...(has_set_up ? { boost_set_up_on: (set_up_on as string | null) ?? null } : {}),
       }) as LtRow);
+    },
+    async previews() {
+      // Read on its own savepoint's handle, so a view LinkTrace does not have yet, or one this login may not read,
+      // leaves the job's transaction usable (as lib/jobs/paid-copier.ts does for the paid view).
+      const read = (h: Sql) => h`select content_code, setup_code, ad_group_name, preview_link,
+          ((set_up_at at time zone 'Asia/Jakarta')::date)::text as set_up_on
+        from ${h(schema)}.kolinks_placements where preview_link is not null`;
+      try {
+        const tx = sql as unknown as { savepoint?: <T>(fn: (h: Sql) => Promise<T>) => Promise<T> };
+        const rows = tx.savepoint ? await tx.savepoint((h) => read(h)) : await read(sql);
+        return rows as unknown as LtPreview[];
+      } catch {
+        return null;
+      }
     },
   };
 }

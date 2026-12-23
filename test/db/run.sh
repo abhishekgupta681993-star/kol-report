@@ -45,8 +45,8 @@ Q="$PSQL -d kol -tA"
 fail=0
 check() { if [ "$2" = "$3" ]; then echo "  ok   $1: $2"; else echo "  FAIL $1: got $2, want $3"; fail=1; fi; }
 check "tables without row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r' and not relrowsecurity")" 0
-check "tables in the test schema (20 of spec part 3, sign_in_codes, schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 22
-check "reader policies (none on sign_in_codes)" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 20
+check "tables in the test schema (20 of spec part 3, sign_in_codes, piece_previews, schema_migrations)" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report_test'::regnamespace and relkind='r'")" 23
+check "reader policies (none on sign_in_codes)" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report_test' and policyname='reader_can_read'")" 21
 check "settings rows" "$($Q -c "select count(*) from kol_report_test.settings")" 6
 check "campaign marked test data" "$($Q -c "select is_test_data from kol_report_test.campaigns")" t
 check "issues not marked" "$($Q -c "select count(*) from kol_report_test.issues where not is_test_data")" 0
@@ -68,9 +68,9 @@ $Q -c "update kol_report_test.campaigns set is_test_data=false" >/dev/null
 r="$(npx tsx scripts/load-test-campaign.ts 2>&1 || true)"
 check "load refused over a real campaign" "$(echo "$r" | grep -c 'a real campaign')" 1
 r="$(DATABASE_URL="postgres://kol_report_app@127.0.0.1:$PORT/kol" DATABASE_SCHEMA=kol_report APP_ENV=production npx tsx scripts/migrate.ts 2>&1 || true)"
-check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql, 007_brand_sign_in.sql, 008_ruled_issues.sql, 009_workbook_09.sql, 010_boost_set_up.sql"
+check "live schema migrates" "$r" "Applied: 001_tables.sql, 002_views.sql, 003_range.sql, 004_attention.sql, 005_attention_checks.sql, 006_workbook_08.sql, 007_brand_sign_in.sql, 008_ruled_issues.sql, 009_workbook_09.sql, 010_boost_set_up.sql, 011_piece_previews.sql"
 check "no reader policy in the live schema" "$($Q -c "select count(*) from pg_policies where schemaname='kol_report' and policyname='reader_can_read'")" 0
-check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 22
+check "live tables with row level security" "$($Q -c "select count(*) from pg_class where relnamespace='kol_report'::regnamespace and relkind='r' and relrowsecurity")" 23
 V="$PSQL -d kol -tA -F, -c"
 echo "   Workbook version 0.8 (db/migrations/006_workbook_08.sql, spec 0.9, step 1e-8)"
 check "paid lines keyed by campaign and line number" "$($V "select string_agg(line_no || ':' || coalesce(setup_code, '-'), ' ' order by line_no) from kol_report_test.paid_lines")" "1:DP-2701-903-S01 2:DP-2701-903-S02 4:DP-2701-903-S04"

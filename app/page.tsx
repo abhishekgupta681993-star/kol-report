@@ -418,6 +418,13 @@ function ContentRow({ d, staff }: { d: Dashboard; staff: boolean }) {
       </article> : null}
       <article className="card" aria-labelledby="t-days">
         <div className="card-h"><h2 id="t-days">Readings by day</h2><span className="base">{d.readings.length ? `${d.readings.length} days` : ""}</span></div>
+        {d.previews.map((v, i) => (
+          <div className="shot preview" key={`${v.link}|${i}`}>
+            <span>Ad preview</span>
+            <span>{v.adGroup ?? "Ad group not named"}{v.setUpOn ? ` · set up ${dayShort(v.setUpOn)}` : ""}</span>
+            <b><a href={v.link} target="_blank" rel="noopener noreferrer">Open the ad preview<span className="sr"> (opens in a new tab)</span></a></b>
+          </div>
+        ))}
         {d.readings.length && p.format !== "Story" ? (
           <div className="tablewrap" tabIndex={0} role="region" aria-label="Readings by day, scrolls sideways">
             <table className="data">
