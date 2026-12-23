@@ -1,1 +1,1 @@
-{"type": "shape", "kind": "database", "x": 440, "y": 680, "w": 300, "h": 150, "color": "orange", "size": "small", "text": "**BigQuery**\nmayora_campaigns"}
+{"type": "shape", "kind": "rounded", "x": 440, "y": 680, "w": 300, "h": 150, "color": "orange", "size": "small", "text": "**TikTok and Meta APIs**\nRead directly by the loader (not through BigQuery)"}

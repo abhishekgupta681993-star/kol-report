@@ -17,7 +17,7 @@ outside tools, purple data in Supabase owned by others, gray people and the work
 | Apify, actor | A bought service that reads public post pages. An actor is one of its readers |
 | Webhook | A call Apify makes to our site to say a run has finished |
 | Service account | A robot Google account that the site uses to read the sheets |
-| Loader | Ian's daily job that copies ad figures from BigQuery into Supabase |
+| Loader | Ian's daily job that reads ad figures straight from the TikTok and Meta APIs into Supabase (not through BigQuery since 19 December 2026) |
 | ThruPlay | Meta's count of views that reached 15 seconds or the end |
 | Content code, set-up code | The code of one creator piece, and of one paid line. Both are made in the workbook and recorded in LinkTrace |
 
@@ -90,8 +90,8 @@ One row per piece, per day, per source. Never overwritten
 - [orange] **Ad accounts**
 TikTok Ads, Meta Ads
 
-- [orange] **BigQuery**
-mayora_campaigns
+- [orange] **TikTok and Meta APIs**
+Read directly by the loader (not through BigQuery)
 
 - [purple] **Loader (Ian)**
 Copies each ad's daily figures into Supabase once a day
@@ -128,7 +128,7 @@ No entry screen, no upload of the workbook to the reporting site (decision D2), 
 Arrows:
 
 - Digital ops: name each boosted ad with the creative name -> **Ad accounts**
-- **BigQuery** -> **Loader (Ian)**
+- **TikTok and Meta APIs** -> **Loader (Ian)**
 - **Sheet reader** -> **Plan tables**
 - **Paid copier** -> **paid_ad_daily**
 - **Merge** -> **Stored results**
@@ -143,7 +143,7 @@ Arrows:
 - **The site's screens** -> Brand team: own brands only
 - **paid_ad_daily** -> a point
 - **LinkTrace site** -> **code_site.kolinks_codes**
-- **Ad accounts** -> **BigQuery**
+- **Ad accounts** -> **TikTok and Meta APIs**
 - **Campaign workbook v0.6.1 or v0.7** -> **LinkTrace site**
 - **Plan tables** -> a point
 - **bq_myr_rpt_creative_daily** -> **Paid copier**
@@ -652,7 +652,7 @@ The dates are what Tuesday needs. Nobody on this list has agreed to them yet.
 
 | # | What is needed | From | Needed by | Why |
 |---|---|---|---|---|
-| 1 | The loader adds, per ad per day: 1-second views (TikTok video views, Meta video plays), ad group name, campaign id, likes, comments, shares, saves, and Instagram or Facebook placement. It needs new columns through the data team's own change process, and the same load into public | Ian | Fri 18 Dec | Without the 1-second views there is no organic and paid split per piece. Not yet asked: whether BigQuery holds these fields is unknown |
+| 1 | The loader adds, per ad per day: 1-second views (TikTok video views, Meta video plays), ad group name, campaign id, likes, comments, shares, saves, and Instagram or Facebook placement. It needs new columns through the data team's own change process, and the same load into public | Ian | Fri 18 Dec | Without the 1-second views there is no organic and paid split per piece. Answered by Ian, 17 December 2026: the loader reads the platforms' APIs directly and carries these fields |
 | 2 | Answers: is spend in Rupiah before tax; which time zone cuts a day; how many days back each load rewrites; how late the data is; what "views" means in the table by campaign | Ian | Thu 17 Dec | To time the paid copier, to know when a day is complete, and for the fallback |
 | 3 | Two addresses with HTTPS on the server (for use and for testing), two services, the timers, the settings file and the deploy key for the new repository | Ian | Fri 18 Dec | The new site runs beside LinkTrace. Needs decision D4 first |
 | 4 | Run the set-up script in Supabase: areas kol_report and kol_report_test, two logins, read access to the LinkTrace view, and two read-only views on the paid table and its load log. Proof: a row count through the new login | Asfa (Claude writes the script) | Thu 17 Dec | Nothing can be stored before this. Needs decision D1 first |
@@ -683,7 +683,7 @@ The dates are what Tuesday needs. Nobody on this list has agreed to them yet.
 
 Open questions
 
-Can the loader carry the extra fields by Friday 18 December, and does BigQuery hold them? (Ian)
+Can the loader carry the extra fields by Friday 18 December? (Ian) Answered: yes. It reads the TikTok and Meta APIs directly, not BigQuery
 
 Is the paid spend in Rupiah before tax? How many days back does a load rewrite, and how late is the data? (Ian)
 
