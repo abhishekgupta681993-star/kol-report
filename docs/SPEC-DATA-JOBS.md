@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.10, 18 December 2026, written by Abhishek's Claude (build manager); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.11, 23 December 2026, written by Abhishek's Claude (build manager); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -733,6 +733,22 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.11 (23 December 2026, step 4h-8)
+
+Step 1e-8 was written from the v0.8 draft of 17 December 2026. The template released on 18 December 2026 also says
+"version 0.8" but puts the codes back in the workbook, so the reader refused every released v0.8 sheet. The reader now
+tells the two apart by the label of Social plan O23 or Pieces AD4. The draft's rules (3.3a, R11 to R13) stay for a draft sheet.
+
+| Part | In a released v0.8 sheet | Why |
+|---|---|---|
+| S3 | Labels in `test/fixtures/template-headers-v0.8-release.json`. KOL grid T22, U22 and V22 may also carry the wording of 23 December 2026 (`also_accepted`) | The live campaign's workbook had those three headers reworded in place |
+| 3.3, R11 | O is the line's code, `<B24>-S` and two digits, as v0.7; W the campaign name; the ad group's name is the code, `_` and X | Template note of 18 December 2026, N3 |
+| 3.3a | The line's code comes from Social plan O. The LinkTrace tab (now read to N3000) adds digital operations' codes `<B24>-A` and two digits, on the line column N names, else the line of row D | N5 to N7 |
+| R12 | Pieces AD holds a campaign code, typed at planning, boosted or not; only a boosted piece must name a line | N3 |
+| R13 | Not raised: a line always has its code. A code LinkTrace does not hold raises `setup_not_in_linktrace`, as v0.7 | R11 |
+| P2, P7 | A set-up code may be `-S` or `-A` and two digits | An own campaign of digital operations carries an A code |
+| 3.4 | Duration, brand second and creative name may be empty until the final content is approved: the piece is read | Template note of 23 December 2026 |
 
 ## Changes in version 0.10 (18 December 2026)
 

@@ -27,6 +27,7 @@ test("P2: codes are read out of names by their pattern, first match, whatever th
   assert.equal(codeIn("C001 draft boost", CONTENT_CODE), null);
   assert.equal(codeIn("[01/27] dp-2701-903-s01_ID_DemoBisc_CrunchWeek_TT_CPV", SETUP_CODE), "DP-2701-903-S01");
   assert.equal(codeIn("[01/27] DP-2701-903 boost_ID_DemoBisc", SETUP_CODE), null);
+  assert.equal(codeIn("[01/27] DP-2701-903-A02_ID_DemoBisc_CrunchWeek_TT_CPV", SETUP_CODE), "DP-2701-903-A02"); // operations' own campaign
   assert.equal(codeIn("[01/27] DP-2701-903 boost_ID_DemoBisc", DP_CODE), "DP-2701-903");
   assert.equal(codeIn(null, CONTENT_CODE), null);
 });

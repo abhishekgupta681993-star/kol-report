@@ -204,8 +204,10 @@ export type Headers = {
   social_plan_row_23: Record<string, string>;
   kol_grid_row_22: Record<string, string>;
   pieces_row_4: Record<string, string>;
-  /** v0.8 only: the LinkTrace tab's header row (A13 Kind to M13 Note). */
+  /** v0.8 only: the LinkTrace tab's header row (A13 Kind to M13 Note; N13 in the released v0.8). */
   linktrace_row_13?: Record<string, string>;
+  /** Other labels a cell of that row may carry: headers reworded in place, the column unchanged (step 4h-8). */
+  also_accepted?: { social_plan_row_23?: Record<string, string[]>; kol_grid_row_22?: Record<string, string[]>; pieces_row_4?: Record<string, string[]> };
 };
 
 /** What the reading of one sheet needs besides the sheet. */
@@ -215,8 +217,13 @@ export type PlanContext = {
   lt: Map<string, LtRow>;
   /** The labels of the blank v0.7 template (S3; v0.6 sheets match them for the columns read). */
   headers: Headers;
-  /** The labels of the blank v0.8 template (S3, spec 0.9: test/fixtures/template-headers-v0.8.json). */
+  /** The labels of the v0.8 draft of 17 December 2026 (S3, spec 0.9: test/fixtures/template-headers-v0.8.json). */
   headers08: Headers;
+  /**
+   * The labels of the v0.8 template as released on 18 December 2026 (step 4h-8). It also says "version 0.8", but its
+   * Social plan O holds the campaign code again (<DP>-S<nn>, as v0.7) and Pieces AD a campaign code.
+   */
+  headers08Release: Headers;
   /** The Jakarta date of the run. */
   today: string;
   /** dropped_on of the pieces stored as dropped before (set the first time only, R5). */
@@ -278,7 +285,14 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   }
   const version = vm[1];
   const v08 = version === "0.8";
-  const headers = v08 ? ctx.headers08 : ctx.headers;
+  // Two layouts say "version 0.8" (step 4h-8). The one released on 18 December 2026 is told by its label on Social
+  // plan O23 or on Pieces AD4; any other v0.8 sheet is checked against the 17 December draft, whose O held the line's
+  // number ("Line 01").
+  const rel = ctx.headers08Release;
+  const released = labelOf(at(social, 1, "O", 23)) === rel.social_plan_row_23.O || labelOf(at(pcs, 4, "AD", 4)) === rel.pieces_row_4.AD;
+  const draft08 = v08 && !released;
+  const codesInPlan = !draft08; // Social plan O holds the line's code: v0.6, v0.7 and the released v0.8
+  const headers = !v08 ? ctx.headers : draft08 ? ctx.headers08 : rel;
 
   // S2: the eleven tabs
   for (const t of headers.required_tabs) {
@@ -287,10 +301,11 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
 
   // S3: the header labels. A v0.8 sheet against the v0.8 template's labels, its LinkTrace tab's row 13 included
   // when the tab is there (a sheet before its first upload has none, spec 4.2 step 1).
-  const checks: [string, Grid, number, string, Record<string, string>, string[] | null][] = [
-    ["Social plan", social, 1, "23", headers.social_plan_row_23, version === "0.6" ? READ_COLUMNS.social_plan_row_23 : null],
-    ["KOL grid", kgrid, 22, "22", headers.kol_grid_row_22, version === "0.6" ? READ_COLUMNS.kol_grid_row_22 : null],
-    ["Pieces", pcs, 4, "4", headers.pieces_row_4, version === "0.6" ? READ_COLUMNS.pieces_row_4 : null],
+  const also = headers.also_accepted ?? {};
+  const checks: [string, Grid, number, string, Record<string, string>, string[] | null, Record<string, string[]>?][] = [
+    ["Social plan", social, 1, "23", headers.social_plan_row_23, version === "0.6" ? READ_COLUMNS.social_plan_row_23 : null, also.social_plan_row_23],
+    ["KOL grid", kgrid, 22, "22", headers.kol_grid_row_22, version === "0.6" ? READ_COLUMNS.kol_grid_row_22 : null, also.kol_grid_row_22],
+    ["Pieces", pcs, 4, "4", headers.pieces_row_4, version === "0.6" ? READ_COLUMNS.pieces_row_4 : null, also.pieces_row_4],
   ];
   if (v08 && headers.linktrace_row_13 && sheet.tabs.includes("LinkTrace")) {
     checks.push(["LinkTrace", ltTab ?? [], 1, "13", headers.linktrace_row_13, null]);
@@ -300,11 +315,11 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const found = labelOf(at(camp, 1, "A", row));
     if (found !== want.trim()) return notRead(`Campaign ${addr} says ${found || "(empty)"}, expected ${want}`, version);
   }
-  for (const [tab, g, top, row, labels, only] of checks) {
+  for (const [tab, g, top, row, labels, only, others] of checks) {
     for (const [col, want] of Object.entries(labels)) {
       if (only && !only.includes(col)) continue;
       const found = labelOf(at(g, top, col, Number(row)));
-      if (found !== want.trim()) return notRead(`${tab} ${col}${row} says ${found || "(empty)"}, expected ${want}`, version);
+      if (found !== want.trim() && !others?.[col]?.includes(found)) return notRead(`${tab} ${col}${row} says ${found || "(empty)"}, expected ${want}`, version);
     }
   }
 
@@ -400,8 +415,9 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   }
 
   // Paid lines (3.3, R11): Social plan rows 32 to 61 with C filled, keyed by line number (the row less 31).
-  // v0.6 and v0.7: O is the line's one set-up code. v0.8: O is the line's number ("Line 01"); its codes are on the
-  // LinkTrace tab (3.3a, below).
+  // v0.6, v0.7 and the released v0.8: O is the line's own code (in v0.8 the campaign code, with every ad group of the
+  // campaign under it). The v0.8 draft: O is the line's number ("Line 01"); its codes are on the LinkTrace tab (3.3a,
+  // below). In the released v0.8 the tab adds the ad group codes digital operations make (<DP>-A<nn>).
   /** Whether LinkTrace holds a code as a set-up code under B24 (3.3a in_linktrace). */
   const setupInLt = (code: string) => {
     const row = ctx.lt.get(codeKey(code));
@@ -415,7 +431,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const platform = text(at(social, 1, "C", r));
     if (!platform) continue;
     const lineNo = r - 31;
-    const want = v08 ? lineRef(lineNo) : dp ? `${dp}-S${PAD(lineNo, 2)}` : null;
+    const want = !codesInPlan ? lineRef(lineNo) : dp ? `${dp}-S${PAD(lineNo, 2)}` : null;
     const o = text(at(social, 1, "O", r));
     if (!want || codeKey(o) !== codeKey(want)) {
       refused++;
@@ -424,7 +440,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       continue;
     }
     let inLt = false;
-    if (!v08) {
+    if (codesInPlan) {
       inLt = setupInLt(want);
       if (!inLt) raise("setup_not_in_linktrace", want);
     }
@@ -433,8 +449,11 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     // v0.8: on an Instagram line bought on CPV, N is the cost per ThruPlay, not per view (3.3).
     const perThruplay = v08 && p === "instagram" && buying?.toUpperCase() === "CPV";
     const n = num(at(social, 1, "N", r));
+    // The released v0.8 holds the ad group's parts in X; LinkTrace puts the line's code in front (template note, N3).
+    const x = text(at(social, 1, "X", r));
+    const adGroup = !codesInPlan ? null : v08 ? (x ? `${want}_${x}` : null) : x;
     const line: PaidLineRow = {
-      mp_code: mpCode, line_no: lineNo, setup_code: v08 ? null : want, platform: p,
+      mp_code: mpCode, line_no: lineNo, setup_code: codesInPlan ? want : null, platform: p,
       objective: text(at(social, 1, "E", r)),
       start_date: dateCell(social, 1, "F", r, "Social plan"), end_date: dateCell(social, 1, "G", r, "Social plan"),
       budget_rp: num(at(social, 1, "M", r)),
@@ -444,12 +463,12 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       thruplay_rate: v08 ? num(at(social, 1, "Z", r)) : null,
       planned_thruplays: v08 ? whole(at(social, 1, "AA", r)) : null,
       line_check: v08 ? text(at(social, 1, "AB", r)) : null,
-      // v0.8: W and X hold a count and the ad group's parts; the names belong to each code (3.3a).
-      campaign_name: v08 ? null : text(at(social, 1, "W", r)), ad_group_name: v08 ? null : text(at(social, 1, "X", r)),
+      // The v0.8 draft: W and X hold a count and the ad group's parts; the names belong to each code (3.3a).
+      campaign_name: codesInPlan ? text(at(social, 1, "W", r)) : null, ad_group_name: adGroup,
       in_linktrace: inLt, sheet_row: r,
     };
     paidLines.push(line);
-    if (!v08) {
+    if (codesInPlan) {
       paidLineCodes.push({
         setup_code: want, mp_code: mpCode, line_no: lineNo, in_linktrace: inLt, campaign_name: line.campaign_name,
         ad_group_name: line.ad_group_name, source: "social plan", sheet_row: r,
@@ -461,9 +480,9 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   // C "Social plan", D the line's Social plan row, I not "Dropped", J "Done". A "Not done" row is not a code yet.
   if (v08) {
     const lineAtRow = new Map(paidLines.map((l) => [l.sheet_row, l]));
-    const shape = dp ? new RegExp(`^${codeKey(dp).replace(/[^A-Z0-9]/g, "\\$&")}-S\\d{2}$`) : null;
+    const shape = dp ? new RegExp(`^${codeKey(dp).replace(/[^A-Z0-9]/g, "\\$&")}-${codesInPlan ? "[SA]" : "S"}\\d{2}$`) : null;
     const lower = (v: Cell) => text(v)?.toLowerCase() ?? null;
-    for (let r = 14; r <= 1000; r++) {
+    for (let r = 14; r <= (codesInPlan ? 3000 : 1000); r++) {
       if (lower(at(ltTab ?? [], 1, "A", r)) !== "set-up code" || lower(at(ltTab ?? [], 1, "C", r)) !== "social plan") continue;
       if (lower(at(ltTab ?? [], 1, "I", r)) === "dropped" || lower(at(ltTab ?? [], 1, "J", r)) !== "done") continue;
       const typed = text(at(ltTab ?? [], 1, "B", r));
@@ -471,10 +490,14 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       const dRow = dCell !== null && /^\d+$/.test(dCell) ? Number(dCell) : null;
       if (dRow !== null && refusedLineRows.has(dRow)) continue; // R11: a refused line's tab rows are not stored
       if (!typed || !shape || !shape.test(codeKey(typed))) {
-        raise("code_does_not_match_row", `LinkTrace row ${r}`, `B is ${typed ?? "(empty)"}, expected ${dp ? `${dp}-S and two digits` : "a code under B24"}`);
+        raise("code_does_not_match_row", `LinkTrace row ${r}`, `B is ${typed ?? "(empty)"}, expected ${dp ? `${dp}-S${codesInPlan ? " or -A" : ""} and two digits` : "a code under B24"}`);
         continue;
       }
-      const line = dRow === null ? undefined : lineAtRow.get(dRow);
+      // The released v0.8: a line's own code is stored from Social plan O above; its row on the tab only repeats it.
+      if (codesInPlan && !/-A\d{2}$/.test(codeKey(typed))) continue;
+      // Column N (released v0.8) names the line an ad group is tied to, by its campaign code; D is its row.
+      const tied = codesInPlan ? codeKey(text(at(ltTab ?? [], 1, "N", r))) : "";
+      const line = (tied && paidLines.find((l) => codeKey(l.setup_code) === tied)) || (dRow === null ? undefined : lineAtRow.get(dRow));
       if (!line) {
         // Silent in spec 0.9: a code on a row that holds no paid line. SPEC-QUESTIONS, step 2h-6 Q3.
         raise("code_does_not_match_row", `LinkTrace row ${r}`, `D is ${dCell ?? "(empty)"}: no paid line on that Social plan row`);
@@ -490,7 +513,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
         source: "linktrace tab", sheet_row: r,
       });
     }
-    for (const l of paidLines) {
+    for (const l of codesInPlan ? [] : paidLines) {
       const codes = paidLineCodes.filter((c) => c.line_no === l.line_no);
       l.setup_code = codes[0]?.setup_code ?? null; // the first on the tab
       l.in_linktrace = codes.some((c) => c.in_linktrace);
@@ -500,8 +523,8 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       }
     }
   }
-  /** The paid line a piece's AD names (R12): its set-up code in v0.6 and v0.7, its number in v0.8. */
-  const lineByRef = new Map(paidLines.map((l) => [codeKey(v08 ? lineRef(l.line_no) : l.setup_code), l]));
+  /** The paid line a piece's AD names (R12): its code; its number in the v0.8 draft. */
+  const lineByRef = new Map(paidLines.map((l) => [codeKey(codesInPlan ? l.setup_code : lineRef(l.line_no)), l]));
 
   // Pieces (3.4, R1, R3 to R8, R10, R12): rows 5 to 404 with a creator key in B
   const pieces: PieceRow[] = [];

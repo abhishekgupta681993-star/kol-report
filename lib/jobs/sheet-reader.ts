@@ -7,6 +7,7 @@
 import type postgres from "postgres";
 import templateHeaders from "../../test/fixtures/template-headers.json";
 import templateHeaders08 from "../../test/fixtures/template-headers-v0.8.json";
+import templateHeaders08Release from "../../test/fixtures/template-headers-v0.8-release.json";
 import { raiseIssues as raise, type Issue } from "./issues";
 import { codeKey, dropPrivateColumns, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
 import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtRow, type SheetSource } from "./sheet-sources";
@@ -22,6 +23,7 @@ export type SheetReaderOptions = {
   linkTrace?: LinkTraceSource;
   headers?: Headers;
   headers08?: Headers;
+  headers08Release?: Headers;
   /** A Refresh click on one campaign: only that one is read, even when completed (4.1.2). */
   onlyMp?: string;
 };
@@ -124,7 +126,7 @@ async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, o: Required<Om
   for (const r of linkRows) otherLinks.set(r.post_link, [...(otherLinks.get(r.post_link) ?? []), `${r.content_code} (${r.mp_code})`]);
   const plan = sheet
     ? planFromSheet(sheet, {
-        mp, lt, headers: o.headers, headers08: o.headers08, today, otherLinks,
+        mp, lt, headers: o.headers, headers08: o.headers08, headers08Release: o.headers08Release, today, otherLinks,
         droppedBefore: new Map(dropRows.map((r) => [r.content_code as string, r.dropped_on as string])),
       })
     : ({ ok: false, reason: reason!, version: null } as const);
@@ -233,6 +235,7 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
     linkTrace: opts.linkTrace ?? dbLinkTrace(tx),
     headers: opts.headers ?? (templateHeaders as Headers),
     headers08: opts.headers08 ?? (templateHeaders08 as Headers),
+    headers08Release: opts.headers08Release ?? (templateHeaders08Release as Headers),
   };
   const rows = await o.linkTrace.rows();
   const lt = new Map(rows.map((r) => [codeKey(r.code), r]));

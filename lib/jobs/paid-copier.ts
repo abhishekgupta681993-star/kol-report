@@ -20,7 +20,8 @@ type Tx = postgres.TransactionSql;
 const RAISED_BY = "paid_copier";
 /** P2: the two code patterns, first match, case-insensitive; the DP code is the set-up code without its -Snn. */
 export const CONTENT_CODE = /KC-\d{4}-\d{3}-C\d{3}/i;
-export const SETUP_CODE = /DP-\d{4}-\d{3}-S\d{2}/i;
+/** S: a paid line's own code. A: a code digital operations made in LinkTrace (released v0.8, step 4h-8). */
+export const SETUP_CODE = /DP-\d{4}-\d{3}-[SA]\d{2}/i;
 export const DP_CODE = /DP-\d{4}-\d{3}/i;
 /** The platforms of v_paid_source, as loaded (3.8 keys paid_loads by them). */
 export const PLATFORMS = ["TikTok", "Meta"] as const;

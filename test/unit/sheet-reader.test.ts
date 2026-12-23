@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import templateHeaders from "../fixtures/template-headers.json";
 import templateHeaders08 from "../fixtures/template-headers-v0.8.json";
+import templateHeaders08Release from "../fixtures/template-headers-v0.8-release.json";
 import { codeKey, creatorKey, dropPrivateColumns, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
 import type { SheetData } from "../../lib/jobs/sheet-sources";
 import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-sources";
@@ -14,7 +15,7 @@ import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-s
 const MP = "MP-2701-901";
 const lt = new Map(ltRows().map((r) => [codeKey(r.code), r]));
 const ctx = (today: string, over: Partial<PlanContext> = {}): PlanContext => ({
-  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, headers08: templateHeaders08 as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
+  mp: lt.get(MP)!, lt, headers: templateHeaders as Headers, headers08: templateHeaders08 as Headers, headers08Release: templateHeaders08Release as Headers, today, droppedBefore: new Map(), otherLinks: new Map(), ...over,
 });
 type Seed = { tables: Record<string, Record<string, unknown>[]> };
 const seed = fixtureJson<Seed>("../seed/test-campaign.json").tables;
@@ -181,4 +182,74 @@ test("workbook v0.8 (spec 0.9, KNOWN-TOTALS section 8): lines by number, codes f
   assert.ok(kinds.includes("no_setup_code: Line 04"));
   assert.ok(kinds.includes("code_does_not_match_row: Social plan row 34"));
   assert.ok(!kinds.some((k) => k.startsWith("setup_not_in_linktrace")));
+});
+
+/** The v0.8 test sheet of morning 1, rewritten to the layout released on 18 December 2026 (step 4h-8). */
+function releasedSheet(change: (set: (range: number, cell: string, v: unknown) => void) => void = () => {}): SheetData {
+  const sheet = structuredClone(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1-v0.8.json"));
+  const tops = [1, 1, 1, 22, 4, 1];
+  const set = (range: number, cell: string, v: unknown) => {
+    const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell)!;
+    const g = sheet.ranges[range] as unknown[][];
+    const i = Number(row) - tops[range];
+    const c = [...col].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+    while (g.length <= i) g.push([]);
+    while (g[i].length <= c) g[i].push("");
+    g[i][c] = v;
+  };
+  const h = templateHeaders08Release;
+  for (const [c, v] of Object.entries(h.social_plan_row_23)) set(2, `${c}23`, v);
+  for (const [c, v] of Object.entries(h.kol_grid_row_22)) set(3, `${c}22`, v);
+  for (const [c, v] of Object.entries(h.pieces_row_4)) set(4, `${c}4`, v);
+  for (const [c, v] of Object.entries(h.linktrace_row_13)) set(5, `${c}13`, v);
+  for (const [r, code] of [[32, "S01"], [33, "S02"], [34, "S07"], [35, "S04"]] as const) {
+    set(2, `O${r}`, `DP-2701-903-${code}`);
+    set(2, `W${r}`, `[01/27] DP-2701-903-${code}_ID_DemoBisc_CrunchWeek_TT_CPV`);
+  }
+  const pcs = sheet.ranges[4] as unknown[][];
+  pcs.forEach((row, i) => { const m = /^Line (\d\d)$/.exec(String(row[29] ?? "")); if (i && m) row[29] = `DP-2701-903-S${m[1]}`; });
+  change(set);
+  return sheet;
+}
+
+test("workbook v0.8 as released on 18 December 2026 (step 4h-8): campaign codes in Social plan O and Pieces AD", () => {
+  const plan = planFromSheet(releasedSheet(), ctx("2027-01-13"));
+  assert.ok(plan.ok, plan.ok ? "" : plan.reason);
+  if (!plan.ok) return;
+  assert.deepEqual(plan.paidLines.map((l) => [l.line_no, l.setup_code, l.in_linktrace, l.planned_thruplays]),
+    [[1, "DP-2701-903-S01", true, null], [2, "DP-2701-903-S02", true, 250000], [4, "DP-2701-903-S04", false, 75000]]);
+  assert.equal(plan.paidLines[0].ad_group_name, "DP-2701-903-S01_F18-34|Snacks|Java|Feed");
+  assert.deepEqual(plan.paidLineCodes.map((x) => [x.setup_code, x.source, x.sheet_row]),
+    [["DP-2701-903-S01", "social plan", 32], ["DP-2701-903-S02", "social plan", 33], ["DP-2701-903-S04", "social plan", 35]]);
+  assert.deepEqual(plan.pieces.filter((p) => p.boosted).map((p) => p.paid_line_no), [1, 2, 2, null]);
+  const kinds = plan.issues.map((i) => `${i.kind}: ${i.subject}`);
+  assert.ok(kinds.includes("setup_not_in_linktrace: DP-2701-903-S04"));
+  assert.ok(kinds.includes("code_does_not_match_row: Social plan row 34"));
+  assert.ok(!kinds.some((k) => k.startsWith("no_setup_code") || k.startsWith("code_does_not_match_row: LinkTrace")), kinds.join("; "));
+});
+
+test("released v0.8: operations' ad group codes, reworded headers, and a piece still waiting for its final content", () => {
+  const a01 = { ...lt.get("DP-2701-903-S01")!, code: "DP-2701-903-A01" };
+  const sheet = releasedSheet((set) => {
+    const row = ["Set-up code", "DP-2701-903-A01", "Social plan", "32", "campaign", "group", "", "", "New", "Done"];
+    row.forEach((v, i) => set(5, `${String.fromCharCode(65 + i)}1500`, v));
+    set(5, "N1500", "DP-2701-903-S02"); // tied to line 2, whatever row D says
+    set(5, "A1501", "Placement"); set(5, "B1501", "KC-2701-902-C001"); set(5, "C1501", "Pieces"); set(5, "J1501", "Done");
+    set(3, "V22", "Client cost, Rp: the final rate plus the creator's tax (worked out)");
+    for (const c of ["G5", "H5", "AE5"]) set(4, c, "");
+  });
+  const plan = planFromSheet(sheet, ctx("2027-01-13", { lt: new Map([...lt, ["DP-2701-903-A01", a01]]) }));
+  assert.ok(plan.ok, plan.ok ? "" : plan.reason);
+  if (!plan.ok) return;
+  assert.deepEqual(plan.paidLineCodes.filter((x) => x.source === "linktrace tab").map((x) => [x.setup_code, x.line_no, x.in_linktrace, x.sheet_row]),
+    [["DP-2701-903-A01", 2, true, 1500]]);
+  assert.equal(plan.paidLines[1].setup_code, "DP-2701-903-S02");
+  const first = plan.pieces.find((p) => p.sheet_row === 5)!;
+  assert.deepEqual([first.duration_s, first.brand_at_s, first.creative_name], [null, null, null]);
+});
+
+test("released v0.8: a header with any other text is still refused", () => {
+  const plan = planFromSheet(releasedSheet((set) => set(3, "V22", "Client price")), ctx("2027-01-13"));
+  assert.equal(plan.ok, false);
+  if (!plan.ok) assert.match(plan.reason, /^not read: KOL grid V22 says Client price, expected Client cost/);
 });
