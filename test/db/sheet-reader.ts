@@ -154,8 +154,8 @@ async function version08(sql: postgres.Sql, run: Run) {
     [v.lines[0], v.codes.filter((c) => c.includes("line 1:"))], ["1:DP-2701-903-S01:true", ["DP-2701-903-S01:line 1:true", "DP-2701-903-S03:line 1:true"]]);
   v = await variation((s) => cell(s.ranges[1], 48, "B", "Planning"));
   check("v0.8 variation: Campaign B48 Planning: no no_setup_code", v.issues, []);
-  v = await variation((s) => cell(s.ranges[0], 1, "A", String(s.ranges[0][0][0]).replace("version 0.8", "version 0.9")));
-  check("v0.8 variation: Flow A1 says version 0.9: not read", [v.read.result, v.read.reason], ["not read", "not read: workbook version 0.9 is not 0.6, 0.7 or 0.8"]);
+  v = await variation((s) => cell(s.ranges[0], 1, "A", String(s.ranges[0][0][0]).replace("version 0.8", "version 1.0")));
+  check("v0.8 variation: Flow A1 says version 1.0: not read", [v.read.result, v.read.reason], ["not read", "not read: workbook version 1.0 is not 0.6, 0.7, 0.8 or 0.9"]);
   v = await variation((s) => cell(s.ranges[2], 23, "O", "Set-up code (made here)"));
   check("v0.8 variation: Social plan O23 has the v0.7 label: not read", [v.read.result, v.read.reason],
     ["not read", "not read: Social plan O23 says Set-up code (made here), expected Paid line (number)"]);
@@ -244,7 +244,7 @@ async function main() {
     const n = async (t: string) => (await sql`select count(*)::int as n from ${sql(t)}`)[0].n;
     check("rows: campaigns, creators, paid_lines, paid_line_codes, pieces", [await n("campaigns"), await n("creators"), await n("paid_lines"), await n("paid_line_codes"), await n("pieces")], [1, 4, 3, 3, 20]);
     check("sheet_reads", (await sql`select mp_code || ' ' || result || coalesce(': ' || reason, '') as r, count(*)::int as n from sheet_reads group by 1 order by 1`).map((r) => `${r.r} x${r.n}`),
-      [`${MP} ok x3`, "MP-2701-921 not read: not read: workbook version 0.5 is not 0.6, 0.7 or 0.8 x3"]);
+      [`${MP} ok x3`, "MP-2701-921 not read: not read: workbook version 0.5 is not 0.6, 0.7, 0.8 or 0.9 x3"]);
     const T = seed.tables;
     const same = async (table: string, key: string, skip: string[]) => {
       const rows = await sql`select to_jsonb(t) as j from ${sql(table)} t order by ${sql(key)}`;

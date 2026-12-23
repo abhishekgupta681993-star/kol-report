@@ -15,7 +15,7 @@ export const SHEET_RANGES = [
   "'Social plan'!A1:AB62",
   "'KOL grid'!A22:BW222",
   "Pieces!A4:AQ404",
-  "LinkTrace!A1:N3000", // N and rows past 1000: the released v0.8 (step 4h-8)
+  "LinkTrace!A1:R3000", // N and rows past 1000: the released v0.8 (step 4h-8); O to R: v0.9 (step 4h-9)
 ] as const;
 
 export function tabOfRange(range: string): string {
