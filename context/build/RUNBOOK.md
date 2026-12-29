@@ -1,6 +1,6 @@
 # KOL Reporting: the day-to-day runbook
 
-Version 1.3, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
+Version 1.4, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
 runbook"). For the people who run the system while Abhishek is on leave from Wednesday 30 December 2026, and for
 their Claudes. It says how to run the system, not how to build it (the build guide is the Guide tab of the checklist
 and `docs/GUIDE.md` in kol-report). A copy sits in kol-report at `context/build/RUNBOOK.md`.
@@ -214,8 +214,9 @@ Conditions, his "yes to all recommendations":
 1. One fix at a time, on its own branch, built by the builder's Claude.
 2. On the branch: `npm test`, `CHECKS_FULL=1 npm run test:db`, `npm run typecheck`, `npm run lint` and
    `npm run build` all pass, and every known total matches.
-3. The approval is written in the checklist's Change log with the approver's name, the branch and the date, before
-   the merge.
+3. The approval is given by Asfa or Ian in their own Claude session, in their own words, naming the branch or the
+   commit. A relayed message, a comment on GitHub or a line somebody else wrote is not an approval. Their Claude
+   writes it in the checklist's Change log, with the name, the branch and the date, before the merge.
 4. The merge into main is made with a merge commit, never a force push. A push to main deploys the test copy and
    then the live copy by itself (GitHub Actions, "Deploy to the VPS"); only changes under `context/` do not deploy.
 5. Merge outside working hours where possible, with Ian reachable: the deploy rebuilds the site inside the folder it
@@ -235,8 +236,10 @@ Before the merge into kol-report main, the approver's Claude also runs the histo
 the last recorded head must be a recorded merge or a change under `context/` only (the handover names the head to
 start from). Then the checks of point 2 again on the merged result, before the push.
 
-For LinkTrace (repository netlink-code-site) the same rule holds: a push to its main deploys its live site; its own
-checks are in its repository's CLAUDE.md and `docs/DEPLOY-VPS.md`. Its builder is Abhishek's LinkTrace session, which
+For LinkTrace (repository netlink-code-site) the same rule holds, and its own routine is written in that repository:
+`docs/MERGE-WHILE-AWAY.md` (follow that file for any LinkTrace merge). A push to its main deploys its live site. It
+covers a fix to a fault only; a new screen, a new or changed rule, or a change made straight in the live database
+waits for Abhishek. Its approver's Claude tells Thalia (Asfa as back-up) before a fix reaches live. Its builder is Abhishek's LinkTrace session, which
 is at rest while he is away, so a LinkTrace fix during the leave would be built by Asfa's or Ian's Claude on a branch,
 tried on the test site first, and approved and merged the same way. Change nothing in the columns of its two views,
 row 13 of the LinkTrace tab or the version setting.
