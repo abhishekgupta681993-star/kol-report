@@ -14,6 +14,7 @@ import { requireViewer } from "@/lib/auth/current";
 import { brandScope } from "@/lib/brand";
 import { ALL_NAME, CHAIN, LENSES, LENS_NAME, LEVEL_NAME, hrefFor, loadDashboard, readSelection, type Dashboard, type Figures, type TableRow } from "@/lib/dashboard";
 import { compact, dayLong, dayShort, fmt, pct, rangeLabel, rp, rpUnit, whenWib } from "@/lib/format";
+import { NO_THRUPLAY_PLAN, READ_BY, READ_TIP, THRUPLAY_TIP } from "@/lib/screen-words";
 import DateRange from "./_dash/DateRange";
 import LevelPath, { type PathStep } from "./_dash/LevelPath";
 import MainChart from "./_dash/MainChart";
@@ -311,9 +312,9 @@ function Tiles({ d, fig, mark, toLabel }: { d: Dashboard; fig: Figures; mark: Re
     const last = pc.last_reading_date ? String(pc.last_reading_date) : null;
     tiles.push(
       <>
-        <div className="card-h"><h2>Latest reading</h2><Info t="Each morning at 06:00 WIB the piece's link goes to Apify. A reading taken at 06:00 counts for the day before." /><span className="base">Source</span></div>
+        <div className="card-h"><h2>Latest reading</h2><Info t={READ_TIP} /><span className="base">Source</span></div>
         <div className="big"><b>{last ? dayShort(last) : "–"}</b></div>
-        <div className="ctx"><span>{last ? pc.views_source === "Fetched" ? "Fetched by Apify the next morning, 06:00 WIB" : String(pc.views_source ?? "") : pc.format === "Story" ? "Stories are never read" : pc.date_posted ? "No reading yet" : `Due ${dayShort(String(pc.posting_due))}`}</span></div>
+        <div className="ctx"><span>{last ? pc.views_source === "Fetched" ? READ_BY : String(pc.views_source ?? "") : pc.format === "Story" ? "Stories are never read" : pc.date_posted ? "No reading yet" : `Due ${dayShort(String(pc.posting_due))}`}</span></div>
       </>,
     );
   } else {
@@ -373,10 +374,10 @@ function Split({ fig, toLabel, costs }: { fig: Figures; toLabel: string | null; 
           </div>
         ) : null}
         <div>
-          Meta ThruPlays <Info t="ThruPlays from the Meta ad account. Plan: the campaign's planned ThruPlays (Social plan AA62, workbook version 0.8), or at platform level its paid lines' planned ThruPlays, spread over the campaign's days. A workbook of version 0.6 or 0.7 has no ThruPlay plan." />
+          Meta ThruPlays <Info t={THRUPLAY_TIP} />
           <b>{p.thru ? fmt(p.thru) : "–"}{fig.targetThru ? <span className="of"> of {compact(fig.targetThru)}</span> : null}</b>
           {fig.planThru ? <span className={`tbar${dThru !== null && dThru < 0.9 ? " behind" : ""}`} role="img" aria-label={`${pct(dThru, 0)} of the ThruPlay plan ${toLabel ?? ""}`}><span style={{ width: `${Math.min(100, (dThru ?? 0) * 100)}%` }} /></span> : null}
-          <span className="plan">{fig.planThru ? `${!toLabel || toLabel.startsWith("to ") ? "plan to date" : "range plan"} ${compact(Math.round(fig.planThru))} · ${pct(dThru, 0)} of plan` : "no ThruPlay plan in this workbook (added in version 0.8)"}</span>
+          <span className="plan">{fig.planThru ? `${!toLabel || toLabel.startsWith("to ") ? "plan to date" : "range plan"} ${compact(Math.round(fig.planThru))} · ${pct(dThru, 0)} of plan` : NO_THRUPLAY_PLAN}</span>
           {r.costThru !== null ? <span className="plan">{rpUnit(r.costThru)} each</span> : null}
         </div>
       </div>

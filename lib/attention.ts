@@ -2,6 +2,7 @@
 // 17 December 2026). The run strip is for everyone: which data is in and which is not. Needs attention is for whoever
 // runs the site: each open issue with who acts and what to do. How it works is a live view, mainly for the admin:
 // a check mark on each source that loaded and a callout on each that did not.
+import { LINKTRACE_REFRESH, READ_STRIP } from "@/lib/screen-words";
 import type postgres from "postgres";
 import { db } from "@/lib/db";
 import { addDays, dayShort, platformName, whenWib } from "@/lib/format";
@@ -14,14 +15,14 @@ export const ISSUE_TEXT: Record<string, { title: string; todo: string }> = {
   no_sheet_linked: { title: "No sheet linked in LinkTrace", todo: "Link the Google Sheet in LinkTrace" },
   sheet_not_read: { title: "Sheet not read today", todo: "Fix what the reason names" },
   code_does_not_match_row: { title: "Code does not match its row", todo: "Restore the row; never insert or sort rows" },
-  not_in_linktrace: { title: "Content code not in LinkTrace", todo: "Update from the sheet in LinkTrace" },
-  setup_not_in_linktrace: { title: "Set-up code not in LinkTrace", todo: "Update from the sheet in LinkTrace" },
+  not_in_linktrace: { title: "Content code not in LinkTrace", todo: `${LINKTRACE_REFRESH} in LinkTrace` },
+  setup_not_in_linktrace: { title: "Set-up code not in LinkTrace", todo: `${LINKTRACE_REFRESH} in LinkTrace` },
   creator_differs: { title: "Creator differs from LinkTrace", todo: "Put the piece back on its own row" },
   missing_from_sheet: { title: "Piece missing from the sheet", todo: "Put the piece back on its own row" },
   creator_not_approved: { title: "Creator not approved", todo: "Check the creator's status (KOL grid Y)" },
   dropped: { title: "Piece dropped", todo: "Nothing to do; for information" },
   unreadable_cell: { title: "Cell the reader cannot read", todo: "Type the date as 15 December 2026, or a value from the template's list" },
-  link_only_in_sheet: { title: "Link only in the sheet", todo: "Update from the sheet in LinkTrace" },
+  link_only_in_sheet: { title: "Link only in the sheet", todo: `${LINKTRACE_REFRESH} in LinkTrace` },
   link_differs: { title: "Link differs from LinkTrace", todo: "Update from the sheet in LinkTrace" },
   bad_link: { title: "Post link refused", todo: "Correct the link in Pieces Y" },
   posted_no_link: { title: "Posted with no link", todo: "Add the link in Pieces Y" },
@@ -107,7 +108,7 @@ export function runStrip(runs: Runs, liveMps: string[], asOf: string | null, pai
     name: "Apify", when: fToday ? timeOf(latestTime(runs.fetches.map((f) => f.finished_at))) : "",
     ok: fToday && ranToday(fj) && answered === sent && sent > 0,
     text: !runs.fetches.length ? "no read recorded yet" : !fToday ? `last read ${dayShort(dayOf(runs.fetches[0].started_at))}` : `${answered} of ${sent} links answered${fj && ranToday(fj) && s(fj.result) !== "ok" ? `; job ${s(fj.result)}` : ""}`,
-    tip: "00:15 WIB: every posted piece's link goes to Apify; the reading counts for the day before",
+    tip: READ_STRIP,
   });
 
   out.push({
@@ -163,7 +164,7 @@ export function sourceStatus(
   out.push({
     name: "LinkTrace codes and links", part: "Plan and links", ok: lt === 0,
     status: lt === 0 ? "every code and link recorded" : `${lt} code${lt === 1 ? "" : "s"} or link${lt === 1 ? "" : "s"} not recorded`,
-    detail: "A piece enters reporting once its content code is recorded in LinkTrace; the workbook owner clicks Update from the sheet",
+    detail: "A piece enters reporting once its content code is recorded in LinkTrace; the workbook owner clicks " + LINKTRACE_REFRESH,
   });
   for (const p of ["tiktok", "instagram"]) {
     const f = runs.fetches.find((x) => s(x.platform) === p);

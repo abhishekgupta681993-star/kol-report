@@ -582,7 +582,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     } else if (yLink) {
       link = yLink;
       source = "sheet";
-      // Only for a code LinkTrace holds: a code not in LinkTrace already says "Update from the sheet" (not_in_linktrace).
+      // Only for a code LinkTrace holds: a code not in LinkTrace already says "Refresh from the sheet" (not_in_linktrace).
       if (inLt) raise("link_only_in_sheet", code);
     }
     let linkState = "ok";
