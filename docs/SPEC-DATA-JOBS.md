@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.14, 23 December 2026, written by Abhishek's Claude (build manager); 0.14 shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.18, 29 December 2026; 0.18 says in P6 which rows set the two marks of 3.8 (step T-18, written by Thalia's Claude, not yet approved: no rule about figures changes; 0.15 is step T-15, 0.16 step T-16 and 0.17 step T-17, each on its own branch); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -507,7 +507,7 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 | P3 | **The latest name.** For each ad (platform, account_id, ad_id), the name on its row with the latest date (then the latest `loaded_at`) decides its content code, for every day of that ad |
 | P4 | **Match state.** `matched`: the content code is one of our pieces. `code unknown`: a content code that is not ours. `unmatched`: no content code. `facebook placement`: a Meta row whose placement is Facebook (kept, shown apart, never counted). Unmatched and code unknown ads in our campaigns go to `unmatched_ads`; a matched ad whose campaign name has no set-up code goes there with reason `no set-up code` and still counts |
 | P5 | **Copy every day again.** Every day of every one of our ads is copied each time, in one transaction per ad (delete that ad's rows, insert the new), so restated figures are picked up. A key that appears more than once in the source is kept once (the latest `loaded_at`) with `duplicate_rows` counting them, and issue `duplicate_paid_rows` |
-| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` |
+| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` (3.8) from **all** of the platform's rows in `v_paid_source`, not only from our ads: any one row, of any account and any day, with the field filled is enough (a 0 in `views_1s` is filled; any placement text counts). Once true a mark stays true and is not asked again; `has_placement` is asked of Meta only; if the question cannot be read, P8 applies to that platform |
 | P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code is not one of the codes of the piece's paid line (paid_line_codes with the piece's `paid_line_no`; a line may have several in v0.8): counted, issue `boost_mismatch` for the Digital Planner |
 | P8 | **If it fails.** Nothing is changed for that ad or platform; issue `paid_copy_failed`; the screens keep "Not yet in" for days not complete |
 
@@ -733,6 +733,15 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.18 (29 December 2026, step T-18)
+
+Row T-18 of the pending list (audit finding joins-2), with Thalia's answers of 29 December 2026. No rule about figures
+changes, no migration.
+
+| Part | Change | Why |
+|---|---|---|
+| P6 | Says which rows set `has_views_1s` and `has_placement`: all of the platform's rows | 3.8 already said "one day of this platform" and "once Meta rows carry a placement", but the copier looked at our own ads only. With no Meta ad of ours, a boosted Instagram piece whose ad is named wrongly stayed `paid not yet in` with no alert; now M4, unchanged, gives `boosted with no ad` and `boosted_no_ad` |
 
 ## Changes in version 0.14 (23 December 2026, step 4h-11)
 

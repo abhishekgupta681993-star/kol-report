@@ -367,3 +367,30 @@ What the step built, rule by rule (code change or as built):
 | A2 to A5 (when and where Ian runs it; TikTok only until 2d-5; the one-piece check; Who and Day) | As approved: the sheet and guide F7 carry them; no code |
 | M4 (`split_on` read by the merge on each run) | As built: a change takes effect at the next merge, with no restart |
 | `test/db/run.sh` section 5 (the wrapper on the test schema: set, same value again, three refusals, unknown client, wrong copy, set back) and `test/unit/settings-command.test.ts` (7) | Code change |
+
+## Step T-18, what the ad load carries (Thalia's Claude, 29 December 2026)
+
+Branch `claude/eloquent-hypatia-9zw0d0`, from main 3682cd1. All ten points were put to Thalia with an example before
+building and **ruled as suggested on 29 December 2026**. In the examples, C007 is an invented Instagram piece, boosted
+and marked as set up on 4 January 2027, whose Meta ad carries none of our codes; paid figures arrive one day later.
+
+| # | Point | Spec says | Built, with an example | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T18-Q1 | What is enough to set a mark (Ruled, Thalia) | 3.8: "one day of this platform", "once Meta rows carry a placement" | Any one row of the platform, of any account and any day. Another brand's Meta row of 27 December 2026 with placement "instagram" sets it; C007 raises `boosted_no_ad` on 5 January | Only rows of the last 14 days: with no newer row the mark is not set after about 10 January (a new rule) | Settled |
+| T18-Q2 | A mark once true (Ruled, Thalia) | 3.8: "True once" | Stays true. The load of 7 January has no placement: C007's alert stays open. How it works does not warn that the field stopped | Work it out at every copy: C007 goes back to `paid not yet in` and its alert closes | Settled |
+| T18-Q3 | Days already past (Ruled, Thalia) | Part 7: the merge rebuilds every day | They change too, from the set-up day to the last covered day. Live from the evening of 8 January: on 9 January C007's days from 4 January change; its total views do not | Only new days change (needs a stored start date) | Settled |
+| T18-Q4 | How often it is asked (Ruled, Thalia) | Silent | Until the mark is true, stopping at the first row found: asked on 5 January, not on 6 January | At every copy | Settled |
+| T18-Q5 | The brand team's words (Ruled, Thalia) | Silent | The brand team sees "Paid not matched" and "no ad found" on such a piece in place of "Paid not yet in" and "not yet in", as TikTok pieces already show | Keep the old words on the brand's screen only | Settled |
+| T18-Q6 | A correctly named ad with no Instagram row (Ruled, Thalia; **left to T-19**) | M4: "no matched ad at all"; M5 counts Instagram placement only | Not changed. An ad that ran only on Threads from 4 to 6 January gives `boosted_no_ad` although its name is right. It could already happen once the mark was true | Hold T-18 until T-19 is ruled | T-19, the Meta placements rule |
+| T18-A1 | A zero in `views_1s` (Ruled, Thalia) | "filled" | Filled: a row of 4 January with 0 plays started sets the mark. An empty cell does not | Only above zero | Settled |
+| T18-A2 | Which placements count for the mark (Ruled, Thalia) | "a placement" | Any text: rows that all say "facebook" set it. Spaces only are nothing | Only "instagram" | Settled |
+| T18-A3 | `has_placement` of TikTok (Ruled, Thalia) | "Meta rows" | Never asked, stays no (KNOWN-TOTALS section 1) | Ask TikTok too: always no | Settled |
+| T18-A4 | The question cannot be read (Ruled, Thalia) | P8 | As any failure on a platform: on 6 January the Meta question fails, Ian gets `paid_copy_failed`, Meta stays complete to 4 January, TikTok goes on; the next copy repairs it | Go on without the mark, and tell nobody | Settled |
+
+As built, not a question: the view before step 2d-3 has neither column; the answer is then "no", not a failed read.
+
+| Rule | |
+|---|---|
+| 3.8, P6 (the two marks) | Code change: `lib/jobs/paid-copier.ts` (`carries`) |
+| M4, part 8 (`boosted_no_ad`), How it works | As built: no change in `lib/jobs/merge.ts` and `lib/attention.ts` |
+| `test/db/run.sh` section 8, six checks named T-18 | New |
