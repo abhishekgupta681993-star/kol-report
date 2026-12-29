@@ -371,8 +371,8 @@ What the step built, rule by rule (code change or as built):
 ## Step T-16, campaigns never read (Thalia's Claude, 29 December 2026)
 
 Branch `claude/sweet-wright-4p1c52`, from main 3682cd1. T16-Q1 to Q6 were ruled by Thalia before building ("suggestion
-ok" to each, 29 December 2026). T16-A1 to A3 are assumptions of Thalia's Claude, chosen while building. None changes a
-figure in `test/KNOWN-TOTALS.md`.
+ok" to each, 29 December 2026). T16-A1 to A3 were assumptions of Thalia's Claude, chosen while building; Thalia accepted
+all three on 29 December 2026 ("accept" to each). None changes a figure in `test/KNOWN-TOTALS.md`.
 
 | # | Point | The row or the spec says | Built | Other option | What would settle it |
 |---|---|---|---|---|---|
@@ -382,6 +382,6 @@ figure in `test/KNOWN-TOTALS.md`.
 | T16-Q4 | Finding 13, "every ad matched to a piece" (Ruled) | Proposed only | Reworded: "no unmatched ad listed", with a line on ads that carry none of our codes | Leave it | Settled |
 | T16-Q5 | T-15's note on LinkTrace's placements in the job's detail (Ruled) | T-15: "paid lines from Pieces AD (LinkTrace's placements could not be read)" | Not on this branch, which has no such note. To be reworded when T-15 and T-16 meet: "LinkTrace's ad placements could not be read, so planned paid lines come from the workbook" | Leave it | The second of the two merges |
 | T16-Q6 | The detail of each source that loaded (Ruled) | The row names each job's line only | Admins only, as before | All staff | Settled |
-| T16-A1 | The strip below all clients | Silent | **Assumption:** the live campaigns chosen, as before | LinkTrace's whole count at every level | Thalia. Fairly sure |
-| T16-A2 | Completed campaigns in the strip's count | "LinkTrace's live campaigns" | **Assumption:** not counted, as the reader skips them on purpose (4.1) | Count them, so the strip could never be green | Thalia. Sure |
-| T16-A3 | Masking when shown, not when stored | G8: logs never hold a key or a database address | **Assumption:** the jobs still mask a full database address when they store; everything else is masked on the screen, so older lines are covered | Mask both | The build manager. Fairly sure |
+| T16-A1 | The strip below all clients (Ruled, Thalia, 29 December 2026) | Silent | The live campaigns chosen, as before | LinkTrace's whole count at every level | Settled |
+| T16-A2 | Completed campaigns in the strip's count (Ruled, Thalia, 29 December 2026) | "LinkTrace's live campaigns" | Not counted, as the reader skips them on purpose (4.1) | Count them, so the strip could never be green | Settled |
+| T16-A3 | Masking when shown, not when stored (Ruled, Thalia, 29 December 2026) | G8: logs never hold a key or a database address | The jobs still mask a full database address when they store; everything else is masked on the screen, so older lines are covered | Mask both | Settled |
