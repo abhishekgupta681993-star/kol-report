@@ -370,8 +370,8 @@ What the step built, rule by rule (code change or as built):
 
 ## Step T-18, what the ad load carries (Thalia's Claude, 29 December 2026)
 
-Branch `claude/eloquent-hypatia-9zw0d0`, from main 3682cd1. All ten points were put to Thalia with an example before
-building and **ruled as suggested on 29 December 2026**. In the examples, C007 is an invented Instagram piece, boosted
+Branch `claude/eloquent-hypatia-9zw0d0`, from main 3682cd1. The first ten points were put to Thalia with an example before
+building, A5 and A6 after it; all twelve are **ruled as suggested, 29 December 2026**. In the examples, C007 is an invented Instagram piece, boosted
 and marked as set up on 4 January 2027, whose Meta ad carries none of our codes; paid figures arrive one day later.
 
 | # | Point | Spec says | Built, with an example | Other option | What would settle it |
@@ -386,8 +386,8 @@ and marked as set up on 4 January 2027, whose Meta ad carries none of our codes;
 | T18-A2 | Which placements count for the mark (Ruled, Thalia) | "a placement" | Any text: rows that all say "facebook" set it. Spaces only are nothing | Only "instagram" | Settled |
 | T18-A3 | `has_placement` of TikTok (Ruled, Thalia) | "Meta rows" | Never asked, stays no (KNOWN-TOTALS section 1) | Ask TikTok too: always no | Settled |
 | T18-A4 | The question cannot be read (Ruled, Thalia) | P8 | As any failure on a platform: on 6 January the Meta question fails, Ian gets `paid_copy_failed`, Meta stays complete to 4 January, TikTok goes on; the next copy repairs it | Go on without the mark, and tell nobody | Settled |
-
-As built, not a question: the view before step 2d-3 has neither column; the answer is then "no", not a failed read.
+| T18-A5 | A view without the column (Ruled, Thalia, after building) | Silent | The answer is "no", not a failed read: the 15 column view before step 2d-3 has no placement column, the copy still works and Ian gets no alert | A failed read: `paid_copy_failed` at each copy until the view is renewed | Settled |
+| T18-A6 | Going back to the version before (Ruled, Thalia, after building) | 3.8: "True once" | A mark already set is not cleared: live on 5 January and taken back on 6 January, C007 keeps its alert | Also clear the marks by hand with one line of SQL | Settled |
 
 | Rule | |
 |---|---|
