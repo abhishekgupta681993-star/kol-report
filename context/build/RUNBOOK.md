@@ -1,6 +1,6 @@
 # KOL Reporting: the day-to-day runbook
 
-Version 1.1, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
+Version 1.2, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
 runbook"). For the people who run the system while Abhishek is on leave from Wednesday 30 December 2026, and for
 their Claudes. It says how to run the system, not how to build it (the build guide is the Guide tab of the checklist
 and `docs/GUIDE.md` in kol-report). A copy sits in kol-report at `context/build/RUNBOOK.md`.
@@ -76,14 +76,18 @@ A campaign appears in the report the morning after all of these hold:
 A piece's views are read only when it has BOTH a date posted (Pieces X) and a full post link (Pieces Y), recorded in
 LinkTrace by a refresh and submit. A full link is the address from a browser:
 `https://www.tiktok.com/@name/video/123...` or `https://www.instagram.com/reel/CODE`. A short link from the phone app
-(vt.tiktok.com, vm.tiktok.com) is refused by the report, and LinkTrace keeps the first text it recorded: only a
-LinkTrace admin can correct a recorded link, on the code's page.
+(vt.tiktok.com, vm.tiktok.com) is refused. Since 29 December 2026 LinkTrace checks the link the first time it is
+recorded and refuses anything else with "open the post in a browser and copy the address"; it must start with
+https:// and www, and the same link on two rows of one campaign is refused. A link recorded before that day was not
+checked. LinkTrace keeps the first link it recorded: only a LinkTrace admin can correct it, on the code's page.
 
 A boosted piece's paid views are counted only when the ad's name contains the piece's content code
 (KC-yymm-nnn-Cnnn). An ad with no code is seen by neither system, and its views count as organic.
 
-After every boost decision or set-up mark in LinkTrace, press "Write the LinkTrace tab now" on the campaign's page.
-The report learns "boosted" through that tab.
+After every boost decision or set-up mark in LinkTrace, press "Write the LinkTrace tab now". Since 29 December 2026
+LinkTrace shows a "tab is behind" banner with that button on the Boost list and on To set up as well. The report
+learns "boosted" through that tab. "Yes, set up" can carry an earlier day (the true set-up day) from the set-up boxes
+on the ad group's page.
 
 "Completed" in Campaign B48 is final for the report: after one night it stops reading the sheet. Only the database
 admin can set it back (section 5.6).
