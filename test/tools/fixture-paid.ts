@@ -46,5 +46,8 @@ export function fixturePaid(now: Date, rows?: SourceRow[], loads?: LoadLogRow[])
       }
       return out;
     },
+    async carries(platform, field) {
+      return v.rows.some((r) => r.platform === platform && (field === "placement" ? !!r.placement?.trim() : (r.views_1s ?? null) !== null));
+    },
   };
 }
