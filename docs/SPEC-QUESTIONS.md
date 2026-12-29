@@ -367,3 +367,27 @@ What the step built, rule by rule (code change or as built):
 | A2 to A5 (when and where Ian runs it; TikTok only until 2d-5; the one-piece check; Who and Day) | As approved: the sheet and guide F7 carry them; no code |
 | M4 (`split_on` read by the merge on each run) | As built: a change takes effect at the next merge, with no restart |
 | `test/db/run.sh` section 5 (the wrapper on the test schema: set, same value again, three refusals, unknown client, wrong copy, set back) and `test/unit/settings-command.test.ts` (7) | Code change |
+
+## Step T-19, report fix 5: weekly check and Apify fields (Thalia's Claude, 29 December 2026)
+
+Branch `claude/exciting-lovelace-cbtt00`, from main 3682cd1. Parts 1 and 2 of the row; Abhishek ruled what to do, and
+Thalia answered Q1 to Q8 before building, on 29 December 2026 ("as suggested" to each). None changes a figure in
+`test/KNOWN-TOTALS.md`.
+
+| # | Point | The row or the spec says | Built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T19-Q1 | The Monday job in How it works (Ruled, Thalia) | T-19: hide it everywhere | Hidden too | Keep the row | Settled |
+| T19-Q2 | How to undo the hiding (Ruled, Thalia) | T-19: easy to undo | One word in the code, `lib/weekly-check.ts` | A database setting | Settled |
+| T19-Q3 | Two Instagram play counts (Ruled, Thalia) | T-19: only the fields the report uses | Both kept, as the setting can choose either | Only the one in use | Settled |
+| T19-Q4 | The field list (Ruled, Thalia) | T-19: list it first | As spec 3.5 | | Settled |
+| T19-Q5 | The invented test data (Ruled, Thalia) | Silent | The seed's `raw` is trimmed too; the invented Apify answers stay full | Compare without `raw` | Settled |
+| T19-Q6 | Which stored rows (Ruled, Thalia) | T-19: rows already stored | Every reading of a real campaign, live and test; the invented campaign left alone (G15) | Also the invented one | Settled |
+| T19-Q7 | The backup (Ruled, Thalia) | T-19: a backup first | Asfa dumps `post_readings` only, and deletes the file after 7 days | Keep it longer | Settled |
+| T19-Q8 | A quiet ad account, part 3 (Ruled, Thalia) | T-19: stop if there is no log per account | Not built. Columns asked of Ian: `run_id, source, platform, account_id, date, status (loaded, held back, failed), rows_written, finished_at`; a missing row counts as not loaded | | Ian's log (T-12) |
+| T19-A1 | The corner of the first tile (Assumption, waiting for Thalia) | T-19: hide the mark | Shows its usual label, "Target", "No target" or "vs planned", as the code already did for a checked week | An empty corner | Thalia |
+| T19-A2 | A list or an object under a kept name (Assumption, waiting for Thalia) | Silent | Dropped: only single values are kept | Keep it as it came | Thalia |
+| T19-A3 | The script while the fetcher runs, and a reading with no piece (Assumption, waiting for Thalia) | Silent | It stops while the fetcher runs; a reading with no piece is counted and left alone, as its platform is not known | Trim by the shape of the answer | Thalia |
+| T19-A4 | The screen check's count of Needs attention lines (Question, waiting for Thalia) | T-19: a known total that must change is asked first | `test/screens/check-screens.py` works out 29 and the screen shows 28, as the "not checked" line is hidden: 8 of 1,084 figures. Not changed yet | | Thalia |
+
+**Not covered.** Supabase's daily backups keep the old rows until they roll off, and Apify's own copy of each answer
+was not looked at. Whiteboard v0.3 still says the full answer is kept: the build manager's to change.

@@ -9,6 +9,7 @@ import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type 
 import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format";
 import { issueItem, loadRuns, runStrip, type AttentionItem, type StripItem } from "@/lib/attention";
 import { brandCampaigns, costsShown, stripCosts } from "@/lib/brand-wall";
+import { WEEKLY_CHECK_ON } from "@/lib/weekly-check";
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
 export type LevelKey = (typeof CHAIN)[number];
@@ -278,7 +279,8 @@ export function pieceChip(p: Row, asOf: string | null, campaignState: string): C
 /** A brand team member's view (step 4c-2): their listed brands and the clients whose costs may be shown. */
 export type BrandViewer = { brands: string[]; transparentClients: string[] };
 
-export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?: BrandViewer): Promise<Dashboard> {
+/** weeklyCheck: whether the screens say that a week is not checked yet (lib/weekly-check.ts); only the tests pass it. */
+export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?: BrandViewer, weeklyCheck = WEEKLY_CHECK_ON): Promise<Dashboard> {
   const sql = sqlIn ?? db();
   const every = (await sql`select * from v_campaign_now order by client, brand, start_date, mp_code`) as unknown as Row[];
   // The brand wall (guide I5): a brand member's screens start from the visible campaigns of their brands only
@@ -341,7 +343,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
   const asOf = maxOf(scope.map((c) => s(c.as_of) || null));
   const rangeEnd = asOf && sel.to && sel.to < asOf ? sel.to : asOf;
   const paidTo = minOf(scope.map((c) => s(c.paid_complete_to) || null));
-  const unchecked = scope.some((c) => c.as_of && !c.as_of_checked);
+  const unchecked = weeklyCheck && scope.some((c) => c.as_of && !c.as_of_checked);
   const updatedAt = scope.map((c) => c.last_read_at as Date | null).filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null;
   const demo = scope.some((c) => c.is_test_data === true);
 
@@ -480,7 +482,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
         date: s(d.date), views: num(d.views_total), paid: num(d.views_paid), org: num(d.views_organic), eng: num(d.eng_total),
         source: s(d.views_source), paidState: s(d.paid_state) || null, fetchedAt: r?.fetched_at ? new Date(r.fetched_at as string).toISOString() : null,
         error: s(r?.error_code) || null, boosted: piece.boosted === true,
-        unchecked: !checked.has(`${s(piece.mp_code)}|${mondayOf(s(d.date))}`),
+        unchecked: weeklyCheck && !checked.has(`${s(piece.mp_code)}|${mondayOf(s(d.date))}`),
       });
     }
     trace = buildTrace(piece, reads, ads, asOf, paidTo, unchecked);
@@ -508,7 +510,7 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
   // The run strip and Needs attention (step 2j-3)
   const runs = await loadRuns(scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), sql);
   const strip = runStrip(runs, scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), asOf, paidTo);
-  const attention = await loadAttention(sql, sel, scope, campMap, detail, fig);
+  const attention = await loadAttention(sql, sel, scope, campMap, detail, fig, weeklyCheck);
 
   return {
     sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
@@ -670,10 +672,10 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
 /**
  * Needs attention for the selection (step 2j-3): the open issues and unmatched ads of the campaigns in view (spec
  * part 8), and the campaign rules the screens work out (behind plan, organic share under the minimum, organic
- * engagement rate under target, weeks not checked, paid figures behind the views). At content level only that piece's.
+ * engagement rate under target, weeks not checked once the weekly check is on, paid figures behind the views). At content level only that piece's.
  * Urgent first, then what someone must fix, then what is for information.
  */
-async function loadAttention(sql: postgres.Sql, sel: Selection, scope: Row[], campMap: Map<string, Row>, detail: Map<string, Row>, fig: Figures | null): Promise<AttentionItem[]> {
+async function loadAttention(sql: postgres.Sql, sel: Selection, scope: Row[], campMap: Map<string, Row>, detail: Map<string, Row>, fig: Figures | null, weeklyCheck: boolean): Promise<AttentionItem[]> {
   const mps = scope.map((c) => s(c.mp_code));
   if (!mps.length) return [];
   const rows = (await sql`select * from v_needs_attention where mp_code = any(${mps}) or mp_code is null order by urgent desc, last_seen desc nulls last, id`) as unknown as Row[];
@@ -702,7 +704,7 @@ async function loadAttention(sql: postgres.Sql, sel: Selection, scope: Row[], ca
         items.push({ id: `share:${mp}`, title: `Organic share ${Math.round(f.rates.share * 100)}%, minimum ${Math.round(f.shareMin * 100)}%`, sub: `${s(c.title)} · paid views carry the campaign`, who: "KOL Planner", todo: "Open the campaign", urgent: false, know: false, href, mp });
       if (f && f.rates.erO !== null && f.erTarget !== null && f.rates.erO < f.erTarget)
         items.push({ id: `er:${mp}`, title: `Organic engagement rate ${(f.rates.erO * 100).toFixed(1)}%, target ${(f.erTarget * 100).toFixed(1)}%`, sub: s(c.title), who: "KOL Planner", todo: "Open the campaign", urgent: false, know: false, href, mp });
-      if (c.as_of && !c.as_of_checked)
+      if (weeklyCheck && c.as_of && !c.as_of_checked)
         items.push({ id: `week:${mp}`, title: `Week of ${dayShort(mondayOf(s(c.as_of)))} not checked`, sub: `${s(c.title)} · figures keep the Unchecked mark`, who: "KOL operations", todo: "Mark the week checked on Monday", urgent: false, know: false, href, mp });
       if (c.as_of && c.paid_complete_to && s(c.paid_complete_to) < s(c.as_of))
         items.push({ id: `paid:${mp}`, title: `Paid figures for ${dayShort(s(c.as_of))} not yet in`, sub: `${s(c.title)} · complete to ${dayShort(s(c.paid_complete_to))}; organic shown to then`, who: "Ian", todo: "See the load log", urgent: false, know: true, href: "/how", mp });

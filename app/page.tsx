@@ -3,7 +3,8 @@
 // and blended card with the TikTok 6-second and Meta ThruPlay plans, the next-level table, top creators (brand level
 // and above), top and weakest pieces, and at content level the trace and the readings by day. Every figure comes from
 // f_piece_range and the views (db/migrations/002_views.sql, 003_range.sql); a test campaign carries the "Demo data"
-// mark (spec 13.3) and figures of a week not yet checked carry the Unchecked mark (K32). There are no impressions on
+// mark (spec 13.3) and figures of a week not yet checked carry the Unchecked mark (K32), hidden until
+// the weekly check exists (lib/weekly-check.ts). There are no impressions on
 // this screen: every figure is views (Abhishek's review, 17 December 2026). Needs attention, the run strip and How it
 // works (its own page, /how) come from step 2j-3.
 import Link from "next/link";

@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.14, 23 December 2026, written by Abhishek's Claude (build manager); 0.14 shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.21, 29 December 2026; 0.21 keeps only the Apify fields the report uses and hides the weekly check until its button exists (step T-19, written by Thalia's Claude, not yet approved; 0.15 to 0.20 are steps T-15 to T-18, T-20 and T-21, each on its own branch); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -42,7 +42,7 @@ Parts:
 | G4 | **A reading counts for the day before.** The fetch runs just after midnight (when the sheet reader that starts at 00:05 WIB ends, G17; decision D10, Abhishek, 17 December 2026), so a reading counts for the Jakarta day that has just ended, the same day the ad accounts cut at. |
 | G5 | **Unknown is empty, never 0.** A figure not yet known is `null` and shows as "Not yet in". 0 is stored only where 0 is true (a piece that is not boosted has 0 paid views). |
 | G6 | **Money** is Rupiah before tax, stored as `numeric(16,2)`, column names ending `_rp`. US dollars appear only as Apify's run cost (`cost_usd`). |
-| G7 | **Nothing personal beyond the work.** Never read or store a creator's final rate (KOL grid U), contacts, vetting (Z), names (C) or any Discovery column. A creator is known by handle and platform only. No screenshot is ever stored; the day 7 and day 14 figures are numbers typed in the sheet. |
+| G7 | **Nothing personal beyond the work.** Never read or store a creator's final rate (KOL grid U), contacts, vetting (Z), names (C) or any Discovery column. A creator is known by handle and platform only. Of an Apify answer only the fields the report uses are stored (3.5, T-19): no display name, bio, avatar, caption, tagged people or other people's comments. No screenshot is ever stored; the day 7 and day 14 figures are numbers typed in the sheet. |
 | G8 | **No secret in code, logs or tables.** Keys come from the settings file. Logs and `raw` columns never hold a key or a database address. |
 | G9 | **One run at a time.** Each job takes a Postgres advisory lock named for the job and the schema (`pg_try_advisory_lock(hashtext('<job>:' \|\| current_schema()))`). If the lock is held, the new run writes a `job_runs` row "skipped: already running" and stops. |
 | G10 | **Safe to run again.** Every job can run twice in a row with the same inputs and leave the same tables. Writes for one campaign (sheet reader, merge) or one ad (paid copier) happen in one transaction: a failure leaves the last good state. |
@@ -232,7 +232,7 @@ after `stop_date`.
 | flag | text | Empty, or `other post`, `handle differs`, `posting day differs` (part 5, A2 to A4) |
 | error_code | text | TikTok `errorCode`; Instagram `error`. When set, every figure is empty |
 | apify_run_id | text not null | The run |
-| raw | jsonb not null | The answer item exactly as received |
+| raw | jsonb not null | Of the answer item, only the fields the report uses, as received (T-19). TikTok: `submittedVideoUrl`, `errorCode`, `id`, `createTimeISO`, `createTime`, `playCount`, `diggCount`, `commentCount`, `shareCount`, `collectCount`, `repostCount`, `authorMeta.name`, `authorMeta.fans`. Instagram: `inputUrl`, `error`, `shortCode`, `ownerUsername`, `timestamp`, `videoPlayCount`, `igPlayCount`, `likesCount`, `commentsCount`. Any other field, one Apify adds later included, is dropped before the row is stored. The list is in `lib/jobs/reading-fields.ts` |
 
 "Never overwritten" means a row with figures is never changed. One exception: a row holding only an error may be
 replaced the same day by an answer with figures (a second run that morning). No `updated_at` on this table.
@@ -538,7 +538,7 @@ when it ends (G17 point 5).
 | M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
 | M9 | **Pace.** Before `start_date`: `not started`. On or after it while impressions are empty: pace and status empty. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
 | M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic`, `views_paid`, `eng_organic` and `eng_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
-| M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
+| M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row. No button writes that row yet, so the screens say nothing about it, to staff or the brand team, until the button exists: one switch, `WEEKLY_CHECK_ON` in `lib/weekly-check.ts` (T-19). `checked` itself is still worked out |
 | M13 | **Organic share.** `views_organic` / (`views_organic` + `views_paid`), over the pieces whose split is known that day (Abhishek, 17 December 2026). Empty when `views_organic` is empty. Shown against `organic_share_min` (Social plan I9) |
 | M14 | **Accuracy checks.** After rebuilding a campaign, the merge runs checks C1 to C7 of part 14.2 on it and raises or closes `data_check_failed` issues |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
@@ -733,6 +733,20 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.21 (29 December 2026, step T-19)
+
+Row T-19 of the pending list (Abhishek, 29 December 2026), with Thalia's answers of the same day
+(docs/SPEC-QUESTIONS.md). No migration and no figure changes.
+
+| Part | Change | Why |
+|---|---|---|
+| M11 | The Unchecked mark, the line "Week of ... not checked", the words in the trace and the Monday job in How it works are hidden behind one switch. The table and `checked` stay | Audit finding A-07: no button marks a week, so every figure would stay Unchecked |
+| G7, 3.5 | `raw` keeps only the listed fields | A-10: the full answer holds personal data the report never reads |
+| 3.5 | `db/trim-readings.sql` does the same, once, to the rows stored before. Asfa runs it: a dry run first, after the code is live and a backup is made. It is not a migration, so it never runs by itself | A-10. It cannot be undone |
+
+Not in this version: a quiet ad account (P6, A-09) waits for a load log per account and day; the Meta placement rule
+(A-11) and the views target (A-06) wait for Abhishek.
 
 ## Changes in version 0.14 (23 December 2026, step 4h-11)
 

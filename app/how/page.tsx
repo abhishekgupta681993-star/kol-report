@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth/current";
 import { loadRuns, sourceStatus, todayWib, type SourceRow } from "@/lib/attention";
 import { db } from "@/lib/db";
 import { dayLong, whenWib } from "@/lib/format";
+import { weeklyCheckJob } from "@/lib/weekly-check";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,6 @@ const WHO: [string, string, string][] = [
   ["Digital Planner", "Workbook", "Types Boosted and the paid line"],
   ["Digital ops", "Ad accounts, LinkTrace, this site", "Names each ad with the creative name; fixes unmatched ads"],
   ["Workbook owner", "LinkTrace", "Clicks Update from the sheet so codes and links are recorded"],
-  ["KOL operations", "This site", "Marks each week as checked on Monday"],
+  ...weeklyCheckJob(),
   ["Ian", "Supabase", "Runs the daily ad load"],
 ];
