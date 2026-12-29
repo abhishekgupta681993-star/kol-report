@@ -1,6 +1,6 @@
 # KOL Reporting: the day-to-day runbook
 
-Version 1, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
+Version 1.1, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
 runbook"). For the people who run the system while Abhishek is on leave from Wednesday 30 December 2026, and for
 their Claudes. It says how to run the system, not how to build it (the build guide is the Guide tab of the checklist
 and `docs/GUIDE.md` in kol-report). A copy sits in kol-report at `context/build/RUNBOOK.md`.
@@ -18,15 +18,14 @@ stop and write the question in the checklist's Change log; do not guess on live.
 
 | Person | Holds |
 |---|---|
-| Asfa | Database admin. Admin on LinkTrace and on the report. May approve a fix going to live (with Ian, section 8) |
-| Ian | The server (VPS), the timers, the keys on the server, the ad loader. Admin on both sites. May approve a fix going to live (with Asfa) |
-| Thalia | Builder of the report's data jobs; the figure checks. Admin on both sites |
+| Asfa | Database admin. Admin on LinkTrace and on the report. May approve a fix going to live (section 8). Back-up for the morning look. Declares the subtraction test passed or failed |
+| Ian | The server (VPS), the timers, the keys on the server, the ad loader. Admin on both sites. May approve a fix going to live (section 8) |
+| Thalia | Builder of the report's data jobs; the figure checks. Admin on both sites. Opens the report every working morning (section 2). Runs the subtraction test |
 | Dede | KOL operations: the workbook, post links, the boost decision |
 | Kristian | Digital operations: ad set-up, ad names, "Yes, set up", the ad preview |
 | The LinkTrace session and the templates session | Abhishek's own Claude sessions; they act only on his word, so they are at rest while he is away |
 
-Not yet named by Abhishek: the person who opens the report every working morning (section 2). Until he names one,
-the three admins share it and the first to look writes one line in the Change log.
+Ruled by Abhishek on 29 December 2026: Thalia opens the report every working morning; Asfa is the back-up.
 
 ## 2. Every working morning, five minutes
 
@@ -54,7 +53,7 @@ No alert leaves either site today. If nobody looks, nobody knows.
 | after it | Views reader (Apify): one reading per posted piece, filed under yesterday's date | Its answer comes back by itself; a check runs every 15 minutes from 00:30 to 02:30 |
 | 00:30, 01:00 | Latest start of the views reader, if the sheet reader did not start it | "Skipped" is the normal result |
 | 06:30, then every 30 minutes to 23:30 | Paid copier: copies the ad figures when a new load has arrived | "Skipped: no new load" is normal |
-| 07:30 | The ad loader (Ian's, a separate program): TikTok and Meta ad figures into the staging table | One load a day |
+| 07:30 | The ad loader (Ian's, a separate program): TikTok and Meta ad figures into the staging table | One load a day today. A second, TikTok-only load at 10:00 WIB is approved (checklist step 4j-1) and not yet built |
 | after each copy or reading | The merge: organic views = total views less paid views, per piece per day | |
 
 A change typed in the workbook or made in LinkTrace reaches the report at the next 00:05 WIB, not before. There is no
@@ -203,13 +202,14 @@ detail line on "How it works", which admins see. Read that line each morning.
 
 ## 8. A fix going to live while Abhishek is away
 
-Ruled by Abhishek on 29 December 2026: "asfa & ian can approve the fix going to live". Read here as: both names are
-on the approval. (If he meant either one, he will say; until then both.) Conditions, his "yes to all recommendations":
+Ruled by Abhishek on 29 December 2026: "either Asfa or Ian can approve" a fix going to live. One of them is enough.
+Conditions, his "yes to all recommendations":
 
 1. One fix at a time, on its own branch, built by the builder's Claude.
 2. On the branch: `npm test`, `CHECKS_FULL=1 npm run test:db`, `npm run typecheck`, `npm run lint` and
    `npm run build` all pass, and every known total matches.
-3. The approval is written in the checklist's Change log with the names, the branch and the date, before the merge.
+3. The approval is written in the checklist's Change log with the approver's name, the branch and the date, before
+   the merge.
 4. The merge into main is made with a merge commit, never a force push. A push to main deploys the test copy and
    then the live copy by itself (GitHub Actions, "Deploy to the VPS"); only changes under `context/` do not deploy.
 5. Merge outside working hours where possible, with Ian reachable: the deploy rebuilds the site inside the folder it
@@ -221,7 +221,9 @@ on the approval. (If he meant either one, he will say; until then both.) Conditi
    (pending list T-13).
 
 Not approvable by anyone but Abhishek: a change to a rule about figures (the specification), opening a campaign to a
-brand team, giving the address to staff, a new workbook version. These wait for him.
+brand team, giving the address to staff, a new workbook version, a client view shared outside the company. These
+wait for him. Also left as built until he is back: the views target a campaign is paced against, and the Meta
+placements counted in paid spend.
 
 Who presses the merge: not yet settled by Abhishek. Proposed: the Claude of whichever approver is at the keyboard,
 following this section step by step. The LinkTrace session's own rule is the same for LinkTrace: nothing reaches its

@@ -3,7 +3,7 @@
 Written Tuesday 29 December 2026, about 10:30 WIB, by the build manager session session_01RHGh4XUjqEXCtXDvCCzFHd, on
 Abhishek's word ("write the handover and runbook"). Abhishek is on leave from Wednesday 30 December 2026; his return
 date is not stated. This file is complete in itself and replaces every earlier handover; history lives in
-`../07-change-log.md` (build log, last row 142) and the Claude Sheet's Change log (last row 195).
+`../07-change-log.md` (build log, last row 143) and the Claude Sheet's Change log (last row 196).
 
 It is written for two readers: the next build manager session, and the three people who stand in while he is away
 (Asfa, Ian, Thalia) with their Claudes. For running the system day to day, read `RUNBOOK.md` beside this file first.
@@ -72,7 +72,7 @@ now, i will explain later on. 2 - asfa, ian and thalia are now all admins on boh
 |---|---|
 | A-00, T-00 | ON HOLD on his word. He explains the running ads to Kristian and Dede himself. Nobody else tells them. Until then the report shows those paid views as organic and the campaign stays hidden from the brand |
 | A-01 | Done: Asfa, Ian and Thalia are admins on both sites. A list keeper in LinkTrace is not named |
-| A-02 | Asfa and Ian can approve a fix going to live, on the conditions of RUNBOOK section 8. Read as both names until he says "either" |
+| A-02 | Either Asfa or Ian can approve a fix going to live ("either Asfa or Ian can approve"), on the conditions of RUNBOOK section 8 |
 | A-04 | Agreed ("5- ok"): MP-2612-004 stays hidden from the brand |
 | A-07 | Hide the "Unchecked" mark and the "Week not checked" line until the weekly check button is built |
 | A-08 | The three pass rules stand: paid within 1% of Ads Manager; organic never below zero; total within 2% of the app at the same hour |
@@ -85,26 +85,27 @@ now, i will explain later on. 2 - asfa, ian and thalia are now all admins on boh
 | A-18 | The templates session may upgrade to v0.9 any campaign sheet with nothing recorded under it, telling the build manager first |
 | A-21 | Buzzer posts are parked like YouTube. No YouTube or podcast piece goes into a campaign workbook yet |
 
-Rows where the sheet offered a choice and no recommendation, so "yes to all recommendations" does not settle them.
-Each stays as it is today until he says otherwise:
+The eight rows on which the sheet had given a choice with no recommendation were put to him again with one, and he
+answered "yes to all eight, either Asfa or Ian can approve":
 
-| Row | Left as | Asked of him on 29 December |
-|---|---|---|
-| A-03 | No morning reader named; the three admins share the look (RUNBOOK section 2) | A name |
-| A-06 | The report paces against the rule target of the Social plan | Rule target or bought plan |
-| A-08 (rest) | Thalia runs the test; nobody is named to declare pass; the staff opening (7-1, 7-2) waits for his return | Who declares; whether one piece is enough |
-| A-11 | Meta spend counts Instagram placements only, as built | Count, show apart, or keep |
-| A-14 | Ian's second TikTok load at 10:00 WIB is not approved | Yes or no |
-| A-15 | No client view goes outside the company | Editor, Commenter or a relay sheet; costs shown or not |
-| A-19 | The Google picker key's limits stay loosened | His 20 minutes in Google Cloud |
-| A-20 | LinkTrace's morning name check stays off; its guide says so | Approve the ad account access and a mail sender, or park |
+| Row | Ruling |
+|---|---|
+| A-03 | Thalia opens the report each working morning; Asfa is the back-up |
+| A-06 | The views target stays as built (the rule target of the Social plan) until he is back |
+| A-08 (rest) | Thalia runs the subtraction test; Asfa declares pass or fail; the staff opening (7-1, 7-2) waits for his return |
+| A-11 | Meta spend stays as built (Instagram placements only) until he is back |
+| A-14 | Ian's second TikTok load at 10:00 WIB with its alert is approved: checklist step 4j-1 |
+| A-15 | No client view goes outside the company until he is back |
+| A-19 | The Google picker key: 20 minutes with Ian on 29 December if there is time; otherwise the loosened limits are accepted until he is back |
+| A-20 | LinkTrace's morning name check is parked until he is back |
 
 ## Who does what while he is away
 
 | Who | What | Rows |
 |---|---|---|
 | The three admins | The morning look; admin acts on both sites; no brand opening, no staff opening | RUNBOOK 2, 5.4, 5.5 |
-| Asfa and Ian | Approve a fix going to live | RUNBOOK 8 |
+| Asfa or Ian (either) | Approve a fix going to live | RUNBOOK 8 |
+| Thalia, Asfa as back-up | The morning look; the subtraction test (Thalia runs, Asfa declares) | RUNBOOK 2; 4h-7 |
 | Thalia | The report's fixes on branches (T-15 to T-21), each merged only under RUNBOOK 8; 6b-1 each morning; 4h-7 once an ad is matched | T-15 to T-21, T-25 |
 | Ian | Failure alert, loader log, rollback tried on test, the reader account's address | T-11 to T-13 |
 | Asfa | Test access to placements, backups proven, the "completed" way back | T-14 |
@@ -177,5 +178,5 @@ question last, in its own paragraph; short progress lines during long work.
    names: on the next morning after the 07:30 WIB load, read whether C002's days from 25 December show paid views
    (Thalia records it in 6b-1), then run 4h-7 from midnight readings only.
 2. Each morning: RUNBOOK section 2.
-3. On his return: the rows left open above (A-03, A-06, A-08, A-11, A-14, A-15, A-19, A-20), row A-24, then 7-1 and
-   7-2 (go or no-go and the staff opening).
+3. On his return: the rows left as built for him (A-06, A-11, A-15, A-19, A-20), row A-24, then 7-1 and 7-2 (go or
+   no-go and the staff opening).
