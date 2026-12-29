@@ -367,3 +367,21 @@ What the step built, rule by rule (code change or as built):
 | A2 to A5 (when and where Ian runs it; TikTok only until 2d-5; the one-piece check; Who and Day) | As approved: the sheet and guide F7 carry them; no code |
 | M4 (`split_on` read by the merge on each run) | As built: a change takes effect at the next merge, with no restart |
 | `test/db/run.sh` section 5 (the wrapper on the test schema: set, same value again, three refusals, unknown client, wrong copy, set back) and `test/unit/settings-command.test.ts` (7) | Code change |
+
+## Step T-16, campaigns never read (Thalia's Claude, 29 December 2026)
+
+Branch `claude/sweet-wright-4p1c52`, from main 3682cd1. T16-Q1 to Q6 were ruled by Thalia before building ("suggestion
+ok" to each, 29 December 2026). T16-A1 to A3 are assumptions of Thalia's Claude, chosen while building. None changes a
+figure in `test/KNOWN-TOTALS.md`.
+
+| # | Point | The row or the spec says | Built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T16-Q1 | When the issues of a campaign never stored close (Ruled) | Part 8: when they no longer come up; 4.5: after a good read | After every run (4.5, spec 0.16). A stored campaign cancelled in LinkTrace is left to T-20 | Leave them open | Settled |
+| T16-Q2 | Thirteen campaigns with no sheet linked (Ruled) | "Show the issues" | One line with every code; a sheet not read keeps its own line | One line each | Settled |
+| T16-Q3 | What names a campaign not stored (Ruled) | Silent | Its code only, for now | Store its title | Settled |
+| T16-Q4 | Finding 13, "every ad matched to a piece" (Ruled) | Proposed only | Reworded: "no unmatched ad listed", with a line on ads that carry none of our codes | Leave it | Settled |
+| T16-Q5 | T-15's note on LinkTrace's placements in the job's detail (Ruled) | T-15: "paid lines from Pieces AD (LinkTrace's placements could not be read)" | Not on this branch, which has no such note. To be reworded when T-15 and T-16 meet: "LinkTrace's ad placements could not be read, so planned paid lines come from the workbook" | Leave it | The second of the two merges |
+| T16-Q6 | The detail of each source that loaded (Ruled) | The row names each job's line only | Admins only, as before | All staff | Settled |
+| T16-A1 | The strip below all clients | Silent | **Assumption:** the live campaigns chosen, as before | LinkTrace's whole count at every level | Thalia. Fairly sure |
+| T16-A2 | Completed campaigns in the strip's count | "LinkTrace's live campaigns" | **Assumption:** not counted, as the reader skips them on purpose (4.1) | Count them, so the strip could never be green | Thalia. Sure |
+| T16-A3 | Masking when shown, not when stored | G8: logs never hold a key or a database address | **Assumption:** the jobs still mask a full database address when they store; everything else is masked on the screen, so older lines are covered | Mask both | The build manager. Fairly sure |

@@ -125,6 +125,7 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
       </div>
 
       {!fig || d.campaigns.length === 0 ? (
+        <>
         <section className="card">
           <div className="state on">
             <b>{sel.status === "live" ? "No live campaign in this selection" : "No campaign in this selection"}</b>
@@ -132,6 +133,8 @@ function Screen({ d, staff }: { d: Dashboard; staff: boolean }) {
             {sel.status === "live" ? <Link className="btn" href={hrefFor(sel, { status: "all" })}>Show all campaigns</Link> : <Link className="btn" href="/">Back to all clients</Link>}
           </div>
         </section>
+        {staff && d.attention.length ? <section style={{ marginTop: 16 }}><Attention d={d} /></section> : null}
+        </>
       ) : (
         <>
           <h2 className="sr">Key figures</h2>
