@@ -1,8 +1,9 @@
 // Job 2, the Apify fetcher (docs/SPEC-DATA-JOBS.md part 5). Three entry points, each called inside the fetcher's
 // lock (G9) by scripts/run-job.ts or the webhook route:
-//   startFetch      00:15: one run per platform with every piece due a reading for yesterday (5.1)
+//   startFetch      when the sheet reader ends, 00:30 or 01:00 at the latest (G17): one run per platform with every
+//                   piece due a reading for yesterday (5.1)
 //   runEnded        the Apify webhook: reads the answers of a run that has ended (5.2)
-//   fetchCheck      00:45 and 01:15: the 30-minute check (5.2)
+//   fetchCheck      every 15 minutes from 00:30 to 02:30: the 30-minute check (5.2)
 // Each answer is checked (5.3) and stored in post_readings (3.5); fetch_runs (3.6) logs each run. Once no run of the
 // reading date is still going, the fetcher's issues that did not come up again are closed and the merge starts.
 // Test campaigns are never sent (G15). Times from Apify are UTC and are turned into Jakarta time before a date is

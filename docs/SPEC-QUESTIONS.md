@@ -412,3 +412,20 @@ and marked as set up on 4 January 2027, whose Meta ad carries none of our codes;
 | 3.8, P6 (the two marks) | Code change: `lib/jobs/paid-copier.ts` (`carries`) |
 | M4, part 8 (`boosted_no_ad`), How it works | As built: no change in `lib/jobs/merge.ts` and `lib/attention.ts` |
 | `test/db/run.sh` section 8, six checks named T-18 | New |
+
+## Step T-21, wrong words (Thalia's Claude, 29 December 2026)
+
+Branch `claude/relaxed-hypatia-mwzrqx`, from main 3682cd1. Words only. Q1 to Q8 and A1 to A7 of the plan were accepted
+by Thalia before building (29 December 2026). The points below came up while building; Thalia accepted all three on 29
+December 2026 ("accept all three"). The button's name is still to be read on LinkTrace's screen. None changes a figure in `test/KNOWN-TOTALS.md`; one line of words in its section 8 follows the screen.
+
+| # | Point | Built | Other option | What would settle it |
+|---|---|---|---|---|
+| T21-B1 | The name of LinkTrace's button (Ruled, Thalia, 29 December 2026) | "Refresh from the sheet", as the runbook and Change log row 186; an older note says "Update from the sheet" | Words that name no button | Anyone who opens a campaign in LinkTrace and reads the button |
+| T21-B2 | A comment in `lib/jobs/sheet-plan.ts` with the old button name, not in the plan (Ruled, Thalia, 29 December 2026) | Changed too | Leave it | Settled |
+| T21-B3 | "Link differs from LinkTrace" (Ruled, Thalia, 29 December 2026) | Keeps its old words, because step T-20 rewords it | Change it here too | Settled |
+
+**Merging with steps T-15 to T-18 and T-20** (tried in a local copy on 29 December 2026, T-21 last). Besides keeping both
+sides in the documents, two points by hand with T-20: in `lib/attention.ts` take T-20's lines for `unreadable_cell` and
+`link_differs` and this step's line for `link_only_in_sheet`; in part 8 of the specification write "Refresh from the
+sheet in LinkTrace" in the row `link_only_in_sheet`, which T-20 splits off.

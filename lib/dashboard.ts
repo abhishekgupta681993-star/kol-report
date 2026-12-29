@@ -9,6 +9,7 @@ import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type 
 import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format";
 import { issueItem, loadRuns, runStrip, unstoredItems, type AttentionItem, type StripItem } from "@/lib/attention";
 import { brandCampaigns, costsShown, stripCosts } from "@/lib/brand-wall";
+import { READ_TRACE } from "@/lib/screen-words";
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
 export type LevelKey = (typeof CHAIN)[number];
@@ -646,7 +647,7 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
   const lastErr = reads[0] && reads[0].views === null ? s(reads[0].error_code) : "";
   t.push({
     state: s(p.format) === "Story" ? "n" : !last ? (posted && linkOk ? "w" : "n") : lastErr || last.flag ? "w" : "ok",
-    title: "Apify, 06:00 WIB",
+    title: READ_TRACE,
     text: s(p.format) === "Story" ? "A story is never read; the proof link stands for it"
       : !last ? (posted && linkOk ? `No reading yet${lastErr ? `: ${lastErr}` : ""}` : "Nothing to read yet")
       : `Reading for ${dayShortYear(s(last.reading_date))}: ${Number(last.views).toLocaleString("en-US")} views${last.flag ? `; flag: ${s(last.flag)}` : ""}${last.likes_hidden ? "; likes hidden" : ""}${lastErr ? `; latest read failed: ${lastErr}` : ""}`,
