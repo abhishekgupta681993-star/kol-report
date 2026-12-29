@@ -86,7 +86,11 @@ export function dbPaidSource(tx: Tx): PaidSource {
 // ---------------------------------------------------------------------------------------------------------------
 // What is ours (P2) and the plan for each ad (P3 to P5, P7): pure, so the unit tests can run it on the fixtures
 // ---------------------------------------------------------------------------------------------------------------
-export type PieceInfo = { mp_code: string; boosted: boolean; paid_line_no: number | null };
+export type PieceInfo = {
+  mp_code: string; boosted: boolean; paid_line_no: number | null;
+  /** Step T-15: the paid lines of its placements in LinkTrace (none: paid_line_no), and one the workbook lacks. */
+  placed_line_nos?: number[]; placed_elsewhere?: boolean;
+};
 export type Ours = {
   /** Our campaigns' pieces, by content code. */
   pieces: Map<string, PieceInfo>;
@@ -210,13 +214,16 @@ export function planAds(source: SourceRow[], ours: Ours): AdPlan[] {
       const p = o.piece;
       if (!p.boosted) {
         issues.push({ kind: "boost_mismatch", subject: o.content!, mp: p.mp_code, detail: `ad ${ad_id}, piece not marked Boosted` });
-      } else if (p.paid_line_no !== null && o.setup) {
+      } else if (o.setup && !p.placed_elsewhere) {
         // Assumption P-Q5: no set-up code, or no paid line on the piece, raises nothing here (unmatched_ads and the
         // sheet reader's boost_paid_line_unknown already name them).
+        // Step T-15: any paid line LinkTrace places the piece on is right; one placed on a line the workbook does not
+        // hold cannot be checked.
+        const lines = p.placed_line_nos?.length ? p.placed_line_nos : p.paid_line_no !== null ? [p.paid_line_no] : [];
         const line = ours.setupCodes.get(o.setup);
-        if (!line || line.mp_code !== p.mp_code || line.line_no !== p.paid_line_no) {
+        if (lines.length && (!line || line.mp_code !== p.mp_code || !lines.includes(line.line_no))) {
           issues.push({ kind: "boost_mismatch", subject: o.content!, mp: p.mp_code,
-            detail: `ad ${ad_id}, set-up code ${o.setup} is not a code of paid line ${p.paid_line_no}` });
+            detail: `ad ${ad_id}, set-up code ${o.setup} is not a code of paid line ${lines.join(" or ")}` });
         }
       }
     }
@@ -266,12 +273,12 @@ async function oursFrom(tx: Tx, today: string, restate: number): Promise<{ ours:
   const camps = await tx`select mp_code, dp_code from campaigns
                          where not is_test_data and (state is distinct from 'completed' or end_date >= ${addDays(today, -restate)})`;
   const mps = camps.map((c) => c.mp_code as string);
-  const pieces = await tx`select content_code, mp_code, boosted, paid_line_no from pieces where mp_code = any(${mps}::text[])`;
+  const pieces = await tx`select content_code, mp_code, boosted, paid_line_no, placed_line_nos, placed_elsewhere from pieces where mp_code = any(${mps}::text[])`;
   const codes = await tx`select setup_code, mp_code, line_no from paid_line_codes where mp_code = any(${mps}::text[])`;
   return {
     mps,
     ours: {
-      pieces: new Map(pieces.map((p) => [codeKey(p.content_code), { mp_code: p.mp_code, boosted: !!p.boosted, paid_line_no: p.paid_line_no ?? null }])),
+      pieces: new Map(pieces.map((p) => [codeKey(p.content_code), { mp_code: p.mp_code, boosted: !!p.boosted, paid_line_no: p.paid_line_no ?? null, placed_line_nos: p.placed_line_nos ?? [], placed_elsewhere: !!p.placed_elsewhere }])),
       setupCodes: new Map(codes.map((c) => [codeKey(c.setup_code), { mp_code: c.mp_code, line_no: c.line_no }])),
       dpCodes: new Map(camps.filter((c) => c.dp_code).map((c) => [codeKey(c.dp_code), c.mp_code as string])),
     },

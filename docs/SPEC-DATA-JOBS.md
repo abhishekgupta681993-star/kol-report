@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.14, 23 December 2026, written by Abhishek's Claude (build manager); 0.14 shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.15, 29 December 2026; 0.15 reads the boost and a boosted piece's paid line from LinkTrace (step T-15, written by Thalia's Claude, not yet approved: it changes where an input is read, not a rule about figures); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -193,10 +193,12 @@ paid line can have several; the paid copier and the checks read the codes from h
 | link_state | text, check in (`ok`, `no link`, `not a post link`, `wrong platform`, `used twice`) | Worked out each read (part 4, R6 and R7) |
 | lt_state | text | The content code's state in LinkTrace (`live`, `cancelled`, ...), or `not in linktrace` |
 | match_state | text, check in (`matched`, `not in linktrace`, `creator differs`, `creator not approved`, `missing from sheet`) | Worked out each read (part 4, R3, R4 and R9) |
-| boosted | boolean not null default false | Pieces AB (`Yes`) |
-| boost_code | text | Pieces AC |
+| boosted | boolean not null default false | LinkTrace's decision (`kolinks_codes.boosted`), else Pieces AB (`Yes`): "Changes in version 0.15" says when |
+| boost_code | text | LinkTrace's (`kolinks_codes.boost_code`), else Pieces AC, in the same way |
 | paid_line | text | Pieces AD as typed: a set-up code in v0.6 and v0.7, the line's number (`Line 01`) in v0.8 |
-| paid_line_no | integer | The paid line AD names (R12): the line whose set-up code it is (v0.6, v0.7) or whose number it is (v0.8); empty when it names none |
+| paid_line_no | integer | A boosted piece's line from its placement in LinkTrace, when it has one the workbook holds (0.15); else the paid line AD names (R12): the line whose set-up code it is (v0.6, v0.7) or whose number it is (v0.8); empty when it names none |
+| placed_line_nos | integer[] not null default '{}' | Every paid line a boosted piece's ads may sit on, from its placements in LinkTrace (0.15); empty with no placement: then `paid_line_no` alone counts |
+| placed_elsewhere | boolean not null default false | LinkTrace places the boosted piece on a paid line this workbook does not hold (0.15) |
 | creative_name | text | Pieces AE |
 | day7_views, day7_eng | bigint | Pieces AF, AG |
 | day14_views, day14_eng | bigint | Pieces AH, AI |
@@ -418,9 +420,10 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 | R7 | The link's platform equals the piece's platform, and the link sits on one piece only across every campaign not completed | `wrong platform` or `used twice`: not fetched, issue `bad_link` naming every row that holds it |
 | R8 | A piece with no link (neither LinkTrace's nor Pieces Y) | `link_state = 'no link'`, a story or a piece not yet posted included; issue `posted_no_link` only when Date posted (X) is set and the format is not Story |
 | R9 | A piece stored before is no longer in the sheet (its row is empty) | If it has readings: kept, `match_state = 'missing from sheet'`, issue `missing_from_sheet`. If not: deleted |
-| R10 | Stop date: the latest of the day after the campaign ends (B42 + 1), the day after day 14 from posting (X + 15), and, if boosted, the end date of its paid line (`paid_line_no`) | Worked out; empty until X is set |
+| R10 | Stop date: the latest of the day after the campaign ends (B42 + 1), the day after day 14 from posting (X + 15), and, if boosted, the end date of its paid line (`paid_line_no`), or the latest end date among `placed_line_nos` when it has any | Worked out; empty until X is set |
 | R11 | A paid line row (Social plan 32 to 61) with C filled. v0.6 and v0.7: O equals `<B24>-S` and the row less 31 in two digits, and that code is the line's one row in paid_line_codes. v0.8: O equals `Line ` and the row less 31 in two digits (`Line 01`); the line's codes are the LinkTrace tab rows of 3.3a with D = the row, each matching `<B24>-S` and two digits | O wrong: row refused, issue `code_does_not_match_row` (and its tab rows are not stored). A tab code of another shape: not stored, issue `code_does_not_match_row` naming the tab row. A code not in LinkTrace: stored with `in_linktrace = false`, issue `setup_not_in_linktrace` |
-| R12 | A boosted piece (AB = Yes) names a paid line (AD) that exists in this campaign: in v0.6 and v0.7 the set-up code of a stored line, in v0.8 the number of a stored line (`Line 01`) | Stored as typed with `paid_line_no` empty, issue `boost_paid_line_unknown` |
+| R12 | A boosted piece has a paid line that exists in this campaign: its placement's in LinkTrace (0.15), else the one AD names: in v0.6 and v0.7 the set-up code of a stored line, in v0.8 the number of a stored line (`Line 01`) | Stored as typed with `paid_line_no` empty, issue `boost_paid_line_unknown` |
+| R12a | v0.9: Pieces AB says the same as LinkTrace's decision (`Yes`, or anything else for No and not decided) | LinkTrace's decision is stored; issue `boost_tab_behind`, detail what each says |
 | R13 | v0.8, a live campaign (B48 `Live`): every stored paid line with a budget (M) above 0 has at least one set-up code in paid_line_codes | Issue `no_setup_code` naming the line (`Line 04`): digital operations make the code in LinkTrace. Before the campaign is live the line just waits (the workbook says "Not yet") |
 
 ### 4.5 Writing
@@ -508,7 +511,7 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 | P4 | **Match state.** `matched`: the content code is one of our pieces. `code unknown`: a content code that is not ours. `unmatched`: no content code. `facebook placement`: a Meta row whose placement is Facebook (kept, shown apart, never counted). Unmatched and code unknown ads in our campaigns go to `unmatched_ads`; a matched ad whose campaign name has no set-up code goes there with reason `no set-up code` and still counts |
 | P5 | **Copy every day again.** Every day of every one of our ads is copied each time, in one transaction per ad (delete that ad's rows, insert the new), so restated figures are picked up. A key that appears more than once in the source is kept once (the latest `loaded_at`) with `duplicate_rows` counting them, and issue `duplicate_paid_rows` |
 | P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` |
-| P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code is not one of the codes of the piece's paid line (paid_line_codes with the piece's `paid_line_no`; a line may have several in v0.8): counted, issue `boost_mismatch` for the Digital Planner |
+| P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code is not one of the codes of the piece's paid line (paid_line_codes with the piece's `paid_line_no`; a line may have several in v0.8), or of any line in its `placed_line_nos` when it has any: counted, issue `boost_mismatch`, for the KOL Executive when the piece is not marked Boosted and for the Digital Planner when the paid line is wrong. Where `placed_elsewhere` is true the paid line is not checked |
 | P8 | **If it fails.** Nothing is changed for that ad or platform; issue `paid_copy_failed`; the screens keep "Not yet in" for days not complete |
 
 Until Ian's new fields arrive, `views_1s`, `likes`, `comments`, `shares`, `saves` and `placement` are empty: the
@@ -566,7 +569,9 @@ longer come up. Who acts is shown on the screen.
 | link_points_elsewhere, handle_differs, posting_day_differs | fetcher | KOL Executive | Check the link and the date posted |
 | fetch_not_started (urgent) | fetcher (R7) | Build team | Read the job log; the links go again the next morning |
 | unmatched ads (from `unmatched_ads`) | paid copier | Digital ops | Rename the ad with its creative name |
-| boost_mismatch | paid copier | Digital Planner | Mark the piece Boosted and its paid line |
+| boost_tab_behind (v0.9) | sheet reader (R12a) | KOL Executive | Press "Write the LinkTrace tab now" in LinkTrace |
+| boost_mismatch, piece not marked Boosted | paid copier | KOL Executive | Decide the boost in LinkTrace |
+| boost_mismatch, another paid line | paid copier | Digital Planner | Check the ad's set-up code against the paid line |
 | duplicate_paid_rows, paid_copy_failed | paid copier | Ian | Check the load |
 | boosted_no_ad, organic_below_zero | merge | Digital ops | Find or rename the ad |
 | merge_failed | merge | Build team | Read the job log |
@@ -733,6 +738,26 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.15 (29 December 2026, step T-15)
+
+KOL operations now decide each boost in LinkTrace, and digital operations place each boosted piece in an ad group
+there. The report reads both from LinkTrace instead of the workbook's copy. No rule about figures changes: M4 to M14
+are as before; what changes is where `boosted`, `boost_code` and the paid line are read. Points marked T15-Q are in
+`docs/SPEC-QUESTIONS.md`.
+
+| Part | Change | Why |
+|---|---|---|
+| 3.4, boosted | v0.9 workbook: LinkTrace's decision; not decided means not boosted. v0.6 to v0.8: LinkTrace's decision once there is one, else Pieces AB (T15-Q1). Where the view has no `boosted` column, or LinkTrace does not hold the piece: Pieces AB | LinkTrace never records a boost typed in an older workbook, so an empty decision there would lose it |
+| 3.4, boost_code | v0.9: LinkTrace's. Older: LinkTrace's, else Pieces AC. Where the view has no `boost_code` column: Pieces AC | As boosted |
+| R12a, 8 | New issue `boost_tab_behind`, v0.9 only, for the KOL Executive | Pieces AB is a formula on the LinkTrace tab, so a difference means the tab has not been written since the decision |
+| 3.4, R12 | A boosted piece's paid line is its placement's (`kolinks_placements.paid_line_code`). With several: the latest answered "the plan changed", else AD's when the piece is placed there, else the latest placed (T15-Q2). New columns `placed_line_nos` and `placed_elsewhere` (migration 012) | Ads run where the piece is placed, not where the plan first put it |
+| 3.4 | A planned row in the paid line's own code only repeats Pieces AD as LinkTrace last recorded it, so it is no placement by itself (T15-Q3) | Otherwise an old copy of AD would win over AD |
+| R10 | The stop date takes the latest end date among `placed_line_nos` | The piece is read for as long as any of its ads may run |
+| P7 | An ad on any of `placed_line_nos` is right; "runs in both" adds AD's line; with `placed_elsewhere` the paid line is not checked | An answered change of plan is not a mistake |
+| 8 | `boost_mismatch` reads by its cause, each with its own words and person | The two causes are put right by different people |
+| Job 1 | The placements are read once, before the campaigns. Where the view or a column is missing, or the login may not read it, Pieces AD gives the paid line as before and the job's line in `job_runs` says so; no issue is raised | The test login cannot read the view until step T-14 |
+| Not done | A piece with a set-up day but no decision is not treated as boosted | Left out by Thalia, 29 December 2026 |
 
 ## Changes in version 0.14 (23 December 2026, step 4h-11)
 

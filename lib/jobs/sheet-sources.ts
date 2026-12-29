@@ -53,13 +53,30 @@ export type LtRow = {
    * boost_set_up_at). Not present at all while LinkTrace's view has no such column.
    */
   boost_set_up_on?: string | null;
+  /**
+   * Step T-15: the boost decided in LinkTrace (true, false, or null while nobody has decided) and the creator's boost
+   * code. Not present at all while LinkTrace's view has no such column.
+   */
+  boosted?: boolean | null;
+  boost_code?: string | null;
 };
 
 /** One placement's ad preview in LinkTrace's view kolinks_placements (step 4h-11). */
 export type LtPreview = { content_code: string; setup_code: string; ad_group_name: string | null; preview_link: string | null; set_up_on: string | null };
 
+/**
+ * One placement of a piece in an ad group (step T-15). paid_line_code: the paid line (campaign code) the ad group is
+ * for, null when LinkTrace knows none. outside: the answer when that is not the piece's planned line.
+ */
+export type LtPlacement = {
+  content_code: string; setup_code: string; paid_line_code: string | null; planned: boolean | null;
+  outside: string | null; placed_at: string | null;
+};
+
 export interface LinkTraceSource {
   rows(): Promise<LtRow[]>;
+  /** Every placement LinkTrace holds; null when they cannot be read (no such view or column, or no access). */
+  placements?(): Promise<LtPlacement[] | null>;
   /** The ad previews LinkTrace holds; null when they cannot be read (no such view or column, or no access). */
   previews?(): Promise<LtPreview[] | null>;
 }
@@ -78,33 +95,39 @@ export function linkTraceSchema(): string {
 }
 
 export function dbLinkTrace(sql: Sql, schema = linkTraceSchema()): LinkTraceSource {
+  // Read on its own savepoint's handle, so a view LinkTrace does not have yet, or one this login may not read,
+  // leaves the job's transaction usable (as lib/jobs/paid-copier.ts does for the paid view).
+  const orNull = async <T>(read: (h: Sql) => Promise<unknown>): Promise<T | null> => {
+    try {
+      const tx = sql as unknown as { savepoint?: <R>(fn: (h: Sql) => Promise<R>) => Promise<R> };
+      return (tx.savepoint ? await tx.savepoint((h) => read(h)) : await read(sql)) as T;
+    } catch {
+      return null;
+    }
+  };
   return {
     async rows() {
-      // boost_set_up_at is read through the row as JSON, so a view without the column (LinkTrace before its set-up
-      // flow build) still answers; has_set_up says whether the column is there.
+      // The boost columns are read through the row as JSON, so a view without them (LinkTrace before its set-up flow
+      // build) still answers; has_... says whether the column is there.
       const rows = await sql`select ${sql([...LT_COLUMNS])},
           jsonb_exists(to_jsonb(k), 'boost_set_up_at') as has_set_up,
+          jsonb_exists(to_jsonb(k), 'boosted') as has_boosted, (to_jsonb(k) ->> 'boosted')::boolean as lt_boosted,
+          jsonb_exists(to_jsonb(k), 'boost_code') as has_code, nullif(btrim(to_jsonb(k) ->> 'boost_code'), '') as lt_code,
           (((to_jsonb(k) ->> 'boost_set_up_at')::timestamptz) at time zone 'Asia/Jakarta')::date::text as set_up_on
         from ${sql(schema)}.kolinks_codes k`;
-      return rows.map(({ has_set_up, set_up_on, ...r }) => ({
+      return rows.map(({ has_set_up, set_up_on, has_boosted, lt_boosted, has_code, lt_code, ...r }) => ({
         ...r, piece_no: r.piece_no == null ? null : Number(r.piece_no),
         ...(has_set_up ? { boost_set_up_on: (set_up_on as string | null) ?? null } : {}),
+        ...(has_boosted ? { boosted: (lt_boosted as boolean | null) ?? null } : {}),
+        ...(has_code ? { boost_code: (lt_code as string | null) ?? null } : {}),
       }) as LtRow);
     },
-    async previews() {
-      // Read on its own savepoint's handle, so a view LinkTrace does not have yet, or one this login may not read,
-      // leaves the job's transaction usable (as lib/jobs/paid-copier.ts does for the paid view).
-      const read = (h: Sql) => h`select content_code, setup_code, ad_group_name, preview_link,
+    previews: () => orNull<LtPreview[]>((h) => h`select content_code, setup_code, ad_group_name, preview_link,
           ((set_up_at at time zone 'Asia/Jakarta')::date)::text as set_up_on
-        from ${h(schema)}.kolinks_placements where preview_link is not null`;
-      try {
-        const tx = sql as unknown as { savepoint?: <T>(fn: (h: Sql) => Promise<T>) => Promise<T> };
-        const rows = tx.savepoint ? await tx.savepoint((h) => read(h)) : await read(sql);
-        return rows as unknown as LtPreview[];
-      } catch {
-        return null;
-      }
-    },
+        from ${h(schema)}.kolinks_placements where preview_link is not null`),
+    placements: () => orNull<LtPlacement[]>((h) => h`select content_code, setup_code, paid_line_code, planned, outside,
+          to_char(placed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') as placed_at
+        from ${h(schema)}.kolinks_placements`),
   };
 }
 

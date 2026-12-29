@@ -12,7 +12,7 @@ import templateHeaders09 from "../../test/fixtures/template-headers-v0.9.json";
 import { raiseIssues as raise, type Issue } from "./issues";
 import { codeKey, dropPrivateColumns, jakartaDate, planFromSheet, sheetFileId, type Headers } from "./sheet-plan";
 import { previewRows } from "./previews";
-import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtRow, type SheetSource } from "./sheet-sources";
+import { dbLinkTrace, googleSheets, SheetUnreadable, type LinkTraceSource, type LtPlacement, type LtRow, type SheetSource } from "./sheet-sources";
 import type { JobOutcome, Trigger } from "./index";
 
 type Tx = postgres.TransactionSql;
@@ -59,6 +59,7 @@ const PIECE_COLS = [
   "planned_views", "posting_due", "date_posted", "post_link", "link_source", "link_state", "lt_state", "match_state",
   "boosted", "boost_code", "paid_line", "paid_line_no", "creative_name", "day7_views", "day7_eng", "day14_views", "day14_eng",
   "client_cost_rp", "dropped", "dropped_on", "proof_link", "stop_date", "sheet_row", "set_up_on", "set_up_tracked",
+  "placed_line_nos", "placed_elsewhere",
 ];
 
 type Row = Record<string, unknown>;
@@ -98,7 +99,7 @@ async function closeOthers(tx: Tx, mp: string, keep: string[], now: Date) {
 
 type Result = "read" | "not read" | "no sheet" | "failed";
 
-async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, o: Required<Omit<SheetReaderOptions, "onlyMp">>): Promise<Result> {
+async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, placements: Map<string, LtPlacement[]> | undefined, o: Required<Omit<SheetReaderOptions, "onlyMp">>): Promise<Result> {
   const now = o.now;
   const today = jakartaDate(now);
   const started = new Date();
@@ -129,7 +130,7 @@ async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, o: Required<Om
   for (const r of linkRows) otherLinks.set(r.post_link, [...(otherLinks.get(r.post_link) ?? []), `${r.content_code} (${r.mp_code})`]);
   const plan = sheet
     ? planFromSheet(sheet, {
-        mp, lt, headers: o.headers, headers08: o.headers08, headers08Release: o.headers08Release, headers09: o.headers09, today, otherLinks,
+        mp, lt, headers: o.headers, headers08: o.headers08, headers08Release: o.headers08Release, headers09: o.headers09, today, otherLinks, placements,
         droppedBefore: new Map(dropRows.map((r) => [r.content_code as string, r.dropped_on as string])),
       })
     : ({ ok: false, reason: reason!, version: null } as const);
@@ -243,6 +244,13 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
   };
   const rows = await o.linkTrace.rows();
   const lt = new Map(rows.map((r) => [codeKey(r.code), r]));
+  // Step T-15: the placements give a boosted piece its paid line; when they cannot be read, Pieces AD does.
+  const placed = (await o.linkTrace.placements?.()) ?? null;
+  let placements: Map<string, LtPlacement[]> | undefined;
+  if (placed) {
+    placements = new Map();
+    for (const p of placed) placements.set(codeKey(p.content_code), [...(placements.get(codeKey(p.content_code)) ?? []), p]);
+  }
 
   // 4.1.1: every MP in use that has a KOL plan in use
   const live = (r: LtRow) => (r.state ?? "").toLowerCase() === "live";
@@ -260,7 +268,7 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
     if (s?.is_test_data) { tally.skipped++; continue; } // G15
     if (s?.state === "completed" && !(opts.trigger === "refresh" && opts.onlyMp)) { tally.skipped++; continue; } // 4.1.2
     try {
-      tally[await tx.savepoint((sp) => readOne(sp, mp, lt, o))]++;
+      tally[await tx.savepoint((sp) => readOne(sp, mp, lt, placements, o))]++;
     } catch (e) {
       // G11: recorded, and the job moves on. The savepoint has undone this campaign's writes.
       const msg = (e instanceof Error ? e.message : String(e)).replace(/postgres(ql)?:\/\/\S+/gi, "<address>").slice(0, 200);
@@ -285,6 +293,7 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
   }
   const parts = [`${mps.length} campaigns: ${tally.read} read`, `${tally["not read"]} not read`, `${tally["no sheet"]} no sheet linked`];
   if (tally.skipped) parts.push(`${tally.skipped} skipped (completed or test data)`);
+  if (o.linkTrace.placements && !placed) parts.push("paid lines from Pieces AD (LinkTrace's placements could not be read)");
   if (tally.failed) parts.push(`${tally.failed} failed (${failures.join("; ")})`);
   const result = tally["not read"] || tally["no sheet"] || tally.failed ? "partial" : "ok";
   return { result, detail: parts.join(", ").slice(0, 300) };

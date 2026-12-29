@@ -169,13 +169,14 @@ async function main() {
     // Step 4h-11: LinkTrace's placements with their ad previews (invented). One good link, one that is not https, one
     // for a piece nobody holds, one placement with no link yet.
     await admin`create table code_site_test.kolinks_placements (setup_code text, content_code text, ad_group_name text,
-                  set_up_at timestamptz, preview_link text)`;
+                  set_up_at timestamptz, preview_link text, paid_line_code text, planned boolean, outside text, placed_at timestamptz)`;
     await admin`grant select on code_site_test.kolinks_placements to kol_report_test_app`;
+    // The paid lines are those of Pieces AD, so the known totals stand (step T-15).
     await admin`insert into code_site_test.kolinks_placements values
-      ('DP-2701-903-A01', 'KC-2701-902-C001', 'DP-2701-903-A01_F18-34|Snacks|Java|Feed', '2027-01-09 20:30+00', 'https://example.com/preview/a01-c001'),
-      ('DP-2701-903-A02', 'KC-2701-902-C001', 'DP-2701-903-A02_F18-34|Snacks|Java|Feed_budget split', null, 'http://example.com/not-https'),
-      ('DP-2701-903-A01', 'KC-2701-999-C001', 'x', null, 'https://example.com/preview/unknown-piece'),
-      ('DP-2701-903-A01', 'KC-2701-902-C005', 'x', null, null)`;
+      ('DP-2701-903-A01', 'KC-2701-902-C001', 'DP-2701-903-A01_F18-34|Snacks|Java|Feed', '2027-01-09 20:30+00', 'https://example.com/preview/a01-c001', 'DP-2701-903-S01', true, null, '2027-01-09 10:00+00'),
+      ('DP-2701-903-A02', 'KC-2701-902-C001', 'DP-2701-903-A02_F18-34|Snacks|Java|Feed_budget split', null, 'http://example.com/not-https', 'DP-2701-903-S01', false, null, '2027-01-09 11:00+00'),
+      ('DP-2701-903-A01', 'KC-2701-999-C001', 'x', null, 'https://example.com/preview/unknown-piece', 'DP-2701-903-S01', false, null, '2027-01-09 12:00+00'),
+      ('DP-2701-903-A03', 'KC-2701-902-C005', 'x', null, null, 'DP-2701-903-S02', false, null, '2027-01-09 13:00+00')`;
     await admin.end();
     process.env.LINKTRACE_SCHEMA = "code_site_test";
     const seed = readSeed();
@@ -351,6 +352,39 @@ async function main() {
       pv.first, ["KC-2701-902-C001 DP-2701-903-A01 https://example.com/preview/a01-c001 2027-01-10"]);
     check("a view that cannot be read gives no previews and leaves the transaction usable; the stored rows stay",
       [pv.missing, pv.usable, pv.kept], [null, true, 1]);
+    // Step T-15: the boost and the paid line from LinkTrace, through the real view source
+    console.log("   The boost from LinkTrace (step T-15)");
+    const t15 = await trialOn(sql, async (tx) => {
+      const pieces = async () => (await tx`select right(content_code, 4) || ' ' || boosted || ' ' || coalesce(boost_code, '-') || ' line ' || coalesce(paid_line_no::text, '-') || ' accepts ' || placed_line_nos::text || ' ' || placed_elsewhere as p
+        from pieces where content_code in ('KC-2701-902-C001', 'KC-2701-902-C002', 'KC-2701-902-C005') order by content_code`).map((r) => r.p as string);
+      const source = dbLinkTrace(tx);
+      const plain = await source.rows();
+      const first = await run(tx, sheetsFor(1), "2027-01-13");
+      const lines = await pieces();
+      const again = await plan(tx);
+      await run(tx, sheetsFor(1), "2027-01-13");
+      const same = (await plan(tx)) === again;
+      // LinkTrace decides: C002 boosted there, C005 not; C001 runs in both paid lines
+      const rows = async () => plain.map((r) => (r.kind === "CONTENT" ? { ...r, boosted: r.code.endsWith("C002") ? true : r.code.endsWith("C005") ? false : null, boost_code: r.code.endsWith("C002") ? "lt-code" : null } : r));
+      const base = { content_code: "KC-2701-902-C001", planned: false, placed_at: "2027-01-09T10:00:00" };
+      await run(tx, sheetsFor(1), "2027-01-13", { linkTrace: { rows, placements: async () => [{ ...base, setup_code: "DP-2701-903-A02", paid_line_code: "DP-2701-903-S02", outside: "both" }] } });
+      const decided = await pieces();
+      const denied = await run(tx, sheetsFor(1), "2027-01-13", { linkTrace: { rows: source.rows, placements: dbLinkTrace(tx, "no_such_schema").placements } });
+      await tx`insert into issues (kind, mp_code, subject, detail) values ('boost_tab_behind', ${MP}, 'x', 'LinkTrace says Yes, Pieces AB says No'),
+        ('boost_mismatch', ${MP}, 'y', 'ad 1, piece not marked Boosted'), ('boost_mismatch', ${MP}, 'z', 'ad 1, set-up code S is not a code of paid line 1')`;
+      const who = (await tx`select subject || ' ' || who as w from v_needs_attention where subject in ('x', 'y', 'z') order by subject`).map((r) => r.w);
+      return { columns: plain.some((r) => "boosted" in r || "boost_code" in r), first: first.detail, lines, same, decided, denied: denied.detail, after: await pieces(), who };
+    });
+    check("a view with no boost columns leaves the boost to the workbook; the placements name the same lines as Pieces AD",
+      [t15.columns, t15.first, t15.lines.map((l) => l.replace(/^(\S+ \S+) \S+/, "$1"))],
+      [false, "3 campaigns: 1 read, 1 not read, 1 no sheet linked", ["C001 true line 1 accepts {1} false", "C002 false line - accepts {} false", "C005 true line 2 accepts {2} false"]]);
+    check("a second read changes nothing", t15.same, true);
+    check("LinkTrace's decision wins: C002 boosted with its code, C005 not; C001 runs in both, line 2 with 1 and 2 accepted",
+      t15.decided.map((l) => l.replace(/^(C00[15] \S+) \S+/, "$1")), ["C001 true line 2 accepts {1,2} false", "C002 true lt-code line - accepts {} false", "C005 false line 2 accepts {} false"]);
+    check("placements that cannot be read: Pieces AD again, and the job's line says so",
+      [t15.denied, t15.after[0].replace(/^(\S+ \S+) \S+/, "$1")], ["3 campaigns: 1 read, 1 not read, 1 no sheet linked, paid lines from Pieces AD (LinkTrace's placements could not be read)", "C001 true line 1 accepts {} false"]);
+    check("who acts: tab behind and a piece not marked Boosted, the KOL Executive; another paid line, the Digital Planner",
+      t15.who, ["x KOL Executive", "y KOL Executive", "z Digital Planner"]);
   } finally {
     await sql.end();
   }

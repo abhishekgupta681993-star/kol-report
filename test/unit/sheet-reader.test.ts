@@ -10,7 +10,7 @@ import templateHeaders08 from "../fixtures/template-headers-v0.8.json";
 import templateHeaders08Release from "../fixtures/template-headers-v0.8-release.json";
 import templateHeaders09 from "../fixtures/template-headers-v0.9.json";
 import { codeKey, creatorKey, dropPrivateColumns, linkPlatform, normaliseLink, planFromSheet, readDate, type Headers, type PlanContext } from "../../lib/jobs/sheet-plan";
-import type { SheetData } from "../../lib/jobs/sheet-sources";
+import type { LtPlacement, SheetData } from "../../lib/jobs/sheet-sources";
 import { fixtureJson, fixtureSheet, ltRows, sheetCase } from "../tools/fixture-sources";
 
 const MP = "MP-2701-901";
@@ -81,7 +81,8 @@ test("third morning: campaign, creators, paid lines and pieces equal the seed's 
   assert.deepEqual(plan.paidLines.map((r) => pick(r, plCols)), seed.paid_lines.map((r) => pick(r, plCols)));
   // C019's row is empty on the third morning: kept as missing from sheet by the writer (R9), so not in this reading.
   const pcCols = Object.keys(plan.pieces[0]);
-  const want = seed.pieces.filter((p) => p.content_code !== "KC-2701-902-C019");
+  // The seed is older than step T-15: its pieces have no placement, which the columns' defaults say.
+  const want = seed.pieces.filter((p) => p.content_code !== "KC-2701-902-C019").map((p): Record<string, unknown> => ({ placed_line_nos: [], placed_elsewhere: false, ...p }));
   assert.deepEqual(plan.pieces.map((r) => pick(r, pcCols)), want.map((r) => pick(r, pcCols)));
   assert.equal(plan.refused, 2); // Pieces row 22 and Social plan row 34
 });
@@ -314,4 +315,49 @@ test("step 4h-10: the set-up mark comes from LinkTrace's row; a view without the
   assert.ok(inLt.length > 0 && inLt.every((p) => p.set_up_tracked));
   assert.deepEqual(inLt.filter((p) => p.set_up_on).map((p) => [p.content_code, p.set_up_on]), [[code, "2027-01-10"]]);
   assert.ok(plan.pieces.filter((p) => p.lt_state === "not in linktrace").every((p) => !p.set_up_tracked && p.set_up_on === null));
+});
+
+test("step T-15, v0.9: the boost comes from LinkTrace, a tab behind is raised, and the placement gives the paid line and stop date", () => {
+  const boosted = new Map<string, boolean | null>([["KC-2701-902-C001", true], ["KC-2701-902-C002", true], ["KC-2701-902-C005", false], ["KC-2701-902-C007", true]]);
+  const ltNow = new Map([...lt].map(([k, r]) => [k, r.kind === "CONTENT" ? { ...r, boosted: boosted.get(r.code) ?? null, boost_code: boosted.get(r.code) ? `code-${r.code}` : null } : r] as const));
+  const place = (content_code: string, setup_code: string, paid_line_code: string, outside: string | null): [string, LtPlacement[]] =>
+    [content_code, [{ content_code, setup_code, paid_line_code, planned: false, outside, placed_at: "2027-01-09T01:00:00" }]];
+  const placements = new Map<string, LtPlacement[]>([
+    place("KC-2701-902-C001", "DP-2701-903-A02", "DP-2701-903-S02", "both"),
+    place("KC-2701-902-C002", "DP-2701-903-A02", "DP-2701-903-S02", null),
+    place("KC-2701-902-C005", "DP-2701-903-A02", "DP-2701-903-S02", null),
+    place("KC-2701-902-C007", "DP-2701-977-A01", "DP-2701-977-S01", "plan_changed"),
+  ]);
+  const sheet = v09Sheet((set) => { set(2, "G32", "3 March 2027"); set(2, "G33", "20 February 2027"); });
+  const read = (over: Partial<PlanContext>) => {
+    const plan = planFromSheet(sheet, ctx("2027-01-13", { lt: ltNow, ...over }));
+    assert.ok(plan.ok, plan.ok ? "" : plan.reason);
+    const pick = (n: number) => { const p = plan.ok && plan.pieces.find((x) => x.content_code === `KC-2701-902-C00${n}`); return p && [p.boosted, p.boost_code, p.paid_line_no, p.placed_line_nos, p.placed_elsewhere, p.stop_date]; };
+    return { pick, issues: plan.ok ? plan.issues.filter((i) => /^boost_/.test(i.kind)).map((i) => `${i.kind}: ${i.subject}: ${i.detail}`).sort() : [] };
+  };
+  const got = read({ placements });
+  // runs in both: lines 1 (AD) and 2 are accepted, and the later end date is the stop date
+  assert.deepEqual(got.pick(1), [true, "code-KC-2701-902-C001", 2, [1, 2], false, "2027-03-03"]);
+  // AD is empty: the placement alone names the line, so boost_paid_line_unknown is not raised
+  assert.deepEqual(got.pick(2), [true, "code-KC-2701-902-C002", 2, [2], false, "2027-02-20"]);
+  // not boosted in LinkTrace: its placement is not used
+  assert.deepEqual((got.pick(5) as unknown[]).slice(0, 5), [false, null, 2, [], false]);
+  // placed on a line this workbook does not hold: AD is kept
+  assert.deepEqual((got.pick(7) as unknown[]).slice(0, 5), [true, "code-KC-2701-902-C007", 2, [], true]);
+  assert.deepEqual(got.issues, [
+    "boost_tab_behind: KC-2701-902-C002: LinkTrace says Yes, Pieces AB says (empty)",
+    "boost_tab_behind: KC-2701-902-C005: LinkTrace says No, Pieces AB says Yes",
+    "boost_tab_behind: KC-2701-902-C015: LinkTrace is not decided, Pieces AB says Yes",
+  ]);
+  // placements that could not be read: AD gives the line, as before
+  const ad = read({});
+  assert.deepEqual(ad.pick(1), [true, "code-KC-2701-902-C001", 1, [], false, "2027-03-03"]);
+  assert.ok(ad.issues.includes("boost_paid_line_unknown: KC-2701-902-C002: AD is empty"));
+});
+
+test("step T-15, an older workbook: Pieces AB stands while LinkTrace has no decision, with no tab behind", () => {
+  const empty = new Map([...lt].map(([k, r]) => [k, { ...r, boosted: null, boost_code: null }] as const));
+  const [before, after] = [ctx("2027-01-13"), ctx("2027-01-13", { lt: empty })].map((c) => planFromSheet(fixtureSheet("sheets/FIXTURE-SHEET-A-morning-1.json"), c));
+  assert.ok(before.ok && after.ok);
+  if (before.ok && after.ok) { assert.deepEqual(after.pieces, before.pieces); assert.deepEqual(after.issues, before.issues); }
 });

@@ -72,6 +72,14 @@ test("an issue reads in plain words with who acts and what to do", () => {
   assert.equal(it.urgent, true);
 });
 
+test("step T-15: a boost mismatch reads by its cause, and a tab behind says what to press", () => {
+  const read = (kind: string, detail: string) => { const it = issueItem({ id: "issue:1", kind, subject: "KC-2701-902-C002", detail }, null, null); return [it.title, it.todo]; };
+  assert.deepEqual(read("boost_mismatch", "ad tt-ad-1004, piece not marked Boosted"), ["Ad found, piece not marked Boosted", "Decide the boost in LinkTrace"]);
+  for (const n of ["1", "1 or 2"])
+    assert.deepEqual(read("boost_mismatch", `ad tt-ad-1001, set-up code DP-2701-903-S04 is not a code of paid line ${n}`), ["Ad under another paid line", "Check the ad's set-up code against the paid line"]);
+  assert.deepEqual(read("boost_tab_behind", "LinkTrace says Yes, Pieces AB says No"), ["LinkTrace tab behind", 'Press "Write the LinkTrace tab now" in LinkTrace']);
+});
+
 test("the latest run is found by time, also from Date objects (step 2j-4 review)", () => {
   // Thursday 17 December 2026 is later than Wednesday 16 December, though "Wed" sorts after "Thu" as text
   const thu = new Date("2026-12-17T09:00:00Z"), wed = new Date("2026-12-16T09:00:00Z");
