@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.14, 23 December 2026, written by Abhishek's Claude (build manager); 0.14 shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.16, 29 December 2026; 0.16 closes the issues of campaigns never stored and shows them on the screens (step T-16, written by Thalia's Claude, not yet approved: no rule about figures changes; 0.15 is step T-15, on its own branch); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -433,6 +433,10 @@ refused counts the rows refused by R1 and R11 (ruling R3). Every run writes its 
 same morning included, so the run strip shows each read (ruling R2). Then close every issue this job raised before for this campaign that did not come up again
 (`resolved_at = now()`).
 
+A campaign never stored has no good read to close its issues (step T-16). After each run its `no_sheet_linked` stays open
+only while LinkTrace gives no sheet, its `sheet_not_read` only while the linked sheet is refused, and both close once
+LinkTrace no longer lists the campaign as live (4.1). A Refresh click on one campaign looks at that one alone.
+
 ## 5. Job 2: the Apify fetcher (when the sheet reader ends; 00:30 at the latest)
 
 **Reads:** pieces, campaigns, post_readings. **Writes:** post_readings, fetch_runs, pieces.platform_post_id, issues,
@@ -546,7 +550,8 @@ when it ends (G17 point 5).
 ## 8. The issues the jobs raise (Needs attention)
 
 One open row per kind and subject; raising it again updates `last_seen`; a job closes its own issues when they no
-longer come up. Who acts is shown on the screen.
+longer come up (for a campaign never stored: 4.5). Who acts is shown on the screen. The issues of a campaign not yet
+stored show at all clients, by code (step T-16).
 
 | Kind | Raised by | Who acts | What to do |
 |---|---|---|---|
@@ -733,6 +738,19 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.16 (29 December 2026, step T-16)
+
+Row T-16 of the pending list (audit findings rep-db-sec-4 and rep-ops-1; Change log row 198, findings 12, 13 and 17),
+with Thalia's answers of 29 December 2026. No rule about figures changes; no migration.
+
+| Part | Change | Why |
+|---|---|---|
+| 4.5, 8 | The sheet reader closes `no_sheet_linked` and `sheet_not_read` of a campaign never stored when they no longer hold | They closed only after a good read, so a sheet linked since, or a campaign cancelled in LinkTrace, would show for ever |
+| Screens | Needs attention at all clients also shows the issues of campaigns not yet stored, by code: one line for all with no sheet linked, one line for each sheet not read. Below all clients nothing changes: the report does not know their client | A campaign never read was on no screen |
+| Screens | The run strip's sheet reader counts, at all clients, the sheets read today of LinkTrace's live campaigns: those with a `sheet_reads` row or a `no_sheet_linked` issue that day. A completed campaign, skipped on purpose (4.1), is not counted | It counted stored campaigns only |
+| Screens | How it works names each workbook not read with its reason, and counts the campaigns with no sheet linked apart from the codes and links not recorded. "Every ad matched to a piece" now says "no unmatched ad listed" | Findings 17, 12 and 13 |
+| Screens, G8 | Every staff member sees each job's `detail`. Addresses, logins, emails, keys and server paths in it, and in the reasons of `sheet_not_read`, `paid_copy_failed`, `merge_failed` and `fetch_not_started`, are masked when shown (`lib/clean-line.ts`) | An error text can name a server or a login |
 
 ## Changes in version 0.14 (23 December 2026, step 4h-11)
 

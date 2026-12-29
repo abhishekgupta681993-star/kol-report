@@ -7,7 +7,7 @@ import type postgres from "postgres";
 import { db } from "@/lib/db";
 import { addParts, paceStatus, partsOf, rates, timeElapsed, topAndWeakest, type Parts, type Rates } from "@/lib/figures";
 import { addDays, dayShort, compact, mondayOf, platformName } from "@/lib/format";
-import { issueItem, loadRuns, runStrip, type AttentionItem, type StripItem } from "@/lib/attention";
+import { issueItem, loadRuns, runStrip, unstoredItems, type AttentionItem, type StripItem } from "@/lib/attention";
 import { brandCampaigns, costsShown, stripCosts } from "@/lib/brand-wall";
 
 export const CHAIN = ["client", "brand", "mp", "platform", "creator", "piece"] as const;
@@ -507,8 +507,15 @@ export async function loadDashboard(sel: Selection, sqlIn?: postgres.Sql, brand?
 
   // The run strip and Needs attention (step 2j-3)
   const runs = await loadRuns(scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), sql);
-  const strip = runStrip(runs, scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)), asOf, paidTo);
+  const strip = runStrip(runs, level ? scope.filter((c) => s(c.state) === "live").map((c) => s(c.mp_code)) : null, asOf, paidTo);
   const attention = await loadAttention(sql, sel, scope, campMap, detail, fig);
+  if (!level) {
+    // T-16: the issues of campaigns not stored yet, after the selection's own, urgent first and information last
+    const stored = new Set(every.map((c) => s(c.mp_code)));
+    const rows = (await sql`select * from v_needs_attention where mp_code is not null`) as unknown as Row[];
+    attention.push(...unstoredItems(rows, stored));
+    attention.sort(byUrgency);
+  }
 
   return {
     sel, level, title, period, options, campaigns: scope, demo, asOf, paidTo, unchecked, updatedAt, rangeEnd,
@@ -667,6 +674,8 @@ function buildTrace(p: Row, reads: Row[], ads: Row[], asOf: string | null, paidT
   return t;
 }
 
+const byUrgency = (a: AttentionItem, b: AttentionItem) => Number(b.urgent) - Number(a.urgent) || Number(a.know) - Number(b.know);
+
 /**
  * Needs attention for the selection (step 2j-3): the open issues and unmatched ads of the campaigns in view (spec
  * part 8), and the campaign rules the screens work out (behind plan, organic share under the minimum, organic
@@ -708,5 +717,5 @@ async function loadAttention(sql: postgres.Sql, sel: Selection, scope: Row[], ca
         items.push({ id: `paid:${mp}`, title: `Paid figures for ${dayShort(s(c.as_of))} not yet in`, sub: `${s(c.title)} · complete to ${dayShort(s(c.paid_complete_to))}; organic shown to then`, who: "Ian", todo: "See the load log", urgent: false, know: true, href: "/how", mp });
     }
   }
-  return items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || Number(a.know) - Number(b.know));
+  return items.sort(byUrgency);
 }

@@ -1,9 +1,11 @@
 // How it works (step 2j-3, Abhishek's review of 17 December 2026): a live view, mainly for the admin. Each source the
 // morning run depends on, with a check mark when it loaded and a callout when it did not; this morning's jobs; how each
-// number is worked out; who does what. Staff see the status; the admin also sees each job's one-line detail.
+// number is worked out; who does what. Staff see the status and each job's one-line detail (T-16), with any
+// address, login or key masked; the admin also sees the detail of each source that loaded.
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth/current";
 import { loadRuns, sourceStatus, todayWib, type SourceRow } from "@/lib/attention";
+import { cleanLine } from "@/lib/clean-line";
 import { db } from "@/lib/db";
 import { dayLong, whenWib } from "@/lib/format";
 
@@ -21,12 +23,13 @@ export default async function How() {
   let data: { sources: SourceRow[]; jobs: Row[]; asOf: string | null } | null = null;
   try {
     const sql = db();
-    const camps = (await sql`select * from v_campaign_now where state = 'live' order by mp_code`) as unknown as Row[];
+    const all = (await sql`select * from v_campaign_now order by mp_code`) as unknown as Row[];
+    const camps = all.filter((c) => s(c.state) === "live");
     const runs = await loadRuns(camps.map((c) => s(c.mp_code)), sql);
-    const att = (await sql`select kind from v_needs_attention`) as unknown as Row[];
+    const att = (await sql`select kind, mp_code, detail, first_seen from v_needs_attention`) as unknown as Row[];
     const asOf = camps.map((c) => s(c.as_of)).filter(Boolean).sort().at(-1) ?? null;
     const paidTo = camps.map((c) => s(c.paid_complete_to)).filter(Boolean).sort()[0] ?? null;
-    data = { sources: sourceStatus(runs, camps, att, asOf, paidTo), jobs: [...runs.jobs.values()], asOf };
+    data = { sources: sourceStatus(runs, all, att, asOf, paidTo), jobs: [...runs.jobs.values()], asOf };
   } catch (e) {
     console.error("how:", e instanceof Error ? e.message : e);
   }
@@ -82,7 +85,7 @@ export default async function How() {
                       <tbody>
                         {data.jobs.map((j) => (
                           <tr key={s(j.job)}>
-                            <td>{JOB_NAME[s(j.job)] ?? s(j.job)}{admin && j.detail ? <small className="muted" style={{ display: "block", fontSize: 12 }}>{s(j.detail)}</small> : null}</td>
+                            <td>{JOB_NAME[s(j.job)] ?? s(j.job)}{j.detail ? <small className="muted" style={{ display: "block", fontSize: 12 }}>{cleanLine(s(j.detail))}</small> : null}</td>
                             <td>{j.finished_at ? whenWib(s(j.finished_at)) : j.started_at ? `started ${whenWib(s(j.started_at))}` : "–"}</td>
                             <td><span className={`chip ${s(j.result) === "ok" ? "up" : s(j.result) === "failed" ? "down" : "warn"}`}>{s(j.result) || "running"}</span></td>
                           </tr>
