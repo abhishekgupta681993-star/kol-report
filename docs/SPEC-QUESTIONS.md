@@ -389,5 +389,15 @@ Thalia answered Q1 to Q8 before building, on 29 December 2026 ("as suggested" to
 | T19-A3 | The script while the fetcher runs, and a reading with no piece (Assumption, waiting for Thalia) | Silent | It stops while the fetcher runs; a reading with no piece is counted and left alone, as its platform is not known | Trim by the shape of the answer | Thalia |
 | T19-A4 | The screen check's count of Needs attention lines (Question, waiting for Thalia) | T-19: a known total that must change is asked first | `test/screens/check-screens.py` works out 29 and the screen shows 28, as the "not checked" line is hidden: 8 of 1,084 figures. Not changed yet | | Thalia |
 
+**Merging with steps T-15 to T-18, T-20 and T-21** (tried on 29 December 2026 in local copies, T-19 with one branch at a
+time; unit tests, typecheck and test:db pass with each; all together not tried). In every one keep both sides of the
+three documents. With T-15, T-18 and T-20 nothing else is by hand. For the others:
+
+| With | By hand |
+|---|---|
+| T-16 | `lib/dashboard.ts`: take T-16's block of the run strip and Needs attention, and add `weeklyCheck` as the last value given to `loadAttention` |
+| T-17 | `app/how/page.tsx`: keep both imports |
+| T-21 | Keep both imports in `app/how/page.tsx` and `lib/dashboard.ts`, and in the first lines of `lib/jobs/fetcher.ts` T-21's words on the check's times with T-19's on the stored fields. In How it works, T-21's row for KOL operations becomes `["KOL operations", "LinkTrace", "Decides each boost in LinkTrace"]`, followed by `...weeklyCheckJob()` |
+
 **Not covered.** Supabase's daily backups keep the old rows until they roll off, and Apify's own copy of each answer
 was not looked at. Whiteboard v0.3 still says the full answer is kept: the build manager's to change.
