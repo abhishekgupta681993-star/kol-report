@@ -120,6 +120,18 @@ check "Instagram from its paid lines' planned ThruPlays" "$(t 'Instagram, to 14 
 check "TikTok has no ThruPlay plan" "$(t 'TikTok, to 14 January')" "0,-,-,-"
 check "no ThruPlay plan below platform level" "$(t 'creator level' | cut -d, -f2-)" "-,-,-"
 check "the plan values are put back" "$(t 'put back')" 0
+echo "   The weekly check is hidden until its button exists (test/db/weekly-check.ts, lib/weekly-check.ts, step T-19)"
+W="$(npx tsx test/db/weekly-check.ts 2>&1 | grep '|')"
+w() { echo "$W" | grep "^$1|" | cut -d'|' -f2-; }
+[ -z "$(w error)" ] || echo "  FAIL weekly check stopped: $(w error)"
+check "staff, all campaigns: no mark, no line" "$(w 'as the site runs: staff, all campaigns')" "false, 0 days, 0 lines, no trace"
+check "staff, one piece: no mark, no day marked, the trace step fine" "$(w 'as the site runs: staff, one piece')" "false, 0 days, 0 lines, ok"
+check "brand team, all campaigns: no mark" "$(w 'as the site runs: brand, all campaigns')" "false, 0 days, 0 lines, no trace"
+check "brand team, one piece: no mark, no day marked" "$(w 'as the site runs: brand, one piece')" "false, 0 days, 0 lines, no trace"
+check "no text about it anywhere" "$(w 'as the site runs: words')" "false,false,false,false"
+check "switch on: staff see the mark and the line again" "$(w 'switch on: staff, all campaigns')" "true, 0 days, 1 lines, no trace"
+check "switch on: one piece, every day marked and the trace says it" "$(w 'switch on: staff, one piece')" "true, all days, 0 lines, w says Unchecked"
+check "switch on: the brand team see the mark, on every day of a piece too" "$(w 'switch on: brand, all campaigns') / $(w 'switch on: brand, one piece')" "true, 0 days, 0 lines, no trace / true, all days, 0 lines, no trace"
 echo "   Brand sign-in and the brand wall (db/migrations/007_brand_sign_in.sql, test/db/brand-check.ts, step 4c-2)"
 check "reader cannot read sign-in codes" "$($Q -c "set role kol_report_test_reader; select count(*) from kol_report_test.sign_in_codes" 2>&1 | grep -c 'permission denied')" 1
 B="$(AUTH_TEST_MODE=1 AUTH_SECRET=test-secret-not-real ALLOWED_DOMAINS=demo-company.test npx tsx test/db/brand-check.ts 2>/dev/null | grep '|')"

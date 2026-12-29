@@ -471,6 +471,12 @@ def ig_item(n, rd):
             "ownerUsername": p["handle"], "timestamp": utc_z(posted)}
 
 
+def kept(it):
+    """What the site stores of an answer (lib/jobs/reading-fields.ts, step T-19): the seed's raw."""
+    gone = ("webVideoUrl", "type") + (("error",) if "submittedVideoUrl" in it else ())
+    return {k: v for k, v in it.items() if k not in gone}
+
+
 runs = []
 for m in (1, 2, 3):
     rd = MORNINGS[m].day - 1
@@ -1573,7 +1579,7 @@ for m in (1, 2, 3):
             followers=None if err else it["authorMeta"]["fans"],
             author_handle=None if err else it["authorMeta"]["name"],
             posted_at=None if err else it["createTimeISO"], platform_post_id=None if err else it["id"], flag=flag,
-            error_code=err, apify_run_id=RUN[(m, "tiktok")], raw=it))
+            error_code=err, apify_run_id=RUN[(m, "tiktok")], raw=kept(it)))
     for n in sorted(IG):
         if rd not in IG[n]:
             continue
@@ -1585,7 +1591,7 @@ for m in (1, 2, 3):
             shares=None, saves=None, reposts=None, likes_hidden=hidden, followers=None,
             author_handle=it["ownerUsername"], posted_at=it["timestamp"], platform_post_id=it["shortCode"],
             flag="other post" if (n == 19 and rd == 13) else None, error_code=None,
-            apify_run_id=RUN[(m, "instagram")], raw=it))
+            apify_run_id=RUN[(m, "instagram")], raw=kept(it)))
 T["post_readings"] = readings_seed
 
 latest = {}

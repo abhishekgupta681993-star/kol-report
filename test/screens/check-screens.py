@@ -112,11 +112,12 @@ for lab,key in [('Views','views'),('Organic','org'),('Paid','paid'),('Creator sp
     for col,f in zip(m.groups(),[LEVELS['campaign'],LEVELS['tiktok'],LEVELS['instagram']]):
         t=agg([x for x in (rng(c) for c in sorted(SUMS) if f(c)) if x]); want=num(col)
         eq('section 7',lab,round(t[key] or 0,2),round(want or 0,2))
-# Needs attention
+# Needs attention: the open issues, the unmatched ads and one line the screen adds (paid figures not yet in). The line
+# "Week of ... not checked" is hidden (lib/weekly-check.ts, step T-19): with WEEKLY_CHECK_ON true, 1 becomes 2 again.
 op=[i for i in S['issues'] if not i['resolved_at']]
 for lv in ['all','client','brand','campaign']:
     for rg in ['whole','range']:
-        eq(f"{lv}|{rg}",'needs attention items',len(D[f"{lv}|{rg}|overall"]['attnItems']),len(op)+len(S['unmatched_ads'])+2)
+        eq(f"{lv}|{rg}",'needs attention items',len(D[f"{lv}|{rg}|overall"]['attnItems']),len(op)+len(S['unmatched_ads'])+1)
 for pc in ['C001','C005','C021','C003']:
     want=sum(1 for i in op if i['subject'] and i['subject'].endswith(pc))
     eq(pc,'needs attention items',len(D[f"{pc}|whole|overall"]['attnItems']),want)

@@ -4,13 +4,15 @@
 //                   piece due a reading for yesterday (5.1)
 //   runEnded        the Apify webhook: reads the answers of a run that has ended (5.2)
 //   fetchCheck      every 15 minutes from 00:30 to 02:30: the 30-minute check (5.2)
-// Each answer is checked (5.3) and stored in post_readings (3.5); fetch_runs (3.6) logs each run. Once no run of the
+// Each answer is checked (5.3) and stored in post_readings, of the answer itself only the fields the report uses (3.5,
+// lib/jobs/reading-fields.ts); fetch_runs (3.6) logs each run. Once no run of the
 // reading date is still going, the fetcher's issues that did not come up again are closed and the merge starts.
 // Test campaigns are never sent (G15). Times from Apify are UTC and are turned into Jakarta time before a date is
 // taken (G3).
 import type postgres from "postgres";
 import { actorInput, apifyHttp, linksOfInput, type ApifyClient, type ApifyRun, type Platform, type Webhook } from "./apify";
 import { raiseIssues, type Issue } from "./issues";
+import { keptAnswer } from "./reading-fields";
 import { addDays, jakartaDate, normaliseLink } from "./sheet-plan";
 import type { JobOutcome, Trigger } from "./index";
 
@@ -214,7 +216,7 @@ async function finishRun(tx: Tx, c: Ctx, row: RunRow, run: ApifyRun, mode: "norm
       if (mode !== "retry") issues.push({ mp, kind: "read_failed", subject: code, detail: `no answer for ${rd}${mode === "timeout" ? " (run timed out)" : ""}` });
       continue;
     }
-    const base = { content_code: code, reading_date: rd, source: "apify", fetched_at: c.now, apify_run_id: row.apify_run_id, raw: tx.json(it as postgres.JSONValue) };
+    const base = { content_code: code, reading_date: rd, source: "apify", fetched_at: c.now, apify_run_id: row.apify_run_id, raw: tx.json(keptAnswer(platform, it) as postgres.JSONValue) };
     if (err) {
       // A1: a row with the error and no figures
       await storeReading(tx, { ...base, error_code: err });

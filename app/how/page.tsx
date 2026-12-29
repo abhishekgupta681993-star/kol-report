@@ -9,6 +9,7 @@ import { cleanLine } from "@/lib/clean-line";
 import { db } from "@/lib/db";
 import { dayLong, whenWib } from "@/lib/format";
 import { LINKTRACE_REFRESH } from "@/lib/screen-words";
+import { weeklyCheckJob } from "@/lib/weekly-check";
 
 export const dynamic = "force-dynamic";
 
@@ -145,6 +146,7 @@ const WHO: [string, string, string][] = [
   ["Digital Planner", "Workbook", "Chooses the paid line of each piece to boost"],
   ["Digital ops", "Ad accounts, LinkTrace, this site", "Names each ad with the creative name; fixes unmatched ads"],
   ["Workbook owner", "LinkTrace", `Clicks ${LINKTRACE_REFRESH} so codes and links are recorded`],
-  ["KOL operations", "LinkTrace, this site", "Decides each boost in LinkTrace; marks each week as checked on Monday"],
+  ["KOL operations", "LinkTrace", "Decides each boost in LinkTrace"],
+  ...weeklyCheckJob(),
   ["Ian", "Supabase", "Runs the daily ad load"],
 ];
