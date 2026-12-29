@@ -384,10 +384,10 @@ Thalia answered Q1 to Q8 before building, on 29 December 2026 ("as suggested" to
 | T19-Q6 | Which stored rows (Ruled, Thalia) | T-19: rows already stored | Every reading of a real campaign, live and test; the invented campaign left alone (G15) | Also the invented one | Settled |
 | T19-Q7 | The backup (Ruled, Thalia) | T-19: a backup first | Asfa dumps `post_readings` only, and deletes the file after 7 days | Keep it longer | Settled |
 | T19-Q8 | A quiet ad account, part 3 (Ruled, Thalia) | T-19: stop if there is no log per account | Not built. Columns asked of Ian: `run_id, source, platform, account_id, date, status (loaded, held back, failed), rows_written, finished_at`; a missing row counts as not loaded | | Ian's log (T-12) |
-| T19-A1 | The corner of the first tile (Assumption, waiting for Thalia) | T-19: hide the mark | Shows its usual label, "Target", "No target" or "vs planned", as the code already did for a checked week | An empty corner | Thalia |
-| T19-A2 | A list or an object under a kept name (Assumption, waiting for Thalia) | Silent | Dropped: only single values are kept | Keep it as it came | Thalia |
-| T19-A3 | The script while the fetcher runs, and a reading with no piece (Assumption, waiting for Thalia) | Silent | It stops while the fetcher runs; a reading with no piece is counted and left alone, as its platform is not known | Trim by the shape of the answer | Thalia |
-| T19-A4 | The screen check's count of Needs attention lines (Question, waiting for Thalia) | T-19: a known total that must change is asked first | `test/screens/check-screens.py` works out 29 and the screen shows 28, as the "not checked" line is hidden: 8 of 1,084 figures. Not changed yet | | Thalia |
+| T19-A1 | The corner of the first tile (Ruled, Thalia, after building) | T-19: hide the mark | Shows its usual label, "Target", "No target" or "vs planned", as the code already did for a checked week | An empty corner | Settled |
+| T19-A2 | A list or an object under a kept name (Ruled, Thalia, after building) | Silent | Dropped: only single values are kept | Keep it as it came | Settled |
+| T19-A3 | The script while the fetcher runs, and a reading with no piece (Ruled, Thalia, after building) | Silent | It stops while the fetcher runs; a reading with no piece is counted and left alone, as its platform is not known | Trim by the shape of the answer | Settled |
+| T19-A4 | The screen check's count of Needs attention lines (Ruled, Thalia, after building) | T-19: a known total that must change is asked first | `test/screens/check-screens.py` expects 28, not 29, as the "not checked" line is hidden. `test/KNOWN-TOTALS.md` never held this count | Keep 29 and let the check fail | Settled |
 
 **Merging with steps T-15 to T-18, T-20 and T-21** (tried on 29 December 2026 in local copies, T-19 with one branch at a
 time; unit tests, typecheck and test:db pass with each; all together not tried). In every one keep both sides of the
