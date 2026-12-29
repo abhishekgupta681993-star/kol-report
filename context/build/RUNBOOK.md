@@ -1,6 +1,6 @@
 # KOL Reporting: the day-to-day runbook
 
-Version 1.2, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
+Version 1.3, 29 December 2026, written by the build manager's Claude on Abhishek's word ("write the handover and
 runbook"). For the people who run the system while Abhishek is on leave from Wednesday 30 December 2026, and for
 their Claudes. It says how to run the system, not how to build it (the build guide is the Guide tab of the checklist
 and `docs/GUIDE.md` in kol-report). A copy sits in kol-report at `context/build/RUNBOOK.md`.
@@ -206,7 +206,9 @@ detail line on "How it works", which admins see. Read that line each morning.
 
 ## 8. A fix going to live while Abhishek is away
 
-Ruled by Abhishek on 29 December 2026: "either Asfa or Ian can approve" a fix going to live. One of them is enough.
+Ruled by Abhishek on 29 December 2026: "either Asfa or Ian can approve" a fix going to live; one of them is enough.
+"The approval covers LinkTrace too, approver's Claude presses the merge." So a builder's Claude builds and never
+merges; the approver's own Claude makes the merge, following this section step by step.
 Conditions, his "yes to all recommendations":
 
 1. One fix at a time, on its own branch, built by the builder's Claude.
@@ -229,9 +231,15 @@ brand team, giving the address to staff, a new workbook version, a client view s
 wait for him. Also left as built until he is back: the views target a campaign is paced against, and the Meta
 placements counted in paid spend.
 
-Who presses the merge: not yet settled by Abhishek. Proposed: the Claude of whichever approver is at the keyboard,
-following this section step by step. The LinkTrace session's own rule is the same for LinkTrace: nothing reaches its
-live site without the word.
+Before the merge into kol-report main, the approver's Claude also runs the history check: every commit on main since
+the last recorded head must be a recorded merge or a change under `context/` only (the handover names the head to
+start from). Then the checks of point 2 again on the merged result, before the push.
+
+For LinkTrace (repository netlink-code-site) the same rule holds: a push to its main deploys its live site; its own
+checks are in its repository's CLAUDE.md and `docs/DEPLOY-VPS.md`. Its builder is Abhishek's LinkTrace session, which
+is at rest while he is away, so a LinkTrace fix during the leave would be built by Asfa's or Ian's Claude on a branch,
+tried on the test site first, and approved and merged the same way. Change nothing in the columns of its two views,
+row 13 of the LinkTrace tab or the version setting.
 
 ## 9. Never
 

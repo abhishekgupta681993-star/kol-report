@@ -3,7 +3,7 @@
 Written Tuesday 29 December 2026, about 10:30 WIB, by the build manager session session_01RHGh4XUjqEXCtXDvCCzFHd, on
 Abhishek's word ("write the handover and runbook"). Abhishek is on leave from Wednesday 30 December 2026; his return
 date is not stated. This file is complete in itself and replaces every earlier handover; history lives in
-`../07-change-log.md` (build log, last row 143) and the Claude Sheet's Change log (last row 196).
+`../07-change-log.md` (build log, last row 145) and the Claude Sheet's Change log (last row 197).
 
 It is written for two readers: the next build manager session, and the three people who stand in while he is away
 (Asfa, Ian, Thalia) with their Claudes. For running the system day to day, read `RUNBOOK.md` beside this file first.
@@ -72,7 +72,7 @@ now, i will explain later on. 2 - asfa, ian and thalia are now all admins on boh
 |---|---|
 | A-00, T-00 | ON HOLD on his word. He explains the running ads to Kristian and Dede himself. Nobody else tells them. Until then the report shows those paid views as organic and the campaign stays hidden from the brand |
 | A-01 | Done: Asfa, Ian and Thalia are admins on both sites. A list keeper in LinkTrace is not named |
-| A-02 | Either Asfa or Ian can approve a fix going to live ("either Asfa or Ian can approve"), on the conditions of RUNBOOK section 8 |
+| A-02 | Either Asfa or Ian can approve a fix going to live ("either Asfa or Ian can approve"), for KOL Reporting and for LinkTrace ("the approval covers LinkTrace too, approver's Claude presses the merge"), on the conditions of RUNBOOK section 8. The approver's Claude makes the merge |
 | A-04 | Agreed ("5- ok"): MP-2612-004 stays hidden from the brand |
 | A-07 | Hide the "Unchecked" mark and the "Week not checked" line until the weekly check button is built |
 | A-08 | The three pass rules stand: paid within 1% of Ads Manager; organic never below zero; total within 2% of the app at the same hour |
