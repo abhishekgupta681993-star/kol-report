@@ -97,6 +97,22 @@ async function closeOthers(tx: Tx, mp: string, keep: string[], now: Date) {
       and not ((kind || '|' || subject) = any(${keep}))`;
 }
 
+/**
+ * T-16 (4.5, part 8): a campaign never stored has no good read to close its issues. After each run its "no sheet linked"
+ * or "sheet not read" stays open only while it is what this run found; both close once LinkTrace no longer lists the
+ * campaign as live. A Refresh click on one campaign (only) looks at that one alone. Stored campaigns are not touched.
+ */
+async function closeUnstored(tx: Tx, mps: LtRow[], only: string | undefined, now: Date) {
+  const keep = mps.map((m) => `${m.code}|${sheetFileId(m.google_sheet_url) ? "sheet_not_read" : "no_sheet_linked"}`);
+  await tx`
+    update issues i set resolved_at = ${now}, updated_at = now()
+    where i.raised_by = ${RAISED_BY} and i.kind in ('no_sheet_linked', 'sheet_not_read') and i.resolved_at is null
+      and not i.is_test_data and i.mp_code is not null
+      and (${only ?? null}::text is null or lower(i.mp_code) = lower(${only ?? null}::text))
+      and not exists (select 1 from campaigns c where c.mp_code = i.mp_code)
+      and not (i.mp_code || '|' || i.kind = any(${keep}::text[]))`;
+}
+
 type Result = "read" | "not read" | "no sheet" | "failed";
 
 async function readOne(tx: Tx, mp: LtRow, lt: Map<string, LtRow>, placements: Map<string, LtPlacement[]> | undefined, o: Required<Omit<SheetReaderOptions, "onlyMp">>): Promise<Result> {
@@ -282,6 +298,7 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
       });
     }
   }
+  await closeUnstored(tx, mps, opts.onlyMp, o.now);
   // Step 4h-11: the ad preview links LinkTrace holds, for the pieces stored (never a test campaign's, G15). Left as
   // they are when LinkTrace's view cannot be read.
   const previews = (await o.linkTrace.previews?.()) ?? null;
@@ -293,7 +310,7 @@ export async function runSheetReader(tx: Tx, opts: SheetReaderOptions): Promise<
   }
   const parts = [`${mps.length} campaigns: ${tally.read} read`, `${tally["not read"]} not read`, `${tally["no sheet"]} no sheet linked`];
   if (tally.skipped) parts.push(`${tally.skipped} skipped (completed or test data)`);
-  if (o.linkTrace.placements && !placed) parts.push("paid lines from Pieces AD (LinkTrace's placements could not be read)");
+  if (o.linkTrace.placements && !placed) parts.push("LinkTrace's ad placements could not be read, so planned paid lines come from the workbook");
   if (tally.failed) parts.push(`${tally.failed} failed (${failures.join("; ")})`);
   const result = tally["not read"] || tally["no sheet"] || tally.failed ? "partial" : "ok";
   return { result, detail: parts.join(", ").slice(0, 300) };

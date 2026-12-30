@@ -941,7 +941,6 @@
     "raw": {
      "id": "7450000000000000001",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001?is_from_webapp=1",
-     "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
      "playCount": 410000,
      "diggCount": 20000,
      "commentCount": 1000,
@@ -977,7 +976,6 @@
     "raw": {
      "id": "7450000000000000002",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
-     "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
      "playCount": 150000,
      "diggCount": 7000,
      "commentCount": 350,
@@ -1013,7 +1011,6 @@
     "raw": {
      "id": "7450000000000000003",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
      "playCount": 60000,
      "diggCount": 3600,
      "commentCount": 200,
@@ -1049,7 +1046,6 @@
     "raw": {
      "id": "7450000000000000010",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
      "playCount": 40000,
      "diggCount": 2000,
      "commentCount": 100,
@@ -1084,8 +1080,7 @@
     "apify_run_id": "run-tt-1",
     "raw": {
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
-     "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
-     "error": "Post not found or private"
+     "errorCode": "POST_NOT_FOUND_OR_PRIVATE"
     }
    },
    {
@@ -1110,7 +1105,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC005xyz",
      "shortCode": "DmoC005xyz",
-     "type": "Video",
      "videoPlayCount": 300000,
      "igPlayCount": 309000,
      "likesCount": 12000,
@@ -1141,7 +1135,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC006xyz",
      "shortCode": "DmoC006xyz",
-     "type": "Video",
      "videoPlayCount": 120000,
      "igPlayCount": 123600,
      "likesCount": -1,
@@ -1172,7 +1165,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC007xyz",
      "shortCode": "DmoC007xyz",
-     "type": "Video",
      "videoPlayCount": 40000,
      "igPlayCount": 41200,
      "likesCount": 1600,
@@ -1203,7 +1195,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC019xyz",
      "shortCode": "DmoC019xyz",
-     "type": "Video",
      "videoPlayCount": 70000,
      "igPlayCount": 72100,
      "likesCount": 3000,
@@ -1234,7 +1225,6 @@
     "raw": {
      "id": "7450000000000000001",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
-     "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
      "playCount": 452000,
      "diggCount": 22500,
      "commentCount": 1100,
@@ -1269,8 +1259,7 @@
     "apify_run_id": "run-tt-2",
     "raw": {
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
-     "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
-     "error": "Post not found or private"
+     "errorCode": "POST_NOT_FOUND_OR_PRIVATE"
     }
    },
    {
@@ -1295,7 +1284,6 @@
     "raw": {
      "id": "7450000000000000003",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
      "playCount": 75000,
      "diggCount": 4300,
      "commentCount": 250,
@@ -1331,7 +1319,6 @@
     "raw": {
      "id": "7450000000000000004",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
      "playCount": 64000,
      "diggCount": 3200,
      "commentCount": 180,
@@ -1367,7 +1354,6 @@
     "raw": {
      "id": "7450000000000000010",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000010",
      "playCount": 46000,
      "diggCount": 2300,
      "commentCount": 110,
@@ -1402,8 +1388,7 @@
     "apify_run_id": "run-tt-2",
     "raw": {
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
-     "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
-     "error": "Post not found or private"
+     "errorCode": "POST_NOT_FOUND_OR_PRIVATE"
     }
    },
    {
@@ -1428,7 +1413,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC005xyz",
      "shortCode": "DmoC005xyz",
-     "type": "Video",
      "videoPlayCount": 420000,
      "igPlayCount": 432600,
      "likesCount": 14500,
@@ -1459,7 +1443,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC006xyz",
      "shortCode": "DmoC006xyz",
-     "type": "Video",
      "videoPlayCount": 135000,
      "igPlayCount": 139050,
      "likesCount": -1,
@@ -1490,7 +1473,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC007xyz",
      "shortCode": "DmoC007xyz",
-     "type": "Video",
      "videoPlayCount": 52000,
      "igPlayCount": 53560,
      "likesCount": 2100,
@@ -1521,7 +1503,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC019xyz",
      "shortCode": "DmoC019zzz",
-     "type": "Video",
      "videoPlayCount": 80000,
      "igPlayCount": 82400,
      "likesCount": 3300,
@@ -1552,7 +1533,6 @@
     "raw": {
      "id": "7450000000000000001",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
-     "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000001",
      "playCount": 480000,
      "diggCount": 24000,
      "commentCount": 1200,
@@ -1588,7 +1568,6 @@
     "raw": {
      "id": "7450000000000000002",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
-     "webVideoUrl": "https://www.tiktok.com/@tt_alpha/video/7450000000000000002",
      "playCount": 190000,
      "diggCount": 9000,
      "commentCount": 450,
@@ -1624,7 +1603,6 @@
     "raw": {
      "id": "7450000000000000003",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000003",
      "playCount": 88000,
      "diggCount": 5000,
      "commentCount": 300,
@@ -1660,7 +1638,6 @@
     "raw": {
      "id": "7450000000000000004",
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
-     "webVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000004",
      "playCount": 70000,
      "diggCount": 3500,
      "commentCount": 200,
@@ -1695,8 +1672,7 @@
     "apify_run_id": "run-tt-3",
     "raw": {
      "submittedVideoUrl": "https://www.tiktok.com/@tt_bravo/video/7450000000000000020",
-     "errorCode": "POST_NOT_FOUND_OR_PRIVATE",
-     "error": "Post not found or private"
+     "errorCode": "POST_NOT_FOUND_OR_PRIVATE"
     }
    },
    {
@@ -1721,7 +1697,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC005xyz",
      "shortCode": "DmoC005xyz",
-     "type": "Video",
      "videoPlayCount": 445000,
      "igPlayCount": 458350,
      "likesCount": 15000,
@@ -1752,7 +1727,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC006xyz",
      "shortCode": "DmoC006xyz",
-     "type": "Video",
      "videoPlayCount": 150000,
      "igPlayCount": 154500,
      "likesCount": -1,
@@ -1783,7 +1757,6 @@
     "raw": {
      "inputUrl": "https://www.instagram.com/reel/DmoC007xyz",
      "shortCode": "DmoC007xyz",
-     "type": "Video",
      "videoPlayCount": 60000,
      "igPlayCount": 61800,
      "likesCount": 2400,

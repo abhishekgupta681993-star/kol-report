@@ -6,9 +6,10 @@
 //   stand-in view. Never pointed at the VPS or Supabase.
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
+import { loadDashboard, readSelection } from "../../lib/dashboard";
 import { addDays, colIndex } from "../../lib/jobs/sheet-plan";
 import { runSheetReader, type SheetReaderOptions } from "../../lib/jobs/sheet-reader";
-import { dbLinkTrace, type Cell, type SheetData, type SheetSource } from "../../lib/jobs/sheet-sources";
+import { dbLinkTrace, type Cell, type LtRow, type SheetData, type SheetSource } from "../../lib/jobs/sheet-sources";
 import { readSeed } from "../../lib/test-campaign";
 import { fixtureSheets, ltRows, sheetCase } from "../tools/fixture-sources";
 
@@ -320,6 +321,42 @@ async function main() {
       await run(tx, sheetsFor(1), "2027-01-16");
       return (await tx`select kind || ': ' || subject as k from issues where resolved_at is not null order by 1`).map((r) => r.k);
     }), ["dropped: KC-2701-902-C010", "missing_from_sheet: KC-2701-902-C019"]);
+    // T-16: the campaigns never stored (MP-2701-911 has no sheet, MP-2701-921 is refused). LinkTrace is given as rows.
+    const unreadOpen = async (tx: postgres.TransactionSql) =>
+      (await tx`select kind || ': ' || mp_code as k from issues where resolved_at is null and mp_code <> ${MP} order by 1`).map((r) => r.k).join(", ");
+    const lt = (change: (r: LtRow) => LtRow | null) => ({ rows: async () => ltRows().map(change).filter((r): r is LtRow => !!r) });
+    check("T-16: a campaign never stored: once its sheet is linked, 'no sheet linked' closes; the refusal takes its place", await trial(async (tx) => {
+      await run(tx, sheetsFor(3), "2027-01-16", { linkTrace: lt((r) => (r.code === "MP-2701-911" ? { ...r, google_sheet_url: `https://docs.google.com/spreadsheets/d/${C}/edit` } : r)) });
+      return unreadOpen(tx);
+    }), "sheet_not_read: MP-2701-911, sheet_not_read: MP-2701-921");
+    check("T-16: a campaign never stored and no longer live in LinkTrace has its issue closed", await trial(async (tx) => {
+      await run(tx, sheetsFor(3), "2027-01-16", { linkTrace: lt((r) => (r.code === "MP-2701-921" ? { ...r, state: "cancelled" } : r)) });
+      return unreadOpen(tx);
+    }), "no_sheet_linked: MP-2701-911");
+    check("T-16: a Refresh of one campaign closes nothing of the others; a stored campaign no longer live keeps its issues (T-20)", await trial(async (tx) => {
+      const n0 = (await tx`select count(*)::int n from issues where resolved_at is null`)[0].n;
+      await run(tx, sheetsFor(3), "2027-01-15", { trigger: "refresh", onlyMp: MP });
+      const n1 = (await tx`select count(*)::int n from issues where resolved_at is null`)[0].n;
+      await run(tx, sheetsFor(3), "2027-01-15", { linkTrace: lt((r) => (r.code === MP ? { ...r, state: "cancelled" } : r)) });
+      const n2 = (await tx`select count(*)::int n from issues where resolved_at is null`)[0].n;
+      return [n0 === n1, n1 === n2];
+    }), [true, true]);
+    check("T-16: the screen at all clients shows both and counts LinkTrace's live campaigns; below it, and for the brand, nothing new", await trial(async (tx) => {
+      const now = new Date();
+      await runSheetReader(tx, { trigger: "timer", now, sheets: sheetsFor(3), linkTrace: dbLinkTrace(tx) });
+      await tx`insert into job_runs (job, trigger, started_at, finished_at, result, detail) values ('sheet_reader', 'timer', ${now}, ${now}, 'partial', 'x')`;
+      await tx`update campaigns set visible_to_brand = true`;
+      const q = tx as unknown as postgres.Sql;
+      const [c] = await tx`select client, brand from campaigns`;
+      const see = (d: Awaited<ReturnType<typeof loadDashboard>>) => [d.strip[0]?.text ?? "", d.attention.filter((a) => /MP-2701-9[12]1/.test(a.sub)).map((a) => a.title).join(", ")];
+      const all = see(await loadDashboard(readSelection({}), q));
+      const one = see(await loadDashboard(readSelection({ client: c.client }), q));
+      const brand = await loadDashboard(readSelection({}), q, { brands: [c.brand], transparentClients: [] });
+      await tx`update campaigns set state = 'completed'`;
+      const none = await loadDashboard(readSelection({}), q);
+      return [all, one, [brand.campaigns.length, brand.strip.length, brand.attention.length], [none.campaigns.length, see(none)[1]]];
+    }), [["1 of 3 sheets read; job partial", "No sheet linked in LinkTrace, Sheet not read today"], ["1 of 1 sheets read; job partial", ""], [1, 0, 0],
+      [0, "No sheet linked in LinkTrace, Sheet not read today"]]);
     check("R9: a piece that leaves the sheet with no reading is deleted", await trial(async (tx) => {
       await tx`delete from post_readings where content_code = 'KC-2701-902-C019'`;
       await run(tx, sheetsFor(3), "2027-01-16");
@@ -382,7 +419,7 @@ async function main() {
     check("LinkTrace's decision wins: C002 boosted with its code, C005 not; C001 runs in both, line 2 with 1 and 2 accepted",
       t15.decided.map((l) => l.replace(/^(C00[15] \S+) \S+/, "$1")), ["C001 true line 2 accepts {1,2} false", "C002 true lt-code line - accepts {} false", "C005 false line 2 accepts {} false"]);
     check("placements that cannot be read: Pieces AD again, and the job's line says so",
-      [t15.denied, t15.after[0].replace(/^(\S+ \S+) \S+/, "$1")], ["3 campaigns: 1 read, 1 not read, 1 no sheet linked, paid lines from Pieces AD (LinkTrace's placements could not be read)", "C001 true line 1 accepts {} false"]);
+      [t15.denied, t15.after[0].replace(/^(\S+ \S+) \S+/, "$1")], ["3 campaigns: 1 read, 1 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook", "C001 true line 1 accepts {} false"]);
     check("who acts: tab behind and a piece not marked Boosted, the KOL Executive; another paid line, the Digital Planner",
       t15.who, ["x KOL Executive", "y KOL Executive", "z Digital Planner"]);
   } finally {

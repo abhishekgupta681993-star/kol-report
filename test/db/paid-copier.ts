@@ -439,6 +439,83 @@ async function main() {
       const t = (await tx`select count(*)::int n, sum(spend_rp)::bigint s, count(views_1s)::int v from paid_ad_daily where platform = 'TikTok'`)[0];
       return [r.result, t.n, String(t.s), t.v, await loads(tx)];
     }), ["ok", 17, "16900000", 0, ["TikTok 2027-01-14 load-20270115 false false", "Meta 2027-01-13 load-20270115 false false"]]);
+
+  console.log("   Step T-18: what the load carries is read from all of the platform's rows (3.8, P6), so the alert can fire (each rolled back)");
+  {
+    /** As if Meta had never been copied; then the view, changed by `change`, read through the job's own source. */
+    const fresh = async (tx: postgres.TransactionSql, change: (tx: postgres.TransactionSql) => Promise<unknown>) => {
+      await tx`delete from paid_ad_daily where platform = 'Meta'`;
+      await tx`delete from paid_loads`;
+      await tx`delete from issues where raised_by = 'merge'`;
+      // a temporary table of the same name is found first
+      await tx`create temporary table v_paid_source on commit drop as select * from v_paid_source`;
+      await change(tx);
+    };
+    /** Every Meta ad named wrongly: no content code in the ad name, no code of ours in the campaign name. */
+    const wrongNames = (tx: postgres.TransactionSql) =>
+      tx`update pg_temp.v_paid_source set ad_name = 'Crunch boost', campaign_name = 'Crunch week IG' where platform = 'Meta'`;
+    const noAdIssues = async (tx: postgres.TransactionSql) =>
+      (await tx`select subject from issues where kind = 'boosted_no_ad' and resolved_at is null order by 1`).map((r) => r.subject as string);
+    const c007 = async (tx: postgres.TransactionSql) =>
+      (await tx`select paid_state || ' ' || count(*) as s from piece_daily where content_code = 'KC-2701-902-C007' and paid_state <> 'not boosted' group by paid_state order by 1`).map((r) => r.s as string);
+    const metaMarks = async (tx: postgres.TransactionSql) =>
+      (await tx`select has_views_1s, has_placement from paid_loads where platform = 'Meta'`).map((r) => [r.has_views_1s, r.has_placement])[0];
+
+    check("T-18: Instagram pieces boosted and set up, their Meta ad named wrongly and no other Meta ad ours: boosted_no_ad, not \"paid not yet in\"",
+      await trial(async (tx) => {
+        await fresh(tx, wrongNames);
+        await copy(tx, at("2027-01-15", "12:00"));
+        await merge(tx, at("2027-01-15", "12:00"));
+        return [(await tx`select count(*)::int n from paid_ad_daily where platform = 'Meta'`)[0].n, await metaMarks(tx), await noAdIssues(tx), await c007(tx)];
+      }), [0, [true, true], ["KC-2701-902-C005", "KC-2701-902-C007"], ["boosted with no ad 4"]]);
+    check("T-18: the load carries no placement at all: still \"paid not yet in\", no alert (M4 as it was)",
+      await trial(async (tx) => {
+        await fresh(tx, async (t) => { await wrongNames(t); await t`update pg_temp.v_paid_source set placement = case when date < '2027-01-10' then '' else null end where platform = 'Meta'`; });
+        await copy(tx, at("2027-01-15", "12:00"));
+        await merge(tx, at("2027-01-15", "12:00"));
+        return [await metaMarks(tx), await noAdIssues(tx), await c007(tx)];
+      }), [[true, false], [], ["paid not yet in 4"]]);
+    check("T-18: one old row of another brand's account is enough (any account, any day), with placement facebook and 0 plays started",
+      await trial(async (tx) => {
+        await fresh(tx, async (t) => {
+          await t`delete from pg_temp.v_paid_source where platform = 'Meta'`;
+          await t`insert into pg_temp.v_paid_source (date, platform, account_id, campaign_name, ad_id, ad_name, loaded_at, views_1s, placement)
+                  values ('2026-12-27', 'Meta', 'act-demo-other', 'Another demo brand', 'meta-ad-9001', 'Another demo ad', '2026-12-28T08:00:00+07:00', 0, 'facebook')`;
+        });
+        await copy(tx, at("2027-01-15", "12:00"));
+        return metaMarks(tx);
+      }), [true, true]);
+    check("T-18: the view before step 2d-3 (15 columns, no views_1s and no placement): copied, both marks no, nothing failed",
+      await trial(async (tx) => {
+        await fresh(tx, (t) => t`alter table pg_temp.v_paid_source drop column views_1s, drop column likes, drop column comments, drop column shares,
+                                 drop column saves, drop column placement, drop column ad_group_name, drop column campaign_id`);
+        const r = await copy(tx, at("2027-01-15", "12:00"));
+        return [r.result, await loads(tx)];
+      }), ["ok", ["TikTok 2027-01-14 load-20270115 false false", "Meta 2027-01-13 load-20270115 false false"]]);
+    check("T-18: a mark stays true and is not asked again; until then it is asked, and placement of Meta only",
+      await trial(async (tx) => {
+        const asked: string[] = [];
+        const src = (has: boolean): PaidSource => ({ ...fixturePaid(at("2027-01-15", "12:00")), carries: async (p, f) => { asked.push(`${p} ${f}`); return has; } });
+        const out: unknown[] = [];
+        await tx`delete from paid_loads`;
+        for (const [day, has] of [["15", false], ["16", true], ["17", false]] as const) {
+          await copy(tx, at(`2027-01-${day}`, "12:00"), src(has));
+          out.push(asked.splice(0).join(", "), await metaMarks(tx));
+        }
+        return out;
+      }), ["TikTok views_1s, Meta views_1s, Meta placement", [false, false], "TikTok views_1s, Meta views_1s, Meta placement", [true, true], "", [true, true]]);
+    check("T-18, P8: the question cannot be read for Meta: partial, Meta's row not written, TikTok's is, paid_copy_failed for Ian; the next good copy closes it",
+      await trial(async (tx) => {
+        await tx`delete from paid_loads`;
+        const good = fixturePaid(at("2027-01-15", "12:00"));
+        const r = await copy(tx, at("2027-01-15", "12:00"), { ...good, carries: async (p, f) => { if (p === "Meta") throw new Error("canceling statement due to timeout"); return good.carries(p, f); } });
+        const l = await loads(tx);
+        const open = (await copierIssues(tx)).filter((i) => i.startsWith("paid_copy_failed"));
+        const r2 = await copy(tx, at("2027-01-16", "06:30"), good);
+        return [r.result, l, open, r2.result, (await copierIssues(tx)).filter((i) => i.startsWith("paid_copy_failed")).map((i) => i.endsWith("closed"))];
+      }), ["partial", ["TikTok 2027-01-14 load-20270115 true false"],
+        ["paid_copy_failed: Meta (complete_to not worked out: canceling statement due to timeout)"], "ok", [true]]);
+  }
   check("P1: no successful load in the log yet: skipped, nothing copied",
     await trial(async (tx) => {
       await tx`delete from paid_loads`;

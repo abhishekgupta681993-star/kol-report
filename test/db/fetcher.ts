@@ -4,6 +4,7 @@
 // a stand-in view in code_site_test. Invented data only (guide G4). Only the tables these two jobs write are compared
 // here; the paid copier is section 8 (test/db/paid-copier.ts), and the merge is not built yet (4b-2).
 //   DATABASE_URL: the test login; ADMIN_URL: the same database as postgres, to fill the stand-in view.
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { connect, tryJobLock } from "../../lib/db";
 import { actorInput, adHocWebhooks, type Platform } from "../../lib/jobs/apify";
@@ -14,6 +15,7 @@ import { runSheetReader } from "../../lib/jobs/sheet-reader";
 import { dbLinkTrace } from "../../lib/jobs/sheet-sources";
 import { readSeed } from "../../lib/test-campaign";
 import { FakeApify } from "../tools/fake-apify";
+import { FULL_INSTAGRAM, FULL_TIKTOK, KEPT_INSTAGRAM, KEPT_TIKTOK, PERSONAL } from "../tools/full-answers";
 import { fixtureSheets, ltRows } from "../tools/fixture-sources";
 
 const WEBHOOK = { url: "https://kolreport-test.example/api/jobs/apify-webhook", secret: "test-secret-not-real" };
@@ -205,6 +207,72 @@ async function main() {
     (await sql`select (select sum(links_sent) from (select distinct on (platform) links_sent from fetch_runs where reading_date = '2027-01-14' order by platform, attempt desc) l)::int || ' due, ' ||
                       (select count(*) from post_readings where reading_date = '2027-01-14' and views is not null and flag is distinct from 'other post') || ' in' as s`)[0].s, "8 due, 7 in");
 
+  console.log("   Only the fields the report uses are stored (step T-19, spec G7 and 3.5), and db/trim-readings.sql");
+  {
+    // The answers of the third morning again, each with the personal fields a real answer carries
+    class FullApify extends FakeApify {
+      async items(datasetId: string) {
+        return (await super.items(datasetId)).map((it) => {
+          const full: Record<string, unknown> = "inputUrl" in it ? FULL_INSTAGRAM : FULL_TIKTOK;
+          return { ...full, error: undefined, errorCode: undefined, ...it, ...(it.authorMeta ? { authorMeta: { ...FULL_TIKTOK.authorMeta, ...(it.authorMeta as object) } } : {}) };
+        });
+      }
+    }
+    const day = "2027-01-15";
+    const strip = "select coalesce(jsonb_agg(to_jsonb(r) - 'created_at' - 'fetched_at' - 'raw' order by content_code), '[]') as j from post_readings r where reading_date = '2027-01-14'";
+    check("a night with full answers: readings, how many hold a personal field, and every other column as before", await trial(async (tx) => {
+      const [{ j: before }] = await tx.unsafe(strip);
+      await tx`delete from post_readings where reading_date = '2027-01-14'`;
+      await tx`delete from fetch_runs where reading_date = '2027-01-14'`;
+      await fetchMorning(tx, 3, day, new FullApify(3, day));
+      const [{ n, bad }] = await tx`select count(*)::int as n, count(*) filter (where raw::text like ${`%${PERSONAL}%`})::int as bad from post_readings where reading_date = '2027-01-14'`;
+      const [{ j: after }] = await tx.unsafe(strip);
+      return [n, bad, stable(after) === stable(before)];
+    }), [8, 0, true]);
+
+    // The script for the rows stored before: on a full TikTok answer, a full Instagram answer and the rows as they are
+    const file = readFileSync(new URL("../../db/trim-readings.sql", import.meta.url), "utf8");
+    const scriptFor = (mode: string) => {
+      const s = file.replace("the_schema text := 'kol_report';", "the_schema text := 'kol_report_test';").replace("the_mode text := 'dry run';", `the_mode text := '${mode}';`);
+      if (!s.includes("'kol_report_test';   -- SCHEMA") || !s.includes(`'${mode}';`)) throw new Error("db/trim-readings.sql: SCHEMA or MODE line not found");
+      return s;
+    };
+    const TT1 = "KC-2701-902-C001", IG1 = "KC-2701-902-C005";
+    await sql.begin(async (tx) => {
+      await tx`update post_readings set raw = ${tx.json(FULL_TIKTOK as unknown as postgres.JSONValue)} where content_code = ${TT1} and reading_date = '2027-01-14'`;
+      await tx`update post_readings set raw = ${tx.json(FULL_INSTAGRAM as unknown as postgres.JSONValue)} where content_code = ${IG1} and reading_date = '2027-01-14'`;
+    });
+    const owner = postgres(process.env.ADMIN_URL!, { max: 1, onnotice: () => {} });
+    const all = async () => stable((await sql`select jsonb_agg(to_jsonb(r) order by content_code, reading_date) as j from post_readings r`)[0].j);
+    const rest = async () => stable((await sql`select jsonb_agg(to_jsonb(r) - 'raw' order by content_code, reading_date) as j from post_readings r`)[0].j);
+    const run = async (mode: string) => {
+      const sets = (await owner.unsafe(scriptFor(mode))) as unknown as { what: string; before: string; after: string }[][];
+      const rows = Array.isArray(sets.at(-1)) ? sets.at(-1)! : (sets as unknown as { what: string; before: string; after: string }[]);
+      const g = (k: string) => { const r = rows.find((x) => x.what === k)!; return `${r.before} to ${r.after}`; };
+      return { counts: ["readings in the table", "readings of real campaigns", "readings with fields to remove", "readings changed"].map(g), fields: g("fields removed, by name") };
+    };
+    const a0 = await all(), r0 = await rest();
+    const dry = await run("dry run");
+    check("the script's dry run counts and changes nothing", [dry.counts, (await all()) === a0], [["27 to 27", "27 to 27", "2 to 0", "0 to 0"], true]);
+    check("it names the fields that go, and no value", [dry.fields.includes("authorMeta.nickName"), dry.fields.includes("latestComments"), dry.fields.includes(PERSONAL)], [true, true, false]);
+    // The invented campaign (Demo data) is left alone, and a running fetcher stops the script
+    await sql`update campaigns set is_test_data = true`;
+    check("G15: the invented campaign's readings are left alone", [(await run("trim")).counts, (await all()) === a0], [["27 to 27", "0 to 0", "0 to 0", "0 to 0"], true]);
+    await sql`update campaigns set is_test_data = false`;
+    const busy = await sql.begin(async (tx) => {
+      await tryJobLock(tx, "fetcher");
+      return run("trim").then(() => "ran", (e) => (/fetcher is running/.test(String(e)) ? "refused" : String(e)));
+    });
+    check("while the fetcher runs the script refuses", [busy, (await all()) === a0], ["refused", true]);
+    const wet = await run("trim");
+    const raws = await sql`select raw from post_readings where reading_date = '2027-01-14' and content_code in (${TT1}, ${IG1}) order by content_code`;
+    check("the script trims exactly as the fetcher does (the two lists agree)", raws.map((r) => stable(r.raw)), [stable(KEPT_TIKTOK), stable(KEPT_INSTAGRAM)]);
+    check("the script's counts; every other column the same", [wet.counts, (await rest()) === r0], [["27 to 27", "27 to 27", "2 to 0", "0 to 2"], true]);
+    const a1 = await all();
+    check("the script run twice changes nothing more", [(await run("trim")).counts, (await all()) === a1], [["27 to 27", "27 to 27", "0 to 0", "0 to 0"], true]);
+    await owner.end();
+  }
+
   console.log("   Further cases (each rolled back)");
   check("G15: a test campaign's pieces are never sent", await trial(async (tx) => {
     await tx`update campaigns set is_test_data = true`;
@@ -246,7 +314,7 @@ async function main() {
     let mark = await lastId();
     await runOne(sql, "sheet-reader", "timer", { jobs: jobs16 });
     check("G17 (1): a timer run of the sheet reader starts the fetcher; the merge waits for the Apify runs", [await runsSince(mark), merges], [[
-      "sheet_reader timer partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, paid lines from Pieces AD (LinkTrace's placements could not be read)", // no placements view here (step T-15)
+      "sheet_reader timer partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook", // no placements view here (step T-15)
       "fetcher after sheet_reader ok: reading date 2027-01-15: tiktok 5 links, instagram 3 links",
     ], []]);
     for (const id of [...apify16.started]) {
@@ -261,7 +329,7 @@ async function main() {
     mark = await lastId();
     await runOne(sql, "sheet-reader", "refresh", { jobs: jobs16 });
     check("G17 (1): a Refresh run of the sheet reader starts the merge, never the fetcher", [await runsSince(mark), merges.slice(1)], [[
-      "sheet_reader refresh partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, paid lines from Pieces AD (LinkTrace's placements could not be read)", // no placements view here (step T-15)
+      "sheet_reader refresh partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook", // no placements view here (step T-15)
       "merge after sheet_reader ok: merge stand-in (not built until 4b-2)",
     ], ["after sheet_reader"]]);
 

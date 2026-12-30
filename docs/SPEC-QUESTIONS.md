@@ -368,11 +368,109 @@ What the step built, rule by rule (code change or as built):
 | M4 (`split_on` read by the merge on each run) | As built: a change takes effect at the next merge, with no restart |
 | `test/db/run.sh` section 5 (the wrapper on the test schema: set, same value again, three refusals, unknown client, wrong copy, set back) and `test/unit/settings-command.test.ts` (7) | Code change |
 
+## Step T-16, campaigns never read (Thalia's Claude, 29 December 2026)
+
+Branch `claude/sweet-wright-4p1c52`, from main 3682cd1. T16-Q1 to Q6 were ruled by Thalia before building ("suggestion
+ok" to each, 29 December 2026). T16-A1 to A3 were assumptions of Thalia's Claude, chosen while building; Thalia accepted
+all three on 29 December 2026 ("accept" to each). None changes a figure in `test/KNOWN-TOTALS.md`.
+
+| # | Point | The row or the spec says | Built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T16-Q1 | When the issues of a campaign never stored close (Ruled) | Part 8: when they no longer come up; 4.5: after a good read | After every run (4.5, spec 0.16). A stored campaign cancelled in LinkTrace is left to T-20 | Leave them open | Settled |
+| T16-Q2 | Thirteen campaigns with no sheet linked (Ruled) | "Show the issues" | One line with every code; a sheet not read keeps its own line | One line each | Settled |
+| T16-Q3 | What names a campaign not stored (Ruled) | Silent | Its code only, for now | Store its title | Settled |
+| T16-Q4 | Finding 13, "every ad matched to a piece" (Ruled) | Proposed only | Reworded: "no unmatched ad listed", with a line on ads that carry none of our codes | Leave it | Settled |
+| T16-Q5 | T-15's note on LinkTrace's placements in the job's detail (Ruled) | T-15: "paid lines from Pieces AD (LinkTrace's placements could not be read)" | Not on this branch, which has no such note. To be reworded when T-15 and T-16 meet: "LinkTrace's ad placements could not be read, so planned paid lines come from the workbook" | Leave it | The second of the two merges |
+| T16-Q6 | The detail of each source that loaded (Ruled) | The row names each job's line only | Admins only, as before | All staff | Settled |
+| T16-A1 | The strip below all clients (Ruled, Thalia, 29 December 2026) | Silent | The live campaigns chosen, as before | LinkTrace's whole count at every level | Settled |
+| T16-A2 | Completed campaigns in the strip's count (Ruled, Thalia, 29 December 2026) | "LinkTrace's live campaigns" | Not counted, as the reader skips them on purpose (4.1) | Count them, so the strip could never be green | Settled |
+| T16-A3 | Masking when shown, not when stored (Ruled, Thalia, 29 December 2026) | G8: logs never hold a key or a database address | The jobs still mask a full database address when they store; everything else is masked on the screen, so older lines are covered | Mask both | Settled |
+
+## Step T-18, what the ad load carries (Thalia's Claude, 29 December 2026)
+
+Branch `claude/eloquent-hypatia-9zw0d0`, from main 3682cd1. The first ten points were put to Thalia with an example before
+building, A5 and A6 after it; all twelve are **ruled as suggested, 29 December 2026**. In the examples, C007 is an invented Instagram piece, boosted
+and marked as set up on 4 January 2027, whose Meta ad carries none of our codes; paid figures arrive one day later.
+
+| # | Point | Spec says | Built, with an example | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T18-Q1 | What is enough to set a mark (Ruled, Thalia) | 3.8: "one day of this platform", "once Meta rows carry a placement" | Any one row of the platform, of any account and any day. Another brand's Meta row of 27 December 2026 with placement "instagram" sets it; C007 raises `boosted_no_ad` on 5 January | Only rows of the last 14 days: with no newer row the mark is not set after about 10 January (a new rule) | Settled |
+| T18-Q2 | A mark once true (Ruled, Thalia) | 3.8: "True once" | Stays true. The load of 7 January has no placement: C007's alert stays open. How it works does not warn that the field stopped | Work it out at every copy: C007 goes back to `paid not yet in` and its alert closes | Settled |
+| T18-Q3 | Days already past (Ruled, Thalia) | Part 7: the merge rebuilds every day | They change too, from the set-up day to the last covered day. Live from the evening of 8 January: on 9 January C007's days from 4 January change; its total views do not | Only new days change (needs a stored start date) | Settled |
+| T18-Q4 | How often it is asked (Ruled, Thalia) | Silent | Until the mark is true, stopping at the first row found: asked on 5 January, not on 6 January | At every copy | Settled |
+| T18-Q5 | The brand team's words (Ruled, Thalia) | Silent | The brand team sees "Paid not matched" and "no ad found" on such a piece in place of "Paid not yet in" and "not yet in", as TikTok pieces already show | Keep the old words on the brand's screen only | Settled |
+| T18-Q6 | A correctly named ad with no Instagram row (Ruled, Thalia; **left to T-19**) | M4: "no matched ad at all"; M5 counts Instagram placement only | Not changed. An ad that ran only on Threads from 4 to 6 January gives `boosted_no_ad` although its name is right. It could already happen once the mark was true | Hold T-18 until T-19 is ruled | T-19, the Meta placements rule |
+| T18-A1 | A zero in `views_1s` (Ruled, Thalia) | "filled" | Filled: a row of 4 January with 0 plays started sets the mark. An empty cell does not | Only above zero | Settled |
+| T18-A2 | Which placements count for the mark (Ruled, Thalia) | "a placement" | Any text: rows that all say "facebook" set it. Spaces only are nothing | Only "instagram" | Settled |
+| T18-A3 | `has_placement` of TikTok (Ruled, Thalia) | "Meta rows" | Never asked, stays no (KNOWN-TOTALS section 1) | Ask TikTok too: always no | Settled |
+| T18-A4 | The question cannot be read (Ruled, Thalia) | P8 | As any failure on a platform: on 6 January the Meta question fails, Ian gets `paid_copy_failed`, Meta stays complete to 4 January, TikTok goes on; the next copy repairs it | Go on without the mark, and tell nobody | Settled |
+| T18-A5 | A view without the column (Ruled, Thalia, after building) | Silent | The answer is "no", not a failed read: the 15 column view before step 2d-3 has no placement column, the copy still works and Ian gets no alert | A failed read: `paid_copy_failed` at each copy until the view is renewed | Settled |
+| T18-A6 | Going back to the version before (Ruled, Thalia, after building) | 3.8: "True once" | A mark already set is not cleared: live on 5 January and taken back on 6 January, C007 keeps its alert | Also clear the marks by hand with one line of SQL | Settled |
+
+| Rule | |
+|---|---|
+| 3.8, P6 (the two marks) | Code change: `lib/jobs/paid-copier.ts` (`carries`) |
+| M4, part 8 (`boosted_no_ad`), How it works | As built: no change in `lib/jobs/merge.ts` and `lib/attention.ts` |
+| `test/db/run.sh` section 8, six checks named T-18 | New |
+
+## Step T-21, wrong words (Thalia's Claude, 29 December 2026)
+
+Branch `claude/relaxed-hypatia-mwzrqx`, from main 3682cd1. Words only. Q1 to Q8 and A1 to A7 of the plan were accepted
+by Thalia before building (29 December 2026). The points below came up while building; Thalia accepted all three on 29
+December 2026 ("accept all three"). The button's name is still to be read on LinkTrace's screen. None changes a figure in `test/KNOWN-TOTALS.md`; one line of words in its section 8 follows the screen.
+
+| # | Point | Built | Other option | What would settle it |
+|---|---|---|---|---|
+| T21-B1 | The name of LinkTrace's button (Ruled, Thalia, 29 December 2026) | "Refresh from the sheet", as the runbook and Change log row 186; an older note says "Update from the sheet" | Words that name no button | Anyone who opens a campaign in LinkTrace and reads the button |
+| T21-B2 | A comment in `lib/jobs/sheet-plan.ts` with the old button name, not in the plan (Ruled, Thalia, 29 December 2026) | Changed too | Leave it | Settled |
+| T21-B3 | "Link differs from LinkTrace" (Ruled, Thalia, 29 December 2026) | Keeps its old words, because step T-20 rewords it | Change it here too | Settled |
+
+**Merging with steps T-15 to T-18 and T-20** (tried in a local copy on 29 December 2026, T-21 last). Besides keeping both
+sides in the documents, two points by hand with T-20: in `lib/attention.ts` take T-20's lines for `unreadable_cell` and
+`link_differs` and this step's line for `link_only_in_sheet`; in part 8 of the specification write "Refresh from the
+sheet in LinkTrace" in the row `link_only_in_sheet`, which T-20 splits off.
+
+## Step T-19, report fix 5: weekly check and Apify fields (Thalia's Claude, 29 December 2026)
+
+Branch `claude/exciting-lovelace-cbtt00`, from main 3682cd1. Parts 1 and 2 of the row; Abhishek ruled what to do, and
+Thalia answered Q1 to Q8 before building, on 29 December 2026 ("as suggested" to each). None changes a figure in
+`test/KNOWN-TOTALS.md`.
+
+| # | Point | The row or the spec says | Built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T19-Q1 | The Monday job in How it works (Ruled, Thalia) | T-19: hide it everywhere | Hidden too | Keep the row | Settled |
+| T19-Q2 | How to undo the hiding (Ruled, Thalia) | T-19: easy to undo | One word in the code, `lib/weekly-check.ts` | A database setting | Settled |
+| T19-Q3 | Two Instagram play counts (Ruled, Thalia) | T-19: only the fields the report uses | Both kept, as the setting can choose either | Only the one in use | Settled |
+| T19-Q4 | The field list (Ruled, Thalia) | T-19: list it first | As spec 3.5 | | Settled |
+| T19-Q5 | The invented test data (Ruled, Thalia) | Silent | The seed's `raw` is trimmed too; the invented Apify answers stay full | Compare without `raw` | Settled |
+| T19-Q6 | Which stored rows (Ruled, Thalia) | T-19: rows already stored | Every reading of a real campaign, live and test; the invented campaign left alone (G15) | Also the invented one | Settled |
+| T19-Q7 | The backup (Ruled, Thalia) | T-19: a backup first | Asfa dumps `post_readings` only, and deletes the file after 7 days | Keep it longer | Settled |
+| T19-Q8 | A quiet ad account, part 3 (Ruled, Thalia) | T-19: stop if there is no log per account | Not built. Columns asked of Ian: `run_id, source, platform, account_id, date, status (loaded, held back, failed), rows_written, finished_at`; a missing row counts as not loaded | | Ian's log (T-12) |
+| T19-A1 | The corner of the first tile (Ruled, Thalia, after building) | T-19: hide the mark | Shows its usual label, "Target", "No target" or "vs planned", as the code already did for a checked week | An empty corner | Settled |
+| T19-A2 | A list or an object under a kept name (Ruled, Thalia, after building) | Silent | Dropped: only single values are kept | Keep it as it came | Settled |
+| T19-A3 | The script while the fetcher runs, and a reading with no piece (Ruled, Thalia, after building) | Silent | It stops while the fetcher runs; a reading with no piece is counted and left alone, as its platform is not known | Trim by the shape of the answer | Settled |
+| T19-A4 | The screen check's count of Needs attention lines (Ruled, Thalia, after building) | T-19: a known total that must change is asked first | `test/screens/check-screens.py` expects 28, not 29, as the "not checked" line is hidden. `test/KNOWN-TOTALS.md` never held this count | Keep 29 and let the check fail | Settled |
+
+**Merging with steps T-15 to T-18, T-20 and T-21** (tried on 29 December 2026 in local copies, T-19 with one branch at a
+time; unit tests, typecheck and test:db pass with each; all together not tried). In every one keep both sides of the
+three documents. With T-15, T-18 and T-20 nothing else is by hand. For the others:
+
+| With | By hand |
+|---|---|
+| T-16 | `lib/dashboard.ts`: take T-16's block of the run strip and Needs attention, and add `weeklyCheck` as the last value given to `loadAttention` |
+| T-17 | `app/how/page.tsx`: keep both imports |
+| T-21 | Keep both imports in `app/how/page.tsx` and `lib/dashboard.ts`, and in the first lines of `lib/jobs/fetcher.ts` T-21's words on the check's times with T-19's on the stored fields. In How it works, T-21's row for KOL operations becomes `["KOL operations", "LinkTrace", "Decides each boost in LinkTrace"]`, followed by `...weeklyCheckJob()` |
+
+**Not covered.** Supabase's daily backups keep the old rows until they roll off, and Apify's own copy of each answer
+was not looked at. Whiteboard v0.3 still says the full answer is kept: the build manager's to change.
+
 ## Step T-15, the boost from LinkTrace (Thalia's Claude, 29 December 2026)
 
 Branch `claude/loving-planck-vuq88z`, from main 3682cd1. LinkTrace's code was read only (netlink-code-site 44500ec,
 migration 020) to confirm the columns. Status: **Ruled, 29 December 2026**: Thalia, "yes accept all three"
 (T15-Q2, Q3 and Q5, which were assumptions); T15-Q1 and Q4 were ruled before building. None changes a figure in `test/KNOWN-TOTALS.md`.
+Refreshed from main 0e1575f on 30 December 2026 (T-16, T-18, T-19 and T-21 live): rule P6 as in main, P7 as on this
+branch, and the placement note in the words of T16-Q5. No other text of either side changed.
 
 | # | Point | Row T-15 says | Built | Other option | What would settle it |
 |---|---|---|---|---|---|

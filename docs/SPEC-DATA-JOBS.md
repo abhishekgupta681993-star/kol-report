@@ -1,6 +1,6 @@
 # KOL Reporting: specification of the data jobs
 
-Version 0.15, 29 December 2026; 0.15 reads the boost and a boosted piece's paid line from LinkTrace (step T-15, written by Thalia's Claude, not yet approved: it changes where an input is read, not a rule about figures); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
+Version 0.21, 29 December 2026; 0.21 keeps only the Apify fields the report uses and hides the weekly check until its button exists (step T-19, written by Thalia's Claude); 0.20 corrects words only (step T-21, written by Thalia's Claude): no rule and no figure changes; 0.18 says in P6 which rows set the two marks of 3.8 (step T-18, written by Thalia's Claude, not yet approved: no rule about figures changes; 0.17 is step T-17, on its own branch); 0.16 closes the issues of campaigns never stored and shows them on the screens (step T-16, written by Thalia's Claude: no rule about figures changes); 0.15 reads the boost and a boosted piece's paid line from LinkTrace (step T-15, written by Thalia's Claude, not yet approved: it changes where an input is read, not a rule about figures); 0.14, 23 December 2026, written by Abhishek's Claude (build manager), shows the ad preview link of a boosted piece (step 4h-11, Abhishek, 23 December 2026); 0.13 treats a boost decided before its ad exists as planned (step 4h-10, Abhishek's ruling of 23 December 2026); 0.12 reads workbook version 0.9 (step 4h-9); 0.11 reads workbook version 0.8 as it was released on 18 December 2026 (step 4h-8); 0.10 writes Abhishek's rulings of step 1e-7 on the sheet reader's and the fetcher's open readings (R1 to R8); 0.9 reads workbook version 0.8 as well as 0.6 and 0.7 (step 1e-8, Abhishek's decision of 18 December 2026, Change log row 74); 0.8 chains the morning jobs (G17, step 1e-6). Version 0.7 of 17 December 2026 had its open assumptions O3, O6 and O10 brought up to date the same evening from Change log row 57 (no rule changed). 0.3 (merged on Abhishek's word) added
 the test campaign of option A, the metric register and Ian's answers to 1b-1; 0.4 adds the read just after midnight
 (decision D10, step 1b-2) and the accuracy checks of part 14 (Abhishek, 17 December 2026); 0.5 says exactly how the
 nightly checks are worked and gives their expected results on the invented campaign (step 1e-4); 0.6 spreads each
@@ -42,7 +42,7 @@ Parts:
 | G4 | **A reading counts for the day before.** The fetch runs just after midnight (when the sheet reader that starts at 00:05 WIB ends, G17; decision D10, Abhishek, 17 December 2026), so a reading counts for the Jakarta day that has just ended, the same day the ad accounts cut at. |
 | G5 | **Unknown is empty, never 0.** A figure not yet known is `null` and shows as "Not yet in". 0 is stored only where 0 is true (a piece that is not boosted has 0 paid views). |
 | G6 | **Money** is Rupiah before tax, stored as `numeric(16,2)`, column names ending `_rp`. US dollars appear only as Apify's run cost (`cost_usd`). |
-| G7 | **Nothing personal beyond the work.** Never read or store a creator's final rate (KOL grid U), contacts, vetting (Z), names (C) or any Discovery column. A creator is known by handle and platform only. No screenshot is ever stored; the day 7 and day 14 figures are numbers typed in the sheet. |
+| G7 | **Nothing personal beyond the work.** Never read or store a creator's final rate (KOL grid U), contacts, vetting (Z), names (C) or any Discovery column. A creator is known by handle and platform only. Of an Apify answer only the fields the report uses are stored (3.5, T-19): no display name, bio, avatar, caption, tagged people or other people's comments. No screenshot is ever stored; the day 7 and day 14 figures are numbers typed in the sheet. |
 | G8 | **No secret in code, logs or tables.** Keys come from the settings file. Logs and `raw` columns never hold a key or a database address. |
 | G9 | **One run at a time.** Each job takes a Postgres advisory lock named for the job and the schema (`pg_try_advisory_lock(hashtext('<job>:' \|\| current_schema()))`). If the lock is held, the new run writes a `job_runs` row "skipped: already running" and stops. |
 | G10 | **Safe to run again.** Every job can run twice in a row with the same inputs and leave the same tables. Writes for one campaign (sheet reader, merge) or one ad (paid copier) happen in one transaction: a failure leaves the last good state. |
@@ -234,7 +234,7 @@ after `stop_date`.
 | flag | text | Empty, or `other post`, `handle differs`, `posting day differs` (part 5, A2 to A4) |
 | error_code | text | TikTok `errorCode`; Instagram `error`. When set, every figure is empty |
 | apify_run_id | text not null | The run |
-| raw | jsonb not null | The answer item exactly as received |
+| raw | jsonb not null | Of the answer item, only the fields the report uses, as received (T-19). TikTok: `submittedVideoUrl`, `errorCode`, `id`, `createTimeISO`, `createTime`, `playCount`, `diggCount`, `commentCount`, `shareCount`, `collectCount`, `repostCount`, `authorMeta.name`, `authorMeta.fans`. Instagram: `inputUrl`, `error`, `shortCode`, `ownerUsername`, `timestamp`, `videoPlayCount`, `igPlayCount`, `likesCount`, `commentsCount`. Any other field, one Apify adds later included, is dropped before the row is stored. The list is in `lib/jobs/reading-fields.ts` |
 
 "Never overwritten" means a row with figures is never changed. One exception: a row holding only an error may be
 replaced the same day by an answer with figures (a second run that morning). No `updated_at` on this table.
@@ -416,7 +416,7 @@ A sheet that fails sets `last_read_result`, writes a `sheet_reads` row with `res
 | R3 | The content code is in LinkTrace (`kind = 'CONTENT'`) with the same creator key (compared lower case). This is also the moved-row check (decisions D2 and D3) | Not in LinkTrace: `match_state = 'not in linktrace'`, issue `not_in_linktrace`. Another creator key: `match_state = 'creator differs'`, issue `creator_differs`. Either way the piece is stored, its readings stay, it is not fetched and not in the sums |
 | R4 | The creator key is an Approved row of the KOL grid | `match_state = 'creator not approved'`, issue `creator_not_approved`. Stored, not fetched, not in the sums |
 | R5 | Pieces AK = `Yes`, or LinkTrace's state `cancelled` | `dropped = true`; `dropped_on` set the first time (part 3.4: the day before the read's Jakarta date). Not fetched; it leaves the sums from that day; earlier readings stay. Issue `dropped` (information, closed after 7 days) |
-| R6 | The post link: LinkTrace's `post_link` when set, else Pieces Y with `link_source = 'sheet'` and an issue `link_only_in_sheet` ("Click Update from the sheet in LinkTrace"), except when the content code is not in LinkTrace (R3), where `not_in_linktrace` already asks for the same action. Both set and different: LinkTrace's is used, issue `link_differs` | Links are normalised before any comparison: `https`, host lower case, no query string, no trailing slash. A TikTok post link must be `https://www.tiktok.com/@<handle>/video/<digits>` (or `/photo/<digits>`); an Instagram post link `https://www.instagram.com/reel/<code>`, `/reels/<code>` or `/p/<code>`. A short link (`vt.tiktok.com`, `instagr.am`) or any other shape: `link_state = 'not a post link'`, issue `bad_link` |
+| R6 | The post link: LinkTrace's `post_link` when set, else Pieces Y with `link_source = 'sheet'` and an issue `link_only_in_sheet` ("Refresh from the sheet in LinkTrace"), except when the content code is not in LinkTrace (R3), where `not_in_linktrace` already asks for the same action. Both set and different: LinkTrace's is used, issue `link_differs` | Links are normalised before any comparison: `https`, host lower case, no query string, no trailing slash. A TikTok post link must be `https://www.tiktok.com/@<handle>/video/<digits>` (or `/photo/<digits>`); an Instagram post link `https://www.instagram.com/reel/<code>`, `/reels/<code>` or `/p/<code>`. A short link (`vt.tiktok.com`, `instagr.am`) or any other shape: `link_state = 'not a post link'`, issue `bad_link` |
 | R7 | The link's platform equals the piece's platform, and the link sits on one piece only across every campaign not completed | `wrong platform` or `used twice`: not fetched, issue `bad_link` naming every row that holds it |
 | R8 | A piece with no link (neither LinkTrace's nor Pieces Y) | `link_state = 'no link'`, a story or a piece not yet posted included; issue `posted_no_link` only when Date posted (X) is set and the format is not Story |
 | R9 | A piece stored before is no longer in the sheet (its row is empty) | If it has readings: kept, `match_state = 'missing from sheet'`, issue `missing_from_sheet`. If not: deleted |
@@ -435,6 +435,10 @@ that left the plan (deleted, or newly `missing from sheet`), and a piece newly m
 refused counts the rows refused by R1 and R11 (ruling R3). Every run writes its `sheet_reads` row, a second run the
 same morning included, so the run strip shows each read (ruling R2). Then close every issue this job raised before for this campaign that did not come up again
 (`resolved_at = now()`).
+
+A campaign never stored has no good read to close its issues (step T-16). After each run its `no_sheet_linked` stays open
+only while LinkTrace gives no sheet, its `sheet_not_read` only while the linked sheet is refused, and both close once
+LinkTrace no longer lists the campaign as live (4.1). A Refresh click on one campaign looks at that one alone.
 
 ## 5. Job 2: the Apify fetcher (when the sheet reader ends; 00:30 at the latest)
 
@@ -510,7 +514,7 @@ campaigns. **Writes:** paid_ad_daily, paid_loads, unmatched_ads, issues, job_run
 | P3 | **The latest name.** For each ad (platform, account_id, ad_id), the name on its row with the latest date (then the latest `loaded_at`) decides its content code, for every day of that ad |
 | P4 | **Match state.** `matched`: the content code is one of our pieces. `code unknown`: a content code that is not ours. `unmatched`: no content code. `facebook placement`: a Meta row whose placement is Facebook (kept, shown apart, never counted). Unmatched and code unknown ads in our campaigns go to `unmatched_ads`; a matched ad whose campaign name has no set-up code goes there with reason `no set-up code` and still counts |
 | P5 | **Copy every day again.** Every day of every one of our ads is copied each time, in one transaction per ad (delete that ad's rows, insert the new), so restated figures are picked up. A key that appears more than once in the source is kept once (the latest `loaded_at`) with `duplicate_rows` counting them, and issue `duplicate_paid_rows` |
-| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and the staging copy can trail BigQuery by a day). Also set `has_views_1s` and `has_placement` |
+| P6 | **Complete to.** Per platform, `complete_to` is the Jakarta date of the newest load's `finished_at` less `paid_lag_days`, but never later than the latest date that has rows for each account that carries one of our ads (open assumptions O3 and O10: a partial load leaves some accounts behind, and an account's newest day can arrive later). Also set `has_views_1s` and `has_placement` (3.8) from **all** of the platform's rows in `v_paid_source`, not only from our ads: any one row, of any account and any day, with the field filled is enough (a 0 in `views_1s` is filled; any placement text counts). Once true a mark stays true and is not asked again; `has_placement` is asked of Meta only; if the question cannot be read, P8 applies to that platform |
 | P7 | **Cross-checks.** A matched ad whose piece is not marked Boosted, or whose set-up code is not one of the codes of the piece's paid line (paid_line_codes with the piece's `paid_line_no`; a line may have several in v0.8), or of any line in its `placed_line_nos` when it has any: counted, issue `boost_mismatch`, for the KOL Executive when the piece is not marked Boosted and for the Digital Planner when the paid line is wrong. Where `placed_elsewhere` is true the paid line is not checked |
 | P8 | **If it fails.** Nothing is changed for that ad or platform; issue `paid_copy_failed`; the screens keep "Not yet in" for days not complete |
 
@@ -541,7 +545,7 @@ when it ends (G17 point 5).
 | M8 | **Costs per view.** Organic: the creator cost of the pieces whose organic views are known / `views_organic`. Paid: the paid spend of the pieces with `paid_state = 'paid in'` / `views_paid`. Blended: (`creator_spend_rp` + `paid_spend_rp`) / `impressions`, all pieces. Cost per 6-second view: TikTok paid spend / `views_paid_6s`; cost per ThruPlay: Meta paid spend (Instagram placement) / `thruplays`. Empty when the denominator is 0 or empty |
 | M9 | **Pace.** Before `start_date`: `not started`. On or after it while impressions are empty: pace and status empty. Time elapsed = (day - start_date + 1) / (end_date - start_date + 1), at most 1. Goal elapsed = impressions / impressions_target. Pace = goal elapsed / time elapsed. `on pace` when pace is within `pace_band` of 1 (0.90 to 1.10 today), `ahead` above, `behind` below |
 | M10 | **Campaign sums.** Sum the pieces' rows for that day, the SQL way: a sum over no known value is empty, not 0. `views_organic`, `views_paid`, `eng_organic` and `eng_paid` sum only pieces with `paid_state` `not boosted` or `paid in`; the rest of the impressions is `views_not_split`. `paid_complete` is true when every platform with a boosted piece has `complete_to` on or after that day |
-| M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row |
+| M11 | **Checked.** `checked` is true on every day of a week (Monday to Sunday) that has a `weekly_checks` row. No button writes that row yet, so the screens say nothing about it, to staff or the brand team, until the button exists: one switch, `WEEKLY_CHECK_ON` in `lib/weekly-check.ts` (T-19). `checked` itself is still worked out |
 | M13 | **Organic share.** `views_organic` / (`views_organic` + `views_paid`), over the pieces whose split is known that day (Abhishek, 17 December 2026). Empty when `views_organic` is empty. Shown against `organic_share_min` (Social plan I9) |
 | M14 | **Accuracy checks.** After rebuilding a campaign, the merge runs checks C1 to C7 of part 14.2 on it and raises or closes `data_check_failed` issues |
 | M12 | **If it fails.** The campaign's last good rows stay; issue `merge_failed` with its time |
@@ -549,14 +553,15 @@ when it ends (G17 point 5).
 ## 8. The issues the jobs raise (Needs attention)
 
 One open row per kind and subject; raising it again updates `last_seen`; a job closes its own issues when they no
-longer come up. Who acts is shown on the screen.
+longer come up (for a campaign never stored: 4.5). Who acts is shown on the screen. The issues of a campaign not yet
+stored show at all clients, by code (step T-16).
 
 | Kind | Raised by | Who acts | What to do |
 |---|---|---|---|
 | no_sheet_linked | sheet reader | Workbook owner | Link the Google Sheet in LinkTrace |
 | sheet_not_read | sheet reader | Workbook owner | Fix what the reason names |
 | code_does_not_match_row | sheet reader | KOL Planner | Restore the row; never insert or sort rows |
-| not_in_linktrace, setup_not_in_linktrace | sheet reader | Workbook owner | Update from the sheet in LinkTrace |
+| not_in_linktrace, setup_not_in_linktrace | sheet reader | Workbook owner | Refresh from the sheet in LinkTrace |
 | creator_differs, missing_from_sheet | sheet reader | KOL Planner | Put the piece back on its own row |
 | creator_not_approved | sheet reader | KOL Planner | Check the creator's status (KOL grid Y) |
 | dropped | sheet reader | (information) | None |
@@ -604,11 +609,11 @@ Each is built as written here and changed only through this file.
 | O2 | Settled: every Meta and TikTok account the loader reads cuts its day at midnight Jakarta time (Ian, 1b-1); the read runs just after midnight (D10, Abhishek, 17 December 2026) | Sheet reader 00:05, then the fetcher when it ends (G17) | Settled |
 | O3 | The per-ad table is rewritten 14 days back (Ian, 1b-1: matches `paid_restate_days`). From step 2d-4 the staging copy is loaded by Ian's loader (cron-job) at 07:30 WIB, straight from the TikTok and Meta APIs; BigQuery is not part of it (Change log row 57). Each write deletes the dates today-14 to yesterday (Jakarta) for that platform and only the accounts that passed the loader's spend check, then inserts, in one transaction per table | `paid_lag_days = 1`, capped by the newest day each account actually has (P6); every day copied each time | Ian, step 2d-4 |
 | O4 | Settled: today's views column is TikTok 2-second views and Meta video plays (Ian, 1b-1). Abhishek, 17 December 2026: the paid views figure is plays started on both, so Ian loads TikTok `video_play_actions` as `views_1s` | `views_1s` as 3.7; the 2-second column is not used | Ian, step 2d-1 |
-| O5 | Ian's new fields (plays started, likes, comments, shares, Meta saves, placement, ad group name, campaign id) arrive with these meanings. None is present yet (Ian, 1b-1) | Columns ready and empty; `split_on` stays off until step 4b-4 | Ian, steps 2d-1, 2d-2 |
+| O5 | Ian's new fields (plays started, likes, comments, shares, Meta saves, placement, ad group name, campaign id) arrive with these meanings. Narrowed: all fields have arrived, placement last, on 21 December 2026 (2d-1 to 2d-5) | Columns filled; `split_on` is on, in test since 18 December 2026 and live since 21 December 2026 | One real boosted piece checked by hand, step 4b-4 (4) |
 | O6 | Settled (Ian's Claude, Change log row 57): the per-ad table is written by the sources `tiktok:reports` and `meta:reports` (`google:reports` is Google Ads, not read here). The 9 rows of one run share a `run_id`; a row is written only when a source ends, ok or failed, so a source killed part-way has no row. The fixtures' `creative_daily` stands for either source | The copier still runs after any `ok` run (P1); copying is safe to repeat, so a run of another source costs one extra copy and changes nothing | Settled |
 | O7 | Photo and carousel posts may not return figures | Not sent until `read_photo_posts` is on | Friday's real-link test, step 2i-3 |
 | O8 | Settled: an Instagram piece with likes hidden is left out of engagement sums and rates (Abhishek, 17 December 2026) | As M5 and M7 | Settled |
-| O9 | Meta rows with no placement cannot be split between Instagram and Facebook | Meta spend counts in full; no organic split for Instagram pieces until placement arrives | Ian's placement field |
+| O9 | Meta rows with no placement cannot be split between Instagram and Facebook. Narrowed: placement arrives since 21 December 2026 (2d-5) | Only Instagram rows count, for spend too (M4); no organic split for Instagram pieces while no Meta row carries a placement | Whether other placements should count: not ruled (audit question A-11, Abhishek) |
 | O10 | A load marked ok may still leave some accounts with old rows: 5 of the last 7 report loads were partial (Ian, 1b-1). Cause (Change log row 57): accounts that fail the loader's spend check keep their old rows ("partly loaded"); a source with no rows deletes nothing; the 4 report tables of one source are not one transaction | P6 caps `complete_to` at the newest day of each account carrying our ads | Ian, if the load log can say which accounts failed |
 
 ## 11. Where this differs from the whiteboard, and why
@@ -634,13 +639,13 @@ Each is built as written here and changed only through this file.
 | 3-6 (new, guide F6) | Ian loads the test campaign into the test copy and puts the row counts in Proof and notes |
 | 4a-1 | Walks the test campaign against `test/KNOWN-TOTALS.md` and ticks each figure's test value in `docs/METRICS.md` |
 | 2d-1 | Ian adds TikTok `video_play_actions` (plays started) as `views_1s`, beside Meta video plays; no TikTok saves (none exist); `focused_6s` stays TikTok's 6-second focused view |
-| 1b-2 | Settled: read just after midnight (sheet reader 00:05, fetcher 00:15). Guide H1, H2, F5, M3 and steps 1f-2, 3-4, 5-3, 6a-1 follow |
-| 2d-4, 2d-5 | New (approved 17 December 2026): Ian schedules the staging load after BigQuery's 07:00 run; 2d-1 adds every new column on Friday with placement empty, and 2d-5 fills placement on Monday |
+| 1b-2 | Settled: read just after midnight (sheet reader 00:05, fetcher 00:15). Guide H1, H2, F5, M3 and steps 1f-2, 3-4, 5-3, 6a-1 follow. Since version 0.8 the fetcher starts when the sheet reader ends (G17) |
+| 2d-4, 2d-5 | New (approved 17 December 2026): Ian schedules the staging load after BigQuery's 07:00 run; 2d-1 adds every new column on Friday with placement empty, and 2d-5 fills placement on Monday. Since replaced: the loader reads TikTok and Meta directly at 07:30 WIB (O3) |
 | 2k-1, 2k-2, 3-7, 4a-4, 4b-5, 6b-1, 8-1 | The accuracy checks of part 14 |
 | 2j-2, 2j-3 | The views carry `is_test_data` through, the screens mark such a campaign "Demo data", and a test campaign's paid coverage date is the latest day of its own `campaign_daily` with `paid_complete` true (part 13.3) |
 | 3-2, 5-1 (guide F2) | Ian types `LINKTRACE_SCHEMA=code_site_test` (test) and `code_site` (live) |
 | 2h-6 (Thalia, Monday) | The sheet reader accepts v0.8 (version 0.9): S1, S3 by version, 3.1's four ThruPlay columns, 3.3 keyed by line number, 3.3a, `paid_line_no`, R10 to R13; migration 006 is merged with this version; tested on `sheets/FIXTURE-SHEET-A-morning-1-v0.8.json` against `test/KNOWN-TOTALS.md` section 8, with sections 1 to 7 unchanged |
-| 2j-7 (build manager, Monday) | K39: Meta ThruPlays against `campaigns.thruplay_plan` (Social plan AA62), as the TikTok 6-second card; empty plan (v0.6, v0.7): "no ThruPlay plan in this workbook (added in version 0.8)" |
+| 2j-7 (build manager, Monday) | K39: Meta ThruPlays against `campaigns.thruplay_plan` (Social plan AA62), as the TikTok 6-second card; no plan at that level: "no ThruPlay plan to compare with" (words of version 0.20) |
 | 4b-1 (Thalia's paid copier) | P2 reads our set-up codes from paid_line_codes; P7 compares the ad's code with every code of the piece's paid line |
 | LinkTrace session (step 4e) | LinkTrace accepts v0.8 first (the template owner's note of 17 December 2026); until it does, every campaign stays on v0.7 and this version's v0.8 rules are not used |
 | 2d-3 | Added on Abhishek's approval (17 December 2026): Asfa runs `db/paid-views-v2.sql` (from the build manager, once Ian names the columns) so the paid views carry the new fields; 4b-4 starts after it |
@@ -738,6 +743,56 @@ Each Monday, after the weekly check of the running campaigns: 5 ads per platform
 A1); 5 pieces against an Apify spot read and, where there is one, the creator's screenshot (as A2); one campaign's
 organic share and cost per view worked by hand. The result goes in `docs/TEST-RECORD.md` and each figure's status in
 `docs/METRICS.md`.
+
+## Changes in version 0.21 (29 December 2026, step T-19)
+
+Row T-19 of the pending list (Abhishek, 29 December 2026), with Thalia's answers of the same day
+(docs/SPEC-QUESTIONS.md). No migration and no figure changes.
+
+| Part | Change | Why |
+|---|---|---|
+| M11 | The Unchecked mark, the line "Week of ... not checked", the words in the trace and the Monday job in How it works are hidden behind one switch. The table and `checked` stay | Audit finding A-07: no button marks a week, so every figure would stay Unchecked |
+| G7, 3.5 | `raw` keeps only the listed fields | A-10: the full answer holds personal data the report never reads |
+| 3.5 | `db/trim-readings.sql` does the same, once, to the rows stored before. Asfa runs it: a dry run first, after the code is live and a backup is made. It is not a migration, so it never runs by itself | A-10. It cannot be undone |
+
+Not in this version: a quiet ad account (P6, A-09) waits for a load log per account and day; the Meta placement rule
+(A-11) and the views target (A-06) wait for Abhishek.
+
+## Changes in version 0.20 (29 December 2026, step T-21)
+
+Words only: no rule, no figure, no timer and no job changes. Versions 0.15 to 0.19 belong to steps T-15 to T-20.
+
+| Part | Change | Why |
+|---|---|---|
+| R6, 8 | The LinkTrace button is called "Refresh from the sheet" | The name the runbook and Change log row 186 use; to be confirmed on LinkTrace's screen |
+| P6 | An account's newest day can arrive later; BigQuery no longer named | The loader reads TikTok and Meta directly (O3) |
+| 10, O5 | Narrowed: every field has arrived and the split is on; one real boosted piece still to check | Steps 2d-1 to 2d-5, 4b-4 |
+| 10, O9 | Narrowed: placement arrives; only Instagram rows count, for spend too | Step 2d-5; M4 as built; A-11 not ruled |
+| 12, 1b-2 and 2d-4 | A sentence added on what replaced them; the settled words stay | G17, O3 |
+| 12, 2j-7 | The ThruPlay card with no plan says "no ThruPlay plan to compare with" | "Added in version 0.8" was wrong on a v0.9 workbook, and "in this workbook" for one creator or piece (Change log row 192, finding 9) |
+| Screens | The reading is taken "just after midnight WIB", from one place, `lib/screen-words.ts` | They said 06:00 and 00:15 (G17) |
+
+## Changes in version 0.18 (29 December 2026, step T-18)
+
+Row T-18 of the pending list (audit finding joins-2), with Thalia's answers of 29 December 2026. No rule about figures
+changes, no migration.
+
+| Part | Change | Why |
+|---|---|---|
+| P6 | Says which rows set `has_views_1s` and `has_placement`: all of the platform's rows | 3.8 already said "one day of this platform" and "once Meta rows carry a placement", but the copier looked at our own ads only. With no Meta ad of ours, a boosted Instagram piece whose ad is named wrongly stayed `paid not yet in` with no alert; now M4, unchanged, gives `boosted with no ad` and `boosted_no_ad` |
+
+## Changes in version 0.16 (29 December 2026, step T-16)
+
+Row T-16 of the pending list (audit findings rep-db-sec-4 and rep-ops-1; Change log row 198, findings 12, 13 and 17),
+with Thalia's answers of 29 December 2026. No rule about figures changes; no migration.
+
+| Part | Change | Why |
+|---|---|---|
+| 4.5, 8 | The sheet reader closes `no_sheet_linked` and `sheet_not_read` of a campaign never stored when they no longer hold | They closed only after a good read, so a sheet linked since, or a campaign cancelled in LinkTrace, would show for ever |
+| Screens | Needs attention at all clients also shows the issues of campaigns not yet stored, by code: one line for all with no sheet linked, one line for each sheet not read. Below all clients nothing changes: the report does not know their client | A campaign never read was on no screen |
+| Screens | The run strip's sheet reader counts, at all clients, the sheets read today of LinkTrace's live campaigns: those with a `sheet_reads` row or a `no_sheet_linked` issue that day. A completed campaign, skipped on purpose (4.1), is not counted | It counted stored campaigns only |
+| Screens | How it works names each workbook not read with its reason, and counts the campaigns with no sheet linked apart from the codes and links not recorded. "Every ad matched to a piece" now says "no unmatched ad listed" | Findings 17, 12 and 13 |
+| Screens, G8 | Every staff member sees each job's `detail`. Addresses, logins, emails, keys and server paths in it, and in the reasons of `sheet_not_read`, `paid_copy_failed`, `merge_failed` and `fetch_not_started`, are masked when shown (`lib/clean-line.ts`) | An error text can name a server or a login |
 
 ## Changes in version 0.15 (29 December 2026, step T-15)
 

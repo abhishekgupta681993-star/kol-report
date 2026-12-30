@@ -40,6 +40,8 @@ export type SourceRow = {
   shares?: number | string | null; saves?: number | string | null; placement?: string | null;
   ad_group_name?: string | null; campaign_id?: string | null;
 };
+/** The two fields whose presence in the load paid_loads marks (3.8: has_views_1s, has_placement). */
+export type LoadField = "views_1s" | "placement";
 export type LoadRun = { run_id: string; finished_at: When };
 /** The codes that make an ad ours (P2), upper case. */
 export type CodeLists = { content: string[]; setup: string[]; dp: string[] };
@@ -51,6 +53,8 @@ export interface PaidSource {
   adRows(codes: CodeLists): Promise<SourceRow[]>;
   /** P6: the newest date that has rows, for each of these accounts of one platform (all of the account's rows). */
   accountDays(platform: string, accounts: string[]): Promise<Map<string, string>>;
+  /** P6, 3.8: whether any row of the platform, of any account and any day, has this field filled (step T-18). */
+  carries(platform: string, field: LoadField): Promise<boolean>;
 }
 
 /**
@@ -79,6 +83,17 @@ export function dbPaidSource(tx: Tx): PaidSource {
       const rows = await sp`select account_id, max(date) as day from v_paid_source
                             where platform = ${platform} and account_id = any(${accounts}::text[]) group by account_id`;
       return new Map(rows.map((r) => [String(r.account_id), String(r.day)]));
+    }),
+    // Stops at the first row found. The view of db/setup.sql, before step 2d-3, has neither column: that is a "no",
+    // not a failed read. An empty placement is nothing (3.7); a 0 in views_1s is a filled field.
+    carries: (platform, field) => tx.savepoint(async (sp) => {
+      const [col] = await sp`select 1 from pg_attribute where attrelid = to_regclass('v_paid_source')
+                             and attname = ${field} and attnum > 0 and not attisdropped`;
+      if (!col) return false;
+      const [r] = field === "views_1s"
+        ? await sp`select exists (select 1 from v_paid_source where platform = ${platform} and views_1s is not null) as yes`
+        : await sp`select exists (select 1 from v_paid_source where platform = ${platform} and btrim(placement) <> '') as yes`;
+      return !!r.yes;
     }),
   };
 }
@@ -357,14 +372,19 @@ export async function runPaidCopier(tx: Tx, o: PaidCopierOptions): Promise<JobOu
   }
 
   // P6: complete_to, has_views_1s and has_placement, per platform.
+  // The two marks say what the load carries, so they are asked of all the platform's rows, not of our ads only: with no
+  // Meta ad of ours, a boosted Instagram piece would stay "paid not yet in" with no alert (M4, step T-18, audit
+  // joins-2). Once true a mark stays true (3.8), so it is not asked again. Only Meta's rows have a placement.
+  const marks = new Map((await tx`select platform, has_views_1s, has_placement from paid_loads`).map((r) => [String(r.platform), r]));
   const completed: string[] = [];
   for (const platform of PLATFORMS) {
     const mine = plans.filter((a) => a.platform === platform && !failedAds.includes(a.ad_id));
     try {
       const days = await src.accountDays(platform, [...new Set(mine.map((a) => a.account_id))]);
       const ct = completeTo(load.finished_at, set.lag, days.values());
-      const hasV1 = mine.some((a) => a.rows.some((r) => r.views_1s !== null));
-      const hasPl = mine.some((a) => a.rows.some((r) => r.placement !== ""));
+      const known = marks.get(platform);
+      const hasV1 = !!known?.has_views_1s || await src.carries(platform, "views_1s");
+      const hasPl = !!known?.has_placement || (platform === "Meta" && await src.carries(platform, "placement"));
       await tx`
         insert into paid_loads (platform, complete_to, last_load_run_id, last_load_finished_at, last_copied_at, has_views_1s, has_placement)
         values (${platform}, ${ct}, ${load.run_id}, ${new Date(ms(load.finished_at))}, ${now}, ${hasV1}, ${hasPl})
