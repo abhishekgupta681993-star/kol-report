@@ -463,3 +463,19 @@ three documents. With T-15, T-18 and T-20 nothing else is by hand. For the other
 
 **Not covered.** Supabase's daily backups keep the old rows until they roll off, and Apify's own copy of each answer
 was not looked at. Whiteboard v0.3 still says the full answer is kept: the build manager's to change.
+
+## Step T-15, the boost from LinkTrace (Thalia's Claude, 29 December 2026)
+
+Branch `claude/loving-planck-vuq88z`, from main 3682cd1. LinkTrace's code was read only (netlink-code-site 44500ec,
+migration 020) to confirm the columns. Status: **Ruled, 29 December 2026**: Thalia, "yes accept all three"
+(T15-Q2, Q3 and Q5, which were assumptions); T15-Q1 and Q4 were ruled before building. None changes a figure in `test/KNOWN-TOTALS.md`.
+Refreshed from main 0e1575f on 30 December 2026 (T-16, T-18, T-19 and T-21 live): rule P6 as in main, P7 as on this
+branch, and the placement note in the words of T16-Q5. No other text of either side changed.
+
+| # | Point | Row T-15 says | Built | Other option | What would settle it |
+|---|---|---|---|---|---|
+| T15-Q1 | No decision yet in LinkTrace, and an older workbook's AB says Yes (Ruled, Thalia, 29 December 2026) | Read boosted from the view, not the workbook | AB stands until someone decides; v0.9 never falls back | Not boosted | Settled |
+| T15-Q2 | Which one line is shown when a piece has several placements (Ruled, Thalia, 29 December 2026) | Silent | the latest answered "the plan changed", else AD's when the piece is placed there, else the latest placed. Every line is accepted for its ads, and the latest end date gives the stop date (ruled, Thalia, 29 December 2026) | The latest placed always | Settled |
+| T15-Q3 | LinkTrace's planned rows in the paid line's own code (Ruled, Thalia, 29 December 2026) | Silent | they repeat Pieces AD as last recorded, so AD in the sheet stands; beside a real placement their line is accepted too | Treat them as placements | Settled |
+| T15-Q4 | A placement answered "the plan changed" or "runs in both" on another line of this plan (Ruled, Thalia, 29 December 2026) | Take the paid line from the placement | The placement's line; "both" accepts AD's too. AD is kept, with no mismatch, only when the workbook does not hold the line | Keep AD | Settled |
+| T15-Q5 | A tab behind for the boost code (Ruled, Thalia, 29 December 2026) | Compare AB | only the decision is compared, not the code (Pieces AC) | Compare both | Settled |

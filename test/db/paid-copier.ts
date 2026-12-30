@@ -239,9 +239,9 @@ async function main() {
   check("issues 22 and 23 (KNOWN-TOTALS 1): the copier's open issues",
     await copierIssues(sql), ["boost_mismatch: KC-2701-902-C002 (ad tt-ad-1004, piece not marked Boosted)",
       "duplicate_paid_rows: tt-ad-1001, 10 January 2027 (2 rows with one key in the paid view; the one loaded last is kept)"]);
-  check("the copier's issues sit on the campaign and go to the Digital Planner and Ian (Needs attention)",
+  check("the copier's issues sit on the campaign and go to the KOL Executive (piece not marked Boosted: the boost is decided in LinkTrace, step T-15) and Ian (Needs attention)",
     (await sql`select string_agg(kind || '=' || mp_code || '/' || who, ' ' order by kind) s from v_needs_attention where kind in ('boost_mismatch', 'duplicate_paid_rows')`)[0].s,
-    "boost_mismatch=MP-2701-901/Digital Planner duplicate_paid_rows=MP-2701-901/Ian");
+    "boost_mismatch=MP-2701-901/KOL Executive duplicate_paid_rows=MP-2701-901/Ian");
   check("open issues: exactly 1 to 26 of the known totals, KNOWN-TOTALS section 1 complete (the sheet reader's, the fetcher's, the copier's 22 and 23, the merge's 24 and 25, the checks' 26)",
     (await sql`select kind || ': ' || subject as k from issues where resolved_at is null`).map((r) => r.k as string).sort(),
     [...OPEN_1_TO_23, "boosted_no_ad: KC-2701-902-C007", "organic_below_zero: KC-2701-902-C005", "data_check_failed: C3"].sort());

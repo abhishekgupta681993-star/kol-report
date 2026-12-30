@@ -120,6 +120,17 @@ test("before Ian's fields (paid-source-today.json): spend, impressions, 6-second
   assert.equal(tt.find((r) => r.ad_id === "tt-ad-1001" && r.date === "2027-01-14")!.views_6s, 5000);
 });
 
+test("P7 (step T-15): an ad on any paid line LinkTrace places the piece on is right; elsewhere is not checked", () => {
+  const on = (code: string, over: object) => planAds(morning3().map((r) => (r.ad_id === "tt-ad-1001" ? { ...r, campaign_name: `[01/27] ${code}_ID_DemoBisc_CrunchWeek_TT_CPV` } : r)),
+    seedOurs((o) => o.pieces.set("KC-2701-902-C001", { ...o.pieces.get("KC-2701-902-C001")!, ...over })))
+    .flatMap((a) => a.issues).filter((i) => i.kind === "boost_mismatch" && i.subject === "KC-2701-902-C001").map((i) => i.detail);
+  assert.deepEqual(on("DP-2701-903-S02", { placed_line_nos: [1, 2] }), []);
+  assert.deepEqual(on("DP-2701-903-S04", { placed_line_nos: [1, 2] }), ["ad tt-ad-1001, set-up code DP-2701-903-S04 is not a code of paid line 1 or 2"]);
+  assert.deepEqual(on("DP-2701-903-S01", { paid_line_no: 2, placed_line_nos: [2] }), ["ad tt-ad-1001, set-up code DP-2701-903-S01 is not a code of paid line 2"]);
+  assert.deepEqual(on("DP-2701-903-S02", { placed_line_nos: [], placed_elsewhere: true }), []);
+  assert.deepEqual(on("DP-2701-903-S02", { paid_line_no: null }), []); // P-Q5, as before
+});
+
 test("P6: complete_to is the load's Jakarta day less the lag, capped by the newest day of each account carrying our ads", () => {
   // the three mornings (KNOWN-TOTALS 1: TikTok 14 and Meta 13 January after the third)
   assert.equal(completeTo("2027-01-13T08:10:00+07:00", 1, ["2027-01-12"]), "2027-01-12");

@@ -314,7 +314,7 @@ async function main() {
     let mark = await lastId();
     await runOne(sql, "sheet-reader", "timer", { jobs: jobs16 });
     check("G17 (1): a timer run of the sheet reader starts the fetcher; the merge waits for the Apify runs", [await runsSince(mark), merges], [[
-      "sheet_reader timer partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked",
+      "sheet_reader timer partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook", // no placements view here (step T-15)
       "fetcher after sheet_reader ok: reading date 2027-01-15: tiktok 5 links, instagram 3 links",
     ], []]);
     for (const id of [...apify16.started]) {
@@ -329,7 +329,7 @@ async function main() {
     mark = await lastId();
     await runOne(sql, "sheet-reader", "refresh", { jobs: jobs16 });
     check("G17 (1): a Refresh run of the sheet reader starts the merge, never the fetcher", [await runsSince(mark), merges.slice(1)], [[
-      "sheet_reader refresh partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked",
+      "sheet_reader refresh partial: 3 campaigns: 1 read, 1 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook", // no placements view here (step T-15)
       "merge after sheet_reader ok: merge stand-in (not built until 4b-2)",
     ], ["after sheet_reader"]]);
 

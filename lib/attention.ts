@@ -34,7 +34,8 @@ export const ISSUE_TEXT: Record<string, { title: string; todo: string }> = {
   posting_day_differs: { title: "Posting day differs from the post", todo: "Check the link and the date posted" },
   fetch_not_started: { title: "Apify run could not start", todo: "Read the job log; the links go again the next morning" },
   unmatched_ad: { title: "Unmatched ad", todo: "Rename the ad with its creative name" },
-  boost_mismatch: { title: "Ad found, piece not marked Boosted", todo: "Mark the piece Boosted and its paid line" },
+  boost_tab_behind: { title: "LinkTrace tab behind", todo: "Press \"Write the LinkTrace tab now\" in LinkTrace" },
+  boost_mismatch: { title: "Ad found, piece not marked Boosted", todo: "Decide the boost in LinkTrace" },
   duplicate_paid_rows: { title: "Duplicate paid rows", todo: "Check the load" },
   paid_copy_failed: { title: "Paid copy failed", todo: "Check the load" },
   boosted_no_ad: { title: "Boosted, no ad found", todo: "Find or rename the ad" },
@@ -42,6 +43,9 @@ export const ISSUE_TEXT: Record<string, { title: string; todo: string }> = {
   merge_failed: { title: "Merge failed", todo: "Read the job log" },
   data_check_failed: { title: "Data check failed", todo: "Find the cause; a rule fault goes to the build manager" },
 };
+
+/** boost_mismatch has two causes (spec P7); an ad under another paid line says "... is not a code of paid line ...". */
+const WRONG_PAID_LINE = { title: "Ad under another paid line", todo: "Check the ad's set-up code against the paid line" };
 
 export type AttentionItem = {
   id: string; title: string; sub: string; who: string; todo: string; urgent: boolean; know: boolean;
@@ -54,8 +58,9 @@ const FAILURES = ["sheet_not_read", "paid_copy_failed", "merge_failed", "fetch_n
 
 export function issueItem(r: Row, href: string | null, label: string | null): AttentionItem {
   const kind = s(r.kind);
-  const t = ISSUE_TEXT[kind] ?? { title: kind.replace(/_/g, " "), todo: "Read the job log" };
   const detail = s(r.detail);
+  const t = kind === "boost_mismatch" && detail.includes("is not a code of paid line") ? WRONG_PAID_LINE
+    : ISSUE_TEXT[kind] ?? { title: kind.replace(/_/g, " "), todo: "Read the job log" };
   const since = r.first_seen && r.last_seen && s(r.first_seen) !== s(r.last_seen) ? `since ${dayShort(s(r.first_seen))}` : r.last_seen ? dayShort(s(r.last_seen)) : "";
   return {
     id: s(r.id), title: t.title, todo: t.todo, who: s(r.who), urgent: r.urgent === true, know: s(r.kind_group) === "know",

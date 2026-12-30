@@ -80,6 +80,14 @@ test("an issue reads in plain words with who acts and what to do", () => {
   assert.equal(it.urgent, true);
 });
 
+test("step T-15: a boost mismatch reads by its cause, and a tab behind says what to press", () => {
+  const read = (kind: string, detail: string) => { const it = issueItem({ id: "issue:1", kind, subject: "KC-2701-902-C002", detail }, null, null); return [it.title, it.todo]; };
+  assert.deepEqual(read("boost_mismatch", "ad tt-ad-1004, piece not marked Boosted"), ["Ad found, piece not marked Boosted", "Decide the boost in LinkTrace"]);
+  for (const n of ["1", "1 or 2"])
+    assert.deepEqual(read("boost_mismatch", `ad tt-ad-1001, set-up code DP-2701-903-S04 is not a code of paid line ${n}`), ["Ad under another paid line", "Check the ad's set-up code against the paid line"]);
+  assert.deepEqual(read("boost_tab_behind", "LinkTrace says Yes, Pieces AB says No"), ["LinkTrace tab behind", 'Press "Write the LinkTrace tab now" in LinkTrace']);
+});
+
 test("the latest run is found by time, also from Date objects (step 2j-4 review)", () => {
   // Thursday 17 December 2026 is later than Wednesday 16 December, though "Wed" sorts after "Thu" as text
   const thu = new Date("2026-12-17T09:00:00Z"), wed = new Date("2026-12-16T09:00:00Z");
@@ -147,7 +155,7 @@ test("T-16: no address, login, key or path in a detail line; codes, counts and v
   for (const [a, b] of cases) assert.equal(cleanLine(a), b);
   for (const same of [
     "17 campaigns: 1 read, 3 not read, 13 no sheet linked",
-    "2 campaigns: 1 read, 0 not read, 1 no sheet linked, paid lines from Pieces AD (LinkTrace's placements could not be read)",
+    "2 campaigns: 1 read, 0 not read, 1 no sheet linked, LinkTrace's ad placements could not be read, so planned paid lines come from the workbook",
     "reading date 2027-01-14: tiktok 7 links, instagram 7 links", "MP-2701-901 7 days, 4 piece days, checks passed",
     "load 0b9f7c1e-7a44-4d0e-9f0e-0d6a3b1c2d3e: 3 ads, 12 rows (9 matched); complete to TikTok 13 January 2027; 1 unmatched ads",
     "not read: Social plan O23 says Set-up code (made here), expected Paid line (number)", "Apify answered 401 for /v2/acts/demo~scraper/runs",

@@ -5,8 +5,9 @@
 // stored rows (R9, a creator who is no longer Approved, the first dropped_on) is done when writing
 // (lib/jobs/sheet-reader.ts), from the facts passed in here. Never reads a creator's name (KOL grid C, Pieces C),
 // final rate (U), contacts, vetting (Z) or any Discovery column (G7).
+import { boostOf, placedLines } from "./boost";
 import type { Issue } from "./issues";
-import type { Cell, LtRow, SheetData } from "./sheet-sources";
+import type { Cell, LtPlacement, LtRow, SheetData } from "./sheet-sources";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Cells
@@ -182,6 +183,8 @@ export type PieceRow = {
   dropped_on: string | null; proof_link: string | null; stop_date: string | null; sheet_row: number;
   /** Step 4h-10: the day the piece was marked as set up in LinkTrace, and whether LinkTrace's view carries that mark. */
   set_up_on: string | null; set_up_tracked: boolean;
+  /** Step T-15: every paid line its ads may sit on (LinkTrace's placements), and a placement on none of ours. */
+  placed_line_nos: number[]; placed_elsewhere: boolean;
 };
 
 export type Plan =
@@ -234,6 +237,8 @@ export type PlanContext = {
   droppedBefore: Map<string, string>;
   /** Normalised links of the pieces of every other campaign not completed, with the code holding each (R7). */
   otherLinks: Map<string, string[]>;
+  /** Step T-15: LinkTrace's placements by content code, upper case; not given when they could not be read. */
+  placements?: Map<string, LtPlacement[]>;
 };
 
 // The columns read by the sheet reader: in a version 0.6 sheet only these must carry the template's labels (S3).
@@ -533,6 +538,9 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
   }
   /** The paid line a piece's AD names (R12): its code; its number in the v0.8 draft. */
   const lineByRef = new Map(paidLines.map((l) => [codeKey(codesInPlan ? l.setup_code : lineRef(l.line_no)), l]));
+  /** Every code of every paid line, with its line number: a placement names its paid line by code (step T-15). */
+  const lineOfCode = new Map([...paidLineCodes, ...paidLines.filter((l) => l.setup_code)].map((c) => [codeKey(c.setup_code), c.line_no]));
+  const lineByNo = new Map(paidLines.map((l) => [l.line_no, l]));
 
   // Pieces (3.4, R1, R3 to R8, R10, R12): rows 5 to 404 with a creator key in B
   const pieces: PieceRow[] = [];
@@ -563,9 +571,14 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
     const platform = key.split(" | ")[1] ?? null;
     const format = text(at(pcs, 4, "F", r));
     const posted = dateCell(pcs, 4, "X", r, "Pieces");
-    const boosted = text(at(pcs, 4, "AB", r))?.toLowerCase() === "yes";
+    // Step T-15: LinkTrace decides the boost; Pieces AB is the cross check (v0.9) or the fallback (lib/jobs/boost.ts)
+    const { boosted, code: boostCode, tabBehind } = boostOf(inLt ? lt! : null, text(at(pcs, 4, "AB", r)), text(at(pcs, 4, "AC", r)), v09);
+    if (tabBehind) raise("boost_tab_behind", code, tabBehind);
     const paidLine = text(at(pcs, 4, "AD", r));
-    const line = paidLine ? lineByRef.get(codeKey(paidLine)) : undefined;
+    const adLine = paidLine ? lineByRef.get(codeKey(paidLine)) : undefined;
+    // R12: a boosted piece's paid line is its placement's in LinkTrace when there is one, else the one AD names
+    const placed = placedLines(boosted ? (ctx.placements?.get(codeKey(code)) ?? []) : [], adLine?.line_no ?? null, lineOfCode);
+    const line = placed.main === null ? adLine : lineByNo.get(placed.main);
     const dropped = text(at(pcs, 4, "AK", r))?.toLowerCase() === "yes" || (inLt && lt!.state?.toLowerCase() === "cancelled");
     const droppedOn = dropped ? (ctx.droppedBefore.get(code) ?? addDays(ctx.today, -1)) : null;
     if (dropped && addDays(droppedOn!, 1 + 7) > ctx.today) raise("dropped", code, `dropped on ${droppedOn}`);
@@ -596,12 +609,12 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       else if (lp !== platform) linkState = "wrong platform";
     }
 
-    // R10: the stop date (the end date of the paid line paid_line_no names, when boosted)
+    // R10: the stop date (when boosted, the latest end date among the paid lines its ads may sit on)
     let stop: string | null = null;
     if (posted) {
       const c = [addDays(end, 1), addDays(posted, 15)];
-      const le = boosted && line ? line.end_date : null;
-      if (le) c.push(le);
+      const own = placed.lines.length ? placed.lines.map((n) => lineByNo.get(n)) : [line];
+      for (const l of boosted ? own : []) if (l?.end_date) c.push(l.end_date);
       stop = c.sort().at(-1)!;
     }
     // R12: a boosted piece names a paid line of this campaign
@@ -614,7 +627,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       planned_views: story ? null : whole(at(pcs, 4, "I", r)), posting_due: dateCell(pcs, 4, "W", r, "Pieces"),
       date_posted: posted, post_link: link, link_source: source, link_state: linkState,
       lt_state: inLt ? (lt!.state ?? "live") : "not in linktrace", match_state: match, boosted,
-      boost_code: text(at(pcs, 4, "AC", r)), paid_line: paidLine, paid_line_no: line?.line_no ?? null,
+      boost_code: boostCode, paid_line: paidLine, paid_line_no: line?.line_no ?? null,
       creative_name: text(at(pcs, 4, "AE", r)),
       day7_views: whole(at(pcs, 4, "AF", r)), day7_eng: whole(at(pcs, 4, "AG", r)),
       day14_views: whole(at(pcs, 4, "AH", r)), day14_eng: whole(at(pcs, 4, "AI", r)),
@@ -622,6 +635,7 @@ export function planFromSheet(sheet: SheetData, ctx: PlanContext): Plan {
       // AP from v0.7 on (column map v0.8 keeps it). SPEC-QUESTIONS, step 2h-6 Q1.
       proof_link: version === "0.6" ? null : text(at(pcs, 4, "AP", r)), stop_date: stop, sheet_row: r,
       set_up_on: (inLt && lt!.boost_set_up_on) || null, set_up_tracked: inLt && lt!.boost_set_up_on !== undefined,
+      placed_line_nos: placed.lines, placed_elsewhere: placed.elsewhere,
     });
   }
 
